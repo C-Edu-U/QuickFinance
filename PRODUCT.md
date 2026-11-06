@@ -16,10 +16,11 @@ partials, a content slot) and markup and CSS stay framework-agnostic.
 
 ## Users
 
-Several users, each with their own private ledger. Signup is **invite-only**:
-the owner invites people, and there is no public signup funnel to serve and no
-stranger who must be persuaded. Users never see each other's data; there are no
-shared ledgers or teams.
+Several users, each with their own private ledger. There is **no signup**: the
+owner (the master user, with an admin role) creates every account, and the app
+sends no email of any kind. There is no public funnel to serve and no stranger
+who must be persuaded. Users never see each other's data; there are no shared
+ledgers or teams.
 
 The primary user, and the model for the others, is the owner: a digital nomad
 who earns in several currencies and spends in several more. Each user's base
@@ -126,10 +127,10 @@ is explicitly available to be replaced.
 4. **The number must be legible before it is beautiful.** This is a tool the
    owner reads quickly and trusts; decoration that competes with a figure is a
    defect.
-5. **Built for invited readers who already know the domain.** No persuasion,
-   no marketing chrome, no onboarding for strangers. Density and precision beat
-   friendliness. A new invitee gets sensible defaults (categories, currencies),
-   not a tour.
+5. **Built for known readers who already understand the domain.** No
+   persuasion, no marketing chrome, no onboarding for strangers. Density and
+   precision beat friendliness. A new user gets sensible defaults (categories,
+   currencies), not a tour.
 
 ## Accessibility & Inclusion
 
