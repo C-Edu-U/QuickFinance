@@ -2,7 +2,7 @@
 
 Multi-currency personal finance ledger. Each amount is kept in its own currency
 together with the exchange rate of its date; conversions and crypto trades are
-paired movements between accounts, not income or expense. Invite-only, one
+paired movements between accounts, not income or expense. Accounts are created by the admin; one
 private ledger per user.
 
 - **Stack:** plain PHP 8.3 + MySQL/MariaDB, server-rendered views, vanilla JS, Chart.js.
