@@ -1,0 +1,93 @@
+# QuickFinance
+
+Multi-currency personal finance ledger. Each amount is kept in its own currency
+together with the exchange rate of its date; conversions and crypto trades are
+paired movements between accounts, not income or expense. Invite-only, one
+private ledger per user.
+
+- **Stack:** plain PHP 8.3 + MySQL/MariaDB, server-rendered views, vanilla JS, Chart.js.
+- **Hosting:** InfinityFree (free plan). **Local development:** Docker.
+- **Plan:** [docs/PLAN.md](docs/PLAN.md) · **Product brief:** [PRODUCT.md](PRODUCT.md) ·
+  **Design decisions from the prototype:** [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)
+
+---
+
+## Local development
+
+Requires Docker Desktop.
+
+```bash
+docker compose up -d --build                                  # first time, or after Dockerfile changes
+docker compose exec app php /var/www/database/migrate.php     # apply pending migrations
+```
+
+| URL | What |
+|---|---|
+| http://localhost:8080 | The app |
+| http://localhost:8080/health?token=local | Hosting diagnostics |
+| http://localhost:8081 | phpMyAdmin (user `quickfinance` / `secret`) |
+| http://localhost:8025 | Mailpit: every email the app sends locally lands here |
+
+Code changes show up on reload; no rebuild needed. `docker compose down` stops
+everything; the database survives in the `dbdata` volume (`down -v` wipes it).
+
+To change versions or ports, copy `.env.example` to `.env` and edit it.
+
+> **Git Bash on Windows:** prefix container paths with `MSYS_NO_PATHCONV=1`, or
+> Git Bash rewrites `/var/www/…` into a Windows path.
+
+## Layout
+
+```
+docker-compose.yml, docker/   local stack (never uploaded)
+database/
+  migrations/                 numbered .sql files, run in order
+  migrate.php                 CLI runner (Docker)
+htdocs/                       ← the only folder uploaded to InfinityFree
+  index.php                   front controller: every request starts here
+  .htaccess                   routing + blocks app/ and storage/
+  assets/                     CSS and JS from the prototype
+  app/
+    Core/                     Router, Request, Response, View, Database, Session, Csrf, Lang, Config, ErrorHandler
+    Controllers/
+    Views/                    layouts/, partials/, pages/, errors/
+    lang/en.php               every user-facing string
+    navigation.php            sidebar + module registry
+    routes.php
+    config.example.php        copy to config.php for production
+  storage/logs/               error logs (not web-accessible)
+prototype/                    the original static design, kept as reference
+docs/
+```
+
+## Branches
+
+`main` = approved releases (deployed) · `develop` = approved sprints ·
+`sprint/N` = one sprint under test · `feature/N-module` = one module.
+Full rules in [docs/PLAN.md](docs/PLAN.md#branching-workflow).
+
+## Conventions
+
+- **Strings:** never hard-code user-facing text. PHP: `t('section.key')`. JS:
+  `t('key')` for strings under `js` in `lang/en.php`. New language = new
+  `lang/{locale}.php`; missing keys fall back to English.
+- **Output:** every variable printed in a view goes through `e()`.
+- **Forms:** add `<?= csrf_field() ?>`. `fetch` calls go through `api()` in
+  `app.js`, which sends the CSRF header. The router rejects any non-GET request
+  without a valid token (HTTP 419).
+- **Money:** `DECIMAL` columns, handled as strings in PHP. Never `float`.
+- **Users:** every user-data query is scoped by `user_id` (from Sprint 1).
+- **Migrations:** `NNNN_description.sql`, statements end with `;` at end of
+  line, last line records the file in `schema_migrations`. Never edit a
+  migration after it has run anywhere; add a new one.
+
+## Deploying to InfinityFree
+
+1. **Config:** copy `htdocs/app/config.example.php` to `htdocs/app/config.php` and
+   fill in the MySQL values from the control panel (host `sqlXXX.infinityfree.com`,
+   database and user `if0_…`). Set `health_token` to a long random string.
+2. **Upload:** with FTP, upload the *contents* of `htdocs/` into the account's
+   `htdocs/` folder. Delete InfinityFree's default `index2.html` if present.
+3. **Database:** in phpMyAdmin, import each file in `database/migrations/` in
+   order, skipping versions already listed in `schema_migrations`.
+4. **Check:** open `https://your-site/health?token=…` and compare it with local.

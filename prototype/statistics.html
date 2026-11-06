@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estadísticas — QuickFinance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+</head>
+<body>
+
+<div id="shell-sidebar"></div>
+
+<div class="main">
+  <div id="shell-topbar"></div>
+
+  <div class="page">
+
+    <div class="folio">
+      <div>
+        <h1>Estadísticas</h1>
+        <div class="sub">Abril – septiembre 2026 · 6 periodos</div>
+      </div>
+      <div class="folio-acts">
+        <button class="btn btn-outline" onclick="toast('Informe generado')">Informe</button>
+        <button class="btn btn-outline" onclick="toast('Exportando datos')">Exportar</button>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="seg">
+        <button>7 d</button><button>30 d</button><button class="on">6 m</button>
+        <button>1 a</button><button>Todo</button>
+      </div>
+      <div class="div d-none d-md-block"></div>
+      <div class="d-flex align-items-center gap-2">
+        <input class="inp" type="date" value="2026-04-01" style="width:auto" aria-label="Desde">
+        <span class="ink-3">–</span>
+        <input class="inp" type="date" value="2026-09-30" style="width:auto" aria-label="Hasta">
+      </div>
+      <div class="div d-none d-lg-block"></div>
+      <div class="drop">
+        <button class="chip" data-drop>Todas las divisas <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left">
+          <div class="drop-lbl">Mostrar</div>
+          <button class="drop-i">Consolidado en USD <i class="bi bi-check2 tick"></i></button>
+          <button class="drop-i">Separado por divisa</button>
+          <div class="drop-sep"></div>
+          <button class="drop-i">Solo COP</button>
+          <button class="drop-i">Solo cripto</button>
+        </div>
+      </div>
+      <label class="d-flex align-items-center gap-2 ms-auto" style="cursor:pointer">
+        <span class="switch"><input type="checkbox" checked><span class="tr"></span></span>
+        <span class="t-fine ink-2">Excluir ajustes</span>
+      </label>
+    </div>
+
+    <!-- Headline readings, ruled as one band -->
+    <div class="statement">
+      <div class="lead">
+        <div class="read-lbl">Ahorro acumulado</div>
+        <div class="t-total fig credit" id="savedFig"></div>
+        <div class="read-note">Seis meses · <span class="fig">+18,2 %</span> sobre el periodo anterior</div>
+      </div>
+      <div class="reads">
+        <div class="read">
+          <div class="read-lbl">Salida media / mes</div>
+          <div class="read-val" id="avgMonth"></div>
+          <div class="read-note credit fig">−4,1 %</div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Salida media / día</div>
+          <div class="read-val" id="avgDay"></div>
+          <div class="read-note debit fig">+2,3 %</div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Comisiones</div>
+          <div class="read-val debit" id="feesFig"></div>
+          <div class="read-note"><span class="fig">2,3 %</span> de lo convertido</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-xl-5">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Patrimonio</h2>
+              <div class="note">¿Voy hacia arriba?</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="nwChart" height="185"></canvas></div>
+        </div>
+      </div>
+      <div class="col-xl-7">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Entradas y salidas</h2>
+              <div class="note">¿Cuánto retengo cada mes?</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="ieChart" height="185"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-xl-5">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Reparto por categoría</h2>
+              <div class="note">¿En qué se va?</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="catDonut" height="200"></canvas></div>
+        </div>
+      </div>
+      <div class="col-xl-7">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Salida por divisa</h2>
+              <div class="note">¿Qué moneda estoy quemando?</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="ccyStack" height="200"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-xl-8">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Ritmo diario</h2>
+              <div class="note">Gasto por día con media móvil de 7</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="dailyChart" height="150"></canvas></div>
+        </div>
+      </div>
+      <div class="col-xl-4">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Por día de la semana</h2>
+              <div class="note">¿Los findes cuestan el doble?</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="weekdayChart" height="200"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-xl-7">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Presupuesto</h2>
+              <div class="note">Gastado contra lo planeado</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="budgetChart" height="185"></canvas></div>
+        </div>
+      </div>
+      <div class="col-xl-5">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Efecto del cambio</h2>
+              <div class="note">Ganado o perdido solo por divisa</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="fxChart" height="185"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="sheet">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title">Comparativa por categoría</h2>
+          <div class="note">Este mes frente al anterior y a la media de seis</div>
+        </div>
+        <div class="seg">
+          <button class="on">Salidas</button>
+          <button>Entradas</button>
+        </div>
+      </div>
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:1%"></th>
+              <th>Categoría</th>
+              <th class="num">Septiembre</th>
+              <th class="num d-none d-sm-table-cell">Agosto</th>
+              <th class="num d-none d-md-table-cell">Media 6 m</th>
+              <th class="num">Variación</th>
+              <th class="d-none d-lg-table-cell" style="width:120px">Serie</th>
+              <th class="num d-none d-sm-table-cell">Parte</th>
+            </tr>
+          </thead>
+          <tbody id="cmpRows"></tbody>
+          <tfoot id="cmpFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/txmodal.js"></script>
+<script>
+mountShell('stats');
+mountTxModal();
+
+document.getElementById('savedFig').innerHTML = figure(5537.00, 2, { sym: '$' });
+document.getElementById('avgMonth').innerHTML = figure(2343.50, 2);
+document.getElementById('avgDay').innerHTML   = figure(69.58, 2);
+document.getElementById('feesFig').innerHTML  = figure(47.30, 2);
+
+const CMP = [
+  { cat: 'e17', now: 620.00, prev: 620.00, avg: 598.33, series: [580, 600, 620, 600, 620, 620] },
+  { cat: 'e12', now: 412.60, prev: 468.20, avg: 441.80, series: [420, 460, 480, 440, 468, 413] },
+  { cat: 'e18', now: 312.00, prev: 186.40, avg: 268.10, series: [190, 340, 210, 260, 186, 312] },
+  { cat: 'e15', now: 298.40, prev: 312.80, avg: 305.20, series: [300, 310, 295, 320, 313, 298] },
+  { cat: 'e05', now: 230.63, prev: 410.00, avg: 318.40, series: [340, 380, 290, 420, 410, 231] },
+  { cat: 'e16', now: 160.07, prev: 142.60, avg: 151.30, series: [140, 160, 148, 155, 143, 160] },
+  { cat: 'e29', now: 104.98, prev: 88.99,  avg: 94.20,  series: [89, 92, 95, 91, 89, 105] },
+  { cat: 'e30', now: 59.04,  prev: 120.00, avg: 84.60,  series: [60, 110, 80, 90, 120, 59] },
+];
+const CMP_TOTAL = CMP.reduce((s, r) => s + r.now, 0);
+
+/* A ruled series line: flat, hairline, no fill. */
+function series(data, color) {
+  const w = 104, h = 22, max = Math.max(...data), min = Math.min(...data);
+  const range = max - min || 1;
+  const pts = data.map((v, i) =>
+    `${(i / (data.length - 1)) * w},${h - ((v - min) / range) * (h - 4) - 2}`).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.25"
+      stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+document.getElementById('cmpRows').innerHTML = CMP.map(r => {
+  const c = catById(r.cat);
+  const chg = r.prev ? ((r.now - r.prev) / r.prev) * 100 : 0;
+  const up = chg > 0;
+  const vsAvg = ((r.now - r.avg) / r.avg) * 100;
+  const share = (r.now / CMP_TOTAL) * 100;
+  return `
+  <tr>
+    <td style="padding-right:0"><span class="swatch" style="background:${c.color}"></span></td>
+    <td>
+      <div class="w-500">${c.name}</div>
+      <div class="t-fine ink-3">${c.group}</div>
+    </td>
+    <td class="num fig w-600">${fmt(r.now, 2)}</td>
+    <td class="num fig ink-2 d-none d-sm-table-cell">${fmt(r.prev, 2)}</td>
+    <td class="num fig ink-3 d-none d-md-table-cell">${fmt(r.avg, 2)}</td>
+    <td class="num">
+      <span class="fig w-600 ${up ? 'debit' : 'credit'}">
+        ${up ? '+' : '−'}${fmt(Math.abs(chg), 1)} %
+      </span>
+      <div class="t-fine ink-3 fig">
+        ${vsAvg >= 0 ? '+' : '−'}${fmt(Math.abs(vsAvg), 0)} % vs media
+      </div>
+    </td>
+    <td class="d-none d-lg-table-cell">
+      ${series(r.series, up ? 'var(--debit)' : 'var(--credit)')}
+    </td>
+    <td class="num d-none d-sm-table-cell">
+      <div class="fig t-fine ink-2">${fmt(share, 1)} %</div>
+      <div class="meter mt-1" style="height:3px">
+        <span style="width:${share}%;background:${c.color}"></span>
+      </div>
+    </td>
+  </tr>`;
+}).join('');
+
+document.getElementById('cmpFoot').innerHTML = `
+  <tr>
+    <td></td>
+    <td class="colhead">Total mostrado</td>
+    <td class="num fig">${fmt(CMP_TOTAL, 2)}</td>
+    <td class="num d-none d-sm-table-cell"></td>
+    <td class="num d-none d-md-table-cell"></td>
+    <td class="num"></td>
+    <td class="d-none d-lg-table-cell"></td>
+    <td class="num fig t-fine d-none d-sm-table-cell">100,0 %</td>
+  </tr>`;
+
+buildStatsCharts();
+window.addEventListener('qf:theme', () => { destroyCharts(); buildStatsCharts(); });
+</script>
+</body>
+</html>

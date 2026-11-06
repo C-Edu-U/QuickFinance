@@ -1,0 +1,14 @@
+# Secrets and local overrides — never commit
+.env
+htdocs/app/config.php
+
+# Runtime files
+htdocs/storage/logs/*
+!htdocs/storage/logs/.gitkeep
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
