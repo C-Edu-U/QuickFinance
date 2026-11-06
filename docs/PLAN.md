@@ -106,7 +106,7 @@ login, admin panel, volatile-crypto pricing, more languages.
 | Module branch | Contents | State |
 |---|---|---|
 | `feature/1-plan-update` | Decisions recorded: no email, admin-created users, single release, original category names | Merged into `sprint/1` |
-| `feature/1-schema` | Migrations: currencies (12 seeded), users, remember-me tokens, login attempts, user currencies, categories | Planned |
+| `feature/1-schema` | Migrations: currencies (12 seeded), users, remember-me tokens, login attempts, user currencies, categories | Merged into `sprint/1` |
 | `feature/1-user-provisioning` | `bin/users.php` (create, reset password, list, activate/deactivate, `--sql`), first-login seeding | Planned |
 | `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Planned |
 | `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Planned |
