@@ -443,6 +443,23 @@ tr:hover .row-act, tr:focus-within .row-act{ opacity:1 }
   line-height:1.45;
 }
 
+/* Field-level error, tied to its input with aria-describedby. */
+.hint-error{ color:var(--debit) }
+.inp[aria-invalid="true"]{ border-color:var(--debit) }
+
+/* Callout: one message above a form. A rule on the left and a recessed
+   fill, so it reads as part of the page rather than a pop-up. */
+.callout{
+  border-left:2px solid var(--accent);
+  padding:var(--s-2) var(--s-3);
+  margin-bottom:var(--s-5);
+  font-size:var(--t-body);
+  color:var(--ink-2);
+  background:var(--paper-2);
+  border-radius:0 var(--r-2) var(--r-2) 0;
+}
+.callout-debit{ border-left-color:var(--debit); color:var(--ink) }
+
 .inp, .sel, textarea.inp{
   width:100%;
   font-family:var(--ff);

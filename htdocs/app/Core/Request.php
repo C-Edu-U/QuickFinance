@@ -17,6 +17,7 @@ final class Request
         public readonly array $query,
         public readonly array $post,
         public readonly array $headers,
+        public readonly string $ip = '',
     ) {
     }
 
@@ -45,7 +46,10 @@ final class Request
             $post = is_array($json) ? $json : [];
         }
 
-        return new self($method, $path, $_GET, $post, $headers);
+        // REMOTE_ADDR only: forwarded-for headers are set by the client and can be forged.
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+
+        return new self($method, $path, $_GET, $post, $headers, $ip);
     }
 
     /** Folder the app is served from: '' at the domain root, '/sub' otherwise. */

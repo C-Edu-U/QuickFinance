@@ -10,7 +10,7 @@ to InfinityFree that works.
 | Name | QuickFinance (was "Fluxo" in the prototype) |
 | Stack | Plain PHP 8.3, PDO, MySQL/MariaDB. No framework, no Composer; views stay Blade-shaped for a possible Laravel move |
 | Front end | Prototype CSS/JS reused. PHP renders pages and the shell; JS adds behaviour; saves go to JSON endpoints via `api()` |
-| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin, Mailpit |
+| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin |
 | Hosting | InfinityFree free plan; deploy = FTP upload of `htdocs/`, migrations via phpMyAdmin |
 | Repository | https://github.com/C-Edu-U/QuickFinance |
 | Users | Multi-user, one private ledger per user. **No signup**: the master user (admin) creates accounts with `bin/users.php` (locally) or its SQL output (phpMyAdmin) |
@@ -108,5 +108,5 @@ login, admin panel, volatile-crypto pricing, more languages.
 | `feature/1-plan-update` | Decisions recorded: no email, admin-created users, single release, original category names | Merged into `sprint/1` |
 | `feature/1-schema` | Migrations: currencies (12 seeded), users, remember-me tokens, login attempts, user currencies, categories | Merged into `sprint/1` |
 | `feature/1-user-provisioning` | `bin/users.php` (create, reset password, list, activate/deactivate, `--sql`), first-login seeding | Merged into `sprint/1` |
-| `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Planned |
+| `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Merged into `sprint/1` |
 | `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Planned |

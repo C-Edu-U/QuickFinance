@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Request;
@@ -12,31 +13,29 @@ use App\Core\Router;
 use Throwable;
 
 /**
- * Hosting diagnostics: /health?token=…
+ * Hosting diagnostics: /health?token=…, or /health for a signed-in admin.
  *
- * Answers the Sprint 0 questions about InfinityFree: PHP and database
- * versions, which extensions exist, and whether outbound HTTPS (exchange
- * rates) and SMTP (password-reset email) work. Disabled when the token in
- * config is empty.
+ * Answers the questions about InfinityFree: PHP and database versions,
+ * which extensions exist, and whether outbound HTTPS (exchange rates)
+ * works. The token route is disabled when the token in config is empty.
  */
 final class HealthController
 {
     private const HTTP_TIMEOUT = 6;
-    private const SOCKET_TIMEOUT = 4;
 
     public function show(Request $request): Response
     {
         $token = (string) Config::get('app.health_token', '');
         $sent = $request->query['token'] ?? '';
-        if ($token === '' || !is_string($sent) || !hash_equals($token, $sent)) {
+        $tokenOk = $token !== '' && is_string($sent) && hash_equals($token, $sent);
+        if (!$tokenOk && !Auth::isAdmin()) {
             return Router::error(404, $request);
         }
 
         $checks = array_merge(
             $this->phpChecks(),
             $this->databaseChecks(),
-            $this->networkChecks(),
-            $this->mailChecks()
+            $this->networkChecks()
         );
 
         return Response::view('pages/health', [
@@ -126,36 +125,6 @@ final class HealthController
                 $checks[] = $this->row($g, $label, "HTTP 200 in {$ms} ms", 'ok');
             } else {
                 $checks[] = $this->row($g, $label, "HTTP {$code} in {$ms} ms, unexpected body", 'warn');
-            }
-        }
-        return $checks;
-    }
-
-    /** @return list<array{group: string, label: string, value: string, status: string}> */
-    private function mailChecks(): array
-    {
-        $g = t('health.groups.mail');
-        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
-        $mailAvailable = function_exists('mail') && !in_array('mail', $disabled, true);
-
-        $checks = [$this->row($g, 'PHP mail()', $mailAvailable ? 'available' : 'disabled', $mailAvailable ? 'ok' : 'warn')];
-
-        $servers = ['smtp-relay.brevo.com:587', 'smtp.gmail.com:587', 'smtp.gmail.com:465'];
-        $configured = (string) Config::get('mail.host', '');
-        if ($configured !== '') {
-            array_unshift($servers, $configured . ':' . (int) Config::get('mail.port', 587));
-        }
-
-        foreach (array_unique($servers) as $server) {
-            [$host, $port] = explode(':', $server);
-            $start = microtime(true);
-            $socket = @fsockopen($host, (int) $port, $errno, $errstr, self::SOCKET_TIMEOUT);
-            $ms = (int) round((microtime(true) - $start) * 1000);
-            if ($socket !== false) {
-                fclose($socket);
-                $checks[] = $this->row($g, "SMTP {$server}", "reachable in {$ms} ms", 'ok');
-            } else {
-                $checks[] = $this->row($g, "SMTP {$server}", $errstr !== '' ? $errstr : 'blocked', 'fail');
             }
         }
         return $checks;

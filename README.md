@@ -26,7 +26,6 @@ docker compose exec app php /var/www/database/migrate.php     # apply pending mi
 | http://localhost:8080 | The app |
 | http://localhost:8080/health?token=local | Hosting diagnostics |
 | http://localhost:8081 | phpMyAdmin (user `quickfinance` / `secret`) |
-| http://localhost:8025 | Mailpit: every email the app sends locally lands here |
 
 Code changes show up on reload; no rebuild needed. `docker compose down` stops
 everything; the database survives in the `dbdata` volume (`down -v` wipes it).
