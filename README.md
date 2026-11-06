@@ -36,10 +36,29 @@ To change versions or ports, copy `.env.example` to `.env` and edit it.
 > **Git Bash on Windows:** prefix container paths with `MSYS_NO_PATHCONV=1`, or
 > Git Bash rewrites `/var/www/…` into a Windows path.
 
+## Users
+
+There is no signup and no email. The admin manages accounts with `bin/users.php`:
+
+```bash
+docker compose exec app php /var/www/bin/users.php create --email=you@example.com --name="Your Name" --admin
+docker compose exec app php /var/www/bin/users.php create --email=ana@example.com --name="Ana"
+docker compose exec app php /var/www/bin/users.php reset-password --email=ana@example.com
+docker compose exec app php /var/www/bin/users.php list          # also: deactivate, activate
+```
+
+A temporary password is printed once; the user must change it at first login,
+when their 53 default categories and currencies are also created.
+
+**Production:** add `--sql` to `create`, `reset-password`, `deactivate` or
+`activate`. Nothing is changed locally; paste the printed SQL into
+phpMyAdmin → SQL on InfinityFree.
+
 ## Layout
 
 ```
 docker-compose.yml, docker/   local stack (never uploaded)
+bin/users.php                 user management (CLI; --sql for production)
 database/
   migrations/                 numbered .sql files, run in order
   migrate.php                 CLI runner (Docker)

@@ -64,6 +64,14 @@ return [
         'settings'     => 'Profile, base currency, appearance and notices.',
     ],
 
+    'auth' => [
+        'password_rules' => [
+            'too_short' => 'Use at least :min characters.',
+            'too_long'  => 'Use at most 72 bytes; longer passwords are cut short by the hashing algorithm.',
+            'spaces'    => 'The password cannot start or end with a space.',
+        ],
+    ],
+
     'health' => [
         'title'    => 'Hosting diagnostics',
         'subtitle' => 'What this server supports. Share the plain-text summary when reporting a deploy.',
