@@ -10,7 +10,7 @@ to InfinityFree that works.
 | Name | QuickFinance (was "Fluxo" in the prototype) |
 | Stack | Plain PHP 8.3, PDO, MySQL/MariaDB. No framework, no Composer; views stay Blade-shaped for a possible Laravel move |
 | Front end | Prototype CSS/JS reused. PHP renders pages and the shell; JS adds behaviour; saves go to JSON endpoints via `api()` |
-| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin, Mailpit |
+| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin |
 | Hosting | InfinityFree free plan; deploy = FTP upload of `htdocs/`, migrations via phpMyAdmin |
 | Repository | https://github.com/C-Edu-U/QuickFinance |
 | Users | Multi-user, one private ledger per user. **No signup**: the master user (admin) creates accounts with `bin/users.php` (locally) or its SQL output (phpMyAdmin) |

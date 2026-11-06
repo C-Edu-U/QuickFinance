@@ -83,7 +83,6 @@ return [
             'php'      => 'PHP',
             'database' => 'Database',
             'network'  => 'Outbound HTTPS',
-            'mail'     => 'Email',
         ],
         'statuses' => [
             'ok'   => 'OK',

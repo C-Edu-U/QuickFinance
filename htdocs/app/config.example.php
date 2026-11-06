@@ -37,14 +37,4 @@ return [
         'password' => $env('DB_PASSWORD', ''),
         'charset'  => 'utf8mb4',
     ],
-
-    'mail' => [
-        'host'         => $env('MAIL_HOST', ''),
-        'port'         => (int) $env('MAIL_PORT', '587'),
-        'username'     => '',
-        'password'     => '',
-        'encryption'   => $local ? '' : 'tls',
-        'from_address' => 'no-reply@your-site.example.com',
-        'from_name'    => 'QuickFinance',
-    ],
 ];

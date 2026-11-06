@@ -22,8 +22,6 @@ services:
       DB_DATABASE: ${DB_DATABASE:-quickfinance}
       DB_USERNAME: ${DB_USERNAME:-quickfinance}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
     depends_on:
       db:
         condition: service_healthy
@@ -58,11 +56,6 @@ services:
       UPLOAD_LIMIT: 10M
     depends_on:
       - db
-
-  mailpit:
-    image: axllent/mailpit:v1.21
-    ports:
-      - "${MAIL_UI_PORT:-8025}:8025"
 
 volumes:
   dbdata:
