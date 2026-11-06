@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Categorías — QuickFinance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+<style>
+/* Colour picker: swatches, sized for a real target. */
+.cpick{ display:flex; flex-wrap:wrap; gap:var(--s-2) }
+.cpick button{
+  width:26px; height:26px; border-radius:var(--r-1);
+  border:1px solid rgba(20,22,26,.14); cursor:pointer; position:relative;
+  transition:transform var(--t-fast) var(--ease-out);
+}
+.cpick button:hover{ transform:scale(1.08) }
+.cpick button.on::after{
+  content:''; position:absolute; inset:-3px;
+  border:1.5px solid var(--ink); border-radius:var(--r-2);
+}
+
+/* Icon picker */
+.ipick{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(36px,1fr)); gap:var(--s-1);
+  max-height:184px; overflow-y:auto; padding:var(--s-2);
+  border:1px solid var(--rule); border-radius:var(--r-2); background:var(--paper-2);
+}
+.ipick button{
+  aspect-ratio:1; display:grid; place-items:center;
+  border:1px solid transparent; border-radius:var(--r-1);
+  background:var(--paper); color:var(--ink-2); font-size:14px; cursor:pointer;
+  transition:border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.ipick button:hover{ border-color:var(--rule-heavy); color:var(--ink) }
+.ipick button.on{ border-color:var(--ink); color:var(--ink) }
+</style>
+</head>
+<body>
+
+<div id="shell-sidebar"></div>
+
+<div class="main">
+  <div id="shell-topbar"></div>
+
+  <div class="page">
+
+    <div class="folio">
+      <div>
+        <h1>Categorías</h1>
+        <div class="sub">53 en uso · 40 de salida, 13 de entrada</div>
+      </div>
+      <div class="folio-acts">
+        <div class="drop">
+          <button class="btn btn-outline" data-drop>Ordenar <i class="bi bi-chevron-down t-micro"></i></button>
+          <div class="drop-menu">
+            <div class="drop-lbl">Ordenar por</div>
+            <button class="drop-i" onclick="setSort('use')">Más usadas <i class="bi bi-check2 tick"></i></button>
+            <button class="drop-i" onclick="setSort('spend')">Mayor salida</button>
+            <button class="drop-i" onclick="setSort('name')">Nombre</button>
+            <button class="drop-i" onclick="setSort('group')">Grupo</button>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="openCatEditor()">Nueva categoría</button>
+      </div>
+    </div>
+
+    <div class="tabs mb-4">
+      <button class="tab on" onclick="setKind('expense',this)">Salida <span class="n">40</span></button>
+      <button class="tab" onclick="setKind('income',this)">Entrada <span class="n">13</span></button>
+      <div class="ms-auto d-flex align-items-center" style="padding-bottom:var(--s-2)">
+        <div class="seek" style="max-width:240px">
+          <i class="bi bi-search"></i>
+          <input type="search" id="catSearch" placeholder="Buscar categoría"
+                 oninput="renderCats()" autocomplete="off" aria-label="Buscar categoría">
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap mb-4" id="groupChips"></div>
+
+    <div class="sheet">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title">Listado</h2>
+          <div class="note" id="catCount"></div>
+        </div>
+      </div>
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:1%"></th>
+              <th>Categoría</th>
+              <th class="d-none d-sm-table-cell">Grupo</th>
+              <th class="num d-none d-md-table-cell">Asientos</th>
+              <th class="num">Este mes</th>
+              <th class="num d-none d-lg-table-cell">Presupuesto</th>
+              <th style="width:60px"></th>
+            </tr>
+          </thead>
+          <tbody id="catRows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="t-fine ink-3 mt-4" style="max-width:68ch;padding-left:var(--s-3);
+       border-left:1px solid var(--rule);line-height:1.6">
+      Entre 15 y 25 categorías activas es donde los informes siguen siendo legibles.
+      Para cortes puntuales — un viaje, un proyecto — usa etiquetas en lugar de crear
+      una categoría nueva. Marca comisiones, cashback e intereses como ajustes para
+      que no distorsionen las medias de gasto.
+    </p>
+
+  </div>
+</div>
+
+<!-- Editor -->
+<div class="veil" id="catModal" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+  <div class="dlg" onclick="event.stopPropagation()">
+    <div class="dlg-hd">
+      <div>
+        <h2 id="catModalTitle" class="sheet-title">Nueva categoría</h2>
+        <div class="sub">Nombre, color, icono y presupuesto</div>
+      </div>
+      <button class="btn btn-quiet btn-icon" onclick="closeModal('catModal')" aria-label="Cerrar">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div class="dlg-bd">
+
+      <!-- Preview, shown as the row it will actually become -->
+      <div style="border:1px solid var(--rule);border-radius:var(--r-2);
+                  background:var(--paper-2);padding:var(--s-3) var(--s-4);margin-bottom:var(--s-5)">
+        <div class="colhead mb-2">Así se verá en el libro</div>
+        <div class="d-flex align-items-center gap-3">
+          <span class="swatch" id="prevSwatch" style="background:#23408e"></span>
+          <i class="bi bi-tag" id="prevIcon" style="color:var(--ink-2)"></i>
+          <span class="w-500" id="prevName">Nueva categoría</span>
+          <span class="t-fine ink-3 ms-auto" id="prevGroup">Sin grupo</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Tipo <span class="req">*</span></label>
+        <div class="seg seg-block" id="catKind">
+          <button type="button" class="on" data-kind="expense"
+                  onclick="EDIT.kind='expense'">Salida</button>
+          <button type="button" data-kind="income"
+                  onclick="EDIT.kind='income'">Entrada</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="catName">Nombre <span class="req">*</span></label>
+        <input class="inp" id="catName" type="text" maxlength="28" autocomplete="off"
+               placeholder="Coworking" oninput="updatePreview()">
+        <span class="hint">Máximo 28 caracteres.</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="catGroup">Grupo <span class="opt">opcional</span></label>
+        <select class="sel" id="catGroup" onchange="updatePreview()">
+          <option value="">Sin grupo</option>
+          <option>Alimentación</option><option>Hogar</option><option>Transporte</option>
+          <option>Personal</option><option>Ocio</option><option>Salud</option>
+          <option>Finanzas</option><option>Negocio</option><option>Viajes</option>
+          <option>Familia</option><option>Suscripciones</option><option>Compras</option>
+          <option>Inversión</option><option>Trabajo</option><option>Otros</option>
+        </select>
+        <span class="hint">Permite informes agregados sin perder el detalle.</span>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Color</label>
+        <div class="cpick" id="colorPick"></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Icono</label>
+        <div class="with-icon mb-2">
+          <i class="bi bi-search"></i>
+          <input class="inp" id="iconSearch" placeholder="Buscar icono"
+                 oninput="renderIcons()" autocomplete="off" aria-label="Buscar icono">
+        </div>
+        <div class="ipick" id="iconPick"></div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="catBudget">Presupuesto mensual <span class="opt">opcional</span></label>
+        <div class="joint">
+          <input class="inp inp-num" id="catBudget" type="text" inputmode="decimal"
+                 placeholder="0,00" autocomplete="off">
+          <span class="unit">USD</span>
+        </div>
+        <span class="hint">Aviso al 85 % y al superarlo.</span>
+      </div>
+
+      <label class="d-flex align-items-center gap-3 mb-3" style="cursor:pointer">
+        <span class="switch"><input type="checkbox" id="catAdj"><span class="tr"></span></span>
+        <span class="t-body">Es una categoría de ajuste</span>
+      </label>
+      <span class="hint" style="margin-top:calc(var(--s-2) * -1);margin-bottom:var(--s-4);display:block">
+        Los ajustes entran en el saldo pero quedan fuera de las medias de gasto.
+      </span>
+    </div>
+
+    <div class="dlg-ft">
+      <button class="btn btn-danger-quiet start" id="catDelete" hidden
+              onclick="deleteCat()">Eliminar</button>
+      <button class="btn btn-quiet" onclick="closeModal('catModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveCat()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/txmodal.js"></script>
+<script>
+mountShell('categories');
+mountTxModal();
+
+let KIND = 'expense', GROUP_F = null, SORT = 'use';
+
+/* Demo usage figures. */
+const USE = {};
+[...CATS_EXPENSE, ...CATS_INCOME].forEach((c, i) => {
+  USE[c.id] = { n: Math.max(0, 48 - i * 2 + (i % 5) * 7), spent: Math.max(0, 640 - i * 14) };
+});
+
+function setKind(k, el) {
+  KIND = k; GROUP_F = null;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  renderCats();
+}
+function setSort(s) { SORT = s; renderCats(); }
+
+function list() {
+  const src = KIND === 'income' ? CATS_INCOME : CATS_EXPENSE;
+  const q = document.getElementById('catSearch').value.toLowerCase();
+  let out = src.filter(c => !q || c.name.toLowerCase().includes(q));
+  if (GROUP_F) out = out.filter(c => c.group === GROUP_F);
+  const by = {
+    name: (a, b) => a.name.localeCompare(b.name),
+    use: (a, b) => USE[b.id].n - USE[a.id].n,
+    spend: (a, b) => USE[b.id].spent - USE[a.id].spent,
+    group: (a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name),
+  };
+  return out.sort(by[SORT]);
+}
+
+function renderCats() {
+  const src = KIND === 'income' ? CATS_INCOME : CATS_EXPENSE;
+  const groups = [...new Set(src.map(c => c.group))].sort();
+
+  document.getElementById('groupChips').innerHTML =
+    `<button class="chip ${!GROUP_F ? 'on' : ''}" onclick="GROUP_F=null;renderCats()">
+       Todas <span class="fig ink-3">${src.length}</span></button>` +
+    groups.map(g => `
+      <button class="chip ${GROUP_F === g ? 'on' : ''}" onclick="GROUP_F='${g}';renderCats()">
+        ${g} <span class="fig ink-3">${src.filter(c => c.group === g).length}</span>
+      </button>`).join('');
+
+  const items = list();
+  const body = document.getElementById('catRows');
+
+  document.getElementById('catCount').textContent =
+    `${items.length} de ${src.length} ${KIND === 'income' ? 'de entrada' : 'de salida'}`;
+
+  if (!items.length) {
+    body.innerHTML = `<tr><td colspan="7">
+      <div class="empty"><h4>Ninguna categoría coincide</h4>
+      <p>Ajusta la búsqueda o crea una nueva.</p></div></td></tr>`;
+    return;
+  }
+
+  body.innerHTML = items.map(c => {
+    const u = USE[c.id];
+    return `
+    <tr style="cursor:pointer" onclick="openCatEditor('${c.id}')">
+      <td style="padding-right:0"><span class="swatch" style="background:${c.color}"></span></td>
+      <td>
+        <span class="w-500">${c.name}</span>
+        ${!c.sys ? '<span class="tag tag-accent ms-2">propia</span>' : ''}
+      </td>
+      <td class="d-none d-sm-table-cell ink-2">${c.group}</td>
+      <td class="num d-none d-md-table-cell fig ink-2">${u.n || '—'}</td>
+      <td class="num fig">${u.spent ? fmt(u.spent, 2) : '<span class="ink-3">—</span>'}</td>
+      <td class="num d-none d-lg-table-cell fig ink-2">
+        ${c.budget ? fmt(c.budget, 0) : '<span class="ink-3">—</span>'}
+      </td>
+      <td>
+        <div class="row-act">
+          <button class="btn btn-quiet btn-icon btn-sm"
+                  onclick="event.stopPropagation();openCatEditor('${c.id}')" aria-label="Editar">
+            <i class="bi bi-pencil"></i>
+          </button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ---- Editor ---- */
+let EDIT = { icon: 'bi-tag', color: '#23408e', id: null, kind: 'expense' };
+
+function renderColors() {
+  document.getElementById('colorPick').innerHTML = COLOR_SET.map(c =>
+    `<button style="background:${c}" class="${c === EDIT.color ? 'on' : ''}"
+             onclick="EDIT.color='${c}';renderColors();updatePreview()"
+             aria-label="Color ${c}"></button>`).join('');
+}
+
+function renderIcons() {
+  const q = (document.getElementById('iconSearch')?.value || '').toLowerCase();
+  document.getElementById('iconPick').innerHTML = ICON_SET
+    .filter(i => !q || i.includes(q))
+    .map(i => `<button class="${i === EDIT.icon ? 'on' : ''}"
+                 onclick="EDIT.icon='${i}';renderIcons();updatePreview()" aria-label="${i}">
+                 <i class="bi ${i}"></i></button>`).join('');
+}
+
+function updatePreview() {
+  document.getElementById('prevName').textContent =
+    document.getElementById('catName').value || 'Nueva categoría';
+  document.getElementById('prevGroup').textContent =
+    document.getElementById('catGroup').value || 'Sin grupo';
+  document.getElementById('prevSwatch').style.background = EDIT.color;
+  document.getElementById('prevIcon').className = `bi ${EDIT.icon}`;
+}
+
+function openCatEditor(id) {
+  const c = id ? catById(id) : null;
+  EDIT = { icon: c?.icon || 'bi-tag', color: c?.color || '#23408e', id, kind: KIND };
+
+  document.getElementById('catModalTitle').textContent = c ? 'Editar categoría' : 'Nueva categoría';
+  document.getElementById('catName').value = c?.name || '';
+  document.getElementById('catGroup').value = c?.group || '';
+  document.getElementById('catBudget').value = c?.budget ? fmt(c.budget, 2) : '';
+  document.getElementById('catDelete').hidden = !c || c.sys;
+  document.getElementById('iconSearch').value = '';
+  document.querySelectorAll('#catKind button').forEach(b =>
+    b.classList.toggle('on', b.dataset.kind === EDIT.kind));
+
+  renderColors(); renderIcons(); updatePreview();
+  openModal('catModal');
+}
+
+function saveCat() {
+  const name = document.getElementById('catName').value.trim();
+  if (!name) { toast('La categoría necesita un nombre', 'err'); return; }
+
+  const group = document.getElementById('catGroup').value || 'Otros';
+  const budget = parseNum(document.getElementById('catBudget').value);
+  const list = EDIT.kind === 'income' ? CATS_INCOME : CATS_EXPENSE;
+
+  if (EDIT.id) {
+    const c = catById(EDIT.id);
+    Object.assign(c, { name, group, budget, icon: EDIT.icon, color: EDIT.color });
+  } else {
+    const prefix = EDIT.kind === 'income' ? 'i' : 'e';
+    const nextNum = Math.max(0, ...list.map(c => +c.id.slice(1))) + 1;
+    const cat = {
+      id: prefix + String(nextNum).padStart(2, '0'),
+      name, group, budget, icon: EDIT.icon, color: EDIT.color, sys: false,
+    };
+    list.push(cat);
+    USE[cat.id] = { n: 0, spent: 0 };
+  }
+
+  toast(`Categoría “${name}” guardada`);
+  closeModal('catModal');
+  renderCats();
+  refreshTabCounts();
+}
+
+function deleteCat() {
+  if (!EDIT.id) return;
+  const c = catById(EDIT.id);
+  const list = EDIT.kind === 'income' ? CATS_INCOME : CATS_EXPENSE;
+  const i = list.findIndex(x => x.id === EDIT.id);
+  if (i >= 0) list.splice(i, 1);
+  toast(`Categoría “${c.name}” eliminada`, 'err');
+  closeModal('catModal');
+  renderCats();
+  refreshTabCounts();
+}
+
+/* The tab counters are part of the page's truth, so they follow the data. */
+function refreshTabCounts() {
+  const tabs = document.querySelectorAll('.tabs .tab .n');
+  if (tabs[0]) tabs[0].textContent = CATS_EXPENSE.length;
+  if (tabs[1]) tabs[1].textContent = CATS_INCOME.length;
+}
+
+renderCats();
+refreshTabCounts();
+</script>
+</body>
+</html>
