@@ -1,0 +1,262 @@
+/* ============================================================
+   QuickFinance — shared runtime
+   The sidebar and topbar are rendered by PHP (app/Views/partials).
+   This file adds behaviour: theme, formatting, modals, toasts.
+   Strings and locale come from window.QF, printed by the layout.
+   ============================================================ */
+
+const CFG = window.QF || { locale: 'en', numberLocale: 'en-US', baseUrl: '/', i18n: {} };
+const LOCALE = CFG.numberLocale || 'en-US';
+
+/* ---------- Translation ----------
+   t('today') or t('greeting', { name: 'Ana' }) for ':name' placeholders. */
+function t(key, replace = {}) {
+  let line = key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : null), CFG.i18n);
+  if (typeof line !== 'string') return key;
+  for (const [k, v] of Object.entries(replace)) line = line.split(':' + k).join(String(v));
+  return line;
+}
+
+/* ---------- Storage ----------
+   Preferences only; private windows can throw, so every access is guarded. */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } },
+};
+
+/* ---------- Theme ----------
+   The initial theme is set in <head> before paint; this syncs the icon
+   and handles the toggle. */
+function syncThemeIcon() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.querySelectorAll('[data-theme-icon]').forEach(el => {
+    el.className = dark ? 'bi bi-sun' : 'bi bi-moon';
+  });
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  store.set('qf-theme', next);
+  syncThemeIcon();
+  window.dispatchEvent(new CustomEvent('qf:theme', { detail: { theme: next } }));
+}
+
+/* ---------- Numbers ----------
+   One convention throughout, taken from the active locale
+   (en-US: 1,234.56). Compact axis labels use the same separators. */
+const nfCache = {};
+function numberFormat(minDec, maxDec) {
+  const key = minDec + ':' + maxDec;
+  return nfCache[key] || (nfCache[key] = new Intl.NumberFormat(LOCALE, {
+    minimumFractionDigits: minDec,
+    maximumFractionDigits: maxDec,
+  }));
+}
+
+function fmt(n, dec = 2) {
+  return numberFormat(dec, dec).format(Number(n));
+}
+
+/** Split integer and decimal so decimals can be de-emphasised
+    without shrinking them below legibility. */
+function fmtParts(n, dec = 2) {
+  const parts = numberFormat(dec, dec).formatToParts(Math.abs(Number(n)));
+  const i = parts.findIndex(p => p.type === 'decimal');
+  if (dec === 0 || i < 0) return { int: parts.map(p => p.value).join(''), dec: '' };
+  return {
+    int: parts.slice(0, i).map(p => p.value).join(''),
+    dec: parts.slice(i).map(p => p.value).join(''),
+  };
+}
+
+/** Marked-up figure: decimals in a muted span, sign as a real
+    minus glyph rather than a hyphen. */
+function figure(n, dec = 2, opts = {}) {
+  const p = fmtParts(n, dec);
+  const sign = n < 0 ? '−' : opts.signed && n > 0 ? '+' : '';
+  const sym = opts.sym || '';
+  return `${sign}${sym}${p.int}${p.dec ? `<span class="fig-dec">${p.dec}</span>` : ''}`;
+}
+
+/** Read a user-typed amount in the active locale back to a number. */
+const SEPARATORS = (() => {
+  const parts = new Intl.NumberFormat(LOCALE).formatToParts(12345.6);
+  return {
+    group: (parts.find(p => p.type === 'group') || {}).value || ',',
+    decimal: (parts.find(p => p.type === 'decimal') || {}).value || '.',
+  };
+})();
+const parseNum = v => {
+  const s = String(v).trim().split(SEPARATORS.group).join('').replace(SEPARATORS.decimal, '.');
+  return parseFloat(s) || 0;
+};
+
+function fmtCompact(n) {
+  const a = Math.abs(n);
+  const s = n < 0 ? '−' : '';
+  const one = x => numberFormat(0, 1).format(x);
+  if (a >= 1e9) return s + one(a / 1e9) + 'B';
+  if (a >= 1e6) return s + one(a / 1e6) + 'M';
+  if (a >= 1e3) return s + one(a / 1e3) + 'k';
+  return s + fmt(a, 0);
+}
+
+/* ---------- Dates ----------
+   Dates arrive as 'YYYY-MM-DD' and are read at noon local time,
+   so no time zone can push them to the previous day. */
+const TODAY = new Date();
+const dfDate = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+const dfDay = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
+
+function parseD(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+function fmtDate(s) {
+  return dfDate.format(parseD(s));
+}
+function fmtDayLabel(s) {
+  const d = parseD(s);
+  const today = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), 12);
+  const diff = Math.round((today - d) / 86400000);
+  if (diff === 0) return t('today');
+  if (diff === 1) return t('yesterday');
+  return dfDay.format(d);
+}
+
+/* ---------- Server requests ----------
+   JSON in, JSON out, CSRF token attached. Throws on non-2xx with the
+   server's error message when it sent one. */
+async function api(path, { method = 'GET', data } = {}) {
+  const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const res = await fetch(CFG.baseUrl.replace(/\/$/, '') + '/' + path.replace(/^\//, ''), {
+    method,
+    headers: {
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRF-Token': token,
+      ...(data !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: data !== undefined ? JSON.stringify(data) : undefined,
+    credentials: 'same-origin',
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || t('request_failed'));
+  return body;
+}
+
+/* ---------- Navigation ---------- */
+function toggleNav() { document.body.classList.toggle('nav-open'); }
+function closeNav() { document.body.classList.remove('nav-open'); }
+
+/* ---------- Dropdowns ---------- */
+document.addEventListener('click', e => {
+  const trigger = e.target.closest('[data-drop]');
+  document.querySelectorAll('.drop.on').forEach(d => {
+    if (!trigger || d !== trigger.closest('.drop')) d.classList.remove('on');
+  });
+  if (trigger) trigger.closest('.drop')?.classList.toggle('on');
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.drop.on').forEach(d => d.classList.remove('on'));
+  document.querySelectorAll('.veil.on').forEach(m => m.classList.remove('on'));
+  document.querySelectorAll('.drawer.on').forEach(d => d.classList.remove('on'));
+  document.body.style.overflow = '';
+});
+
+/* ---------- Modals ---------- */
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.add('on');
+  document.body.style.overflow = 'hidden';
+  m.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+}
+function closeModal(id) {
+  (id ? document.getElementById(id) : document.querySelector('.veil.on'))?.classList.remove('on');
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', e => {
+  if (e.target.classList?.contains('veil')) closeModal(e.target.id);
+});
+
+/* ---------- Drawers ---------- */
+function openDrawer(id) { document.getElementById(id)?.classList.add('on'); }
+function closeDrawer(id) {
+  (id ? document.getElementById(id) : document.querySelector('.drawer.on'))?.classList.remove('on');
+}
+
+/* ---------- Toasts ----------
+   The message is set as text, never HTML: it may contain user data. */
+function toast(msg, kind = 'ok') {
+  let wrap = document.querySelector('.toasts');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'toasts';
+    document.body.appendChild(wrap);
+  }
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  const rule = document.createElement('span');
+  rule.className = 'rule';
+  const text = document.createElement('span');
+  text.textContent = msg;
+  el.append(rule, text);
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(6px)';
+    setTimeout(() => el.remove(), 200);
+  }, 3000);
+}
+
+/* ---------- Segmented controls ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg button');
+  if (!b) return;
+  b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+});
+
+/* ---------- Shortcuts ---------- */
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('seek-input')?.focus();
+    return;
+  }
+  if (typing) return;
+  if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.getElementById('txModal')) {
+    e.preventDefault();
+    openModal('txModal');
+  }
+});
+
+/* ---------- Password visibility ---------- */
+function togglePw(btn) {
+  const inp = btn.parentElement.querySelector('input');
+  const hidden = inp.type === 'password';
+  inp.type = hidden ? 'text' : 'password';
+  btn.querySelector('i').className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+  btn.setAttribute('aria-label', hidden ? t('hide_password') : t('show_password'));
+}
+
+/* ---------- Rail ----------
+   The collapsed state is a preference, so it persists. It is restored
+   by an inline script at the top of <body>, before the shell paints. */
+function syncRailLabel() {
+  const on = document.body.classList.contains('rail');
+  document.querySelector('.sb-fold')?.setAttribute('aria-label', on ? t('expand_menu') : t('collapse_menu'));
+}
+function toggleRail() {
+  const on = document.body.classList.toggle('rail');
+  store.set('qf-rail', on ? '1' : '0');
+  syncRailLabel();
+}
+
+syncThemeIcon();
+syncRailLabel();
