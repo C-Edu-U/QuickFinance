@@ -74,9 +74,22 @@ htdocs/                       ← the only folder uploaded to InfinityFree
     routes.php
     config.example.php        copy to config.php for production
   storage/logs/               error logs (not web-accessible)
+tests/                        automated tests (tests/run.php)
 prototype/                    the original static design, kept as reference
 docs/
 ```
+
+## Tests
+
+```bash
+docker compose exec app php /var/www/tests/run.php            # everything
+docker compose exec app php /var/www/tests/run.php remember   # names containing "remember"
+```
+
+No dependencies: the runner drives the real app over HTTP from inside the
+container and uses the local database. Test users live under `@tests.example`
+and are removed before and after each test. Run the suite before merging a
+sprint into `develop`.
 
 ## Branches
 
@@ -92,7 +105,7 @@ Full rules in [docs/PLAN.md](docs/PLAN.md#branching-workflow).
 - **Output:** every variable printed in a view goes through `e()`.
 - **Forms:** add `<?= csrf_field() ?>`. `fetch` calls go through `api()` in
   `app.js`, which sends the CSRF header. The router rejects any non-GET request
-  without a valid token (HTTP 419).
+  without a valid token (HTTP 403, "Session expired" page).
 - **Money:** `DECIMAL` columns, handled as strings in PHP. Never `float`.
 - **Users:** every user-data query is scoped by `user_id` (from Sprint 1).
 - **Migrations:** `NNNN_description.sql`, statements end with `;` at end of

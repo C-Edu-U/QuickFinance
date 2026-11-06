@@ -131,11 +131,21 @@ final class Router
         return Response::html((string) $result);
     }
 
+    /**
+     * $code picks the message; the HTTP status is the same except for 419
+     * (CSRF failure, "session expired"), which is not a registered status:
+     * Apache turns it into a 500, so it is sent as 403.
+     */
     public static function error(int $code, ?Request $request = null): Response
     {
+        $status = $code === 419 ? 403 : $code;
         if ($request !== null && $request->wantsJson()) {
-            return Response::json(['error' => t('errors.' . $code . '.title')], $code);
+            return Response::json(['error' => t('errors.' . $code . '.title')], $status);
         }
-        return Response::view('errors/error', ['code' => $code, 'title' => t('errors.' . $code . '.title')], 'bare', $code);
+        return Response::view('errors/error', [
+            'code'   => $code,
+            'status' => $status,
+            'title'  => t('errors.' . $code . '.title'),
+        ], 'bare', $status);
     }
 }
