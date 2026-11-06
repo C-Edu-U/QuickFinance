@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movimientos — QuickFinance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+</head>
+<body>
+
+<div id="shell-sidebar"></div>
+
+<div class="main">
+  <div id="shell-topbar"></div>
+
+  <div class="page">
+
+    <div class="folio">
+      <div>
+        <h1>Movimientos</h1>
+        <div class="sub"><span id="resCount">30</span> asientos · septiembre 2026</div>
+      </div>
+      <div class="folio-acts">
+        <button class="btn btn-outline" onclick="toast('Importar CSV o Google Sheets')">Importar</button>
+        <button class="btn btn-outline" onclick="toast('Exportando los asientos del periodo')">Exportar</button>
+        <button class="btn btn-primary" onclick="openModal('txModal')">Registrar</button>
+      </div>
+    </div>
+
+    <!-- Period footing -->
+    <div class="statement">
+      <div class="lead">
+        <div class="read-lbl">Retenido en el periodo</div>
+        <div class="t-total fig" id="netFig"></div>
+        <div class="read-note">Entradas menos salidas, convertido a USD</div>
+      </div>
+      <div class="reads">
+        <div class="read">
+          <div class="read-lbl">Entradas</div>
+          <div class="read-val credit" id="inFig"></div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Salidas</div>
+          <div class="read-val debit" id="outFig"></div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Entre cuentas</div>
+          <div class="read-val ink-2" id="movFig"></div>
+          <div class="read-note">No afecta el resultado</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <div class="seek" style="max-width:250px;flex:1 1 200px">
+        <i class="bi bi-search"></i>
+        <input type="search" id="txSearch" placeholder="Buscar concepto, comercio, nota"
+               oninput="applyFilters()" autocomplete="off" aria-label="Buscar asientos">
+      </div>
+
+      <div class="div d-none d-md-block"></div>
+
+      <div class="seg" id="typeFilter">
+        <button class="on" data-f="all">Todos</button>
+        <button data-f="expense">Salidas</button>
+        <button data-f="income">Entradas</button>
+        <button data-f="moves">Traspasos</button>
+      </div>
+
+      <div class="drop">
+        <button class="chip" data-drop>Categoría <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left" style="min-width:236px;max-height:320px;overflow-y:auto">
+          <div class="drop-lbl">Salida</div>
+          <div id="ddCatExp"></div>
+          <div class="drop-sep"></div>
+          <div class="drop-lbl">Entrada</div>
+          <div id="ddCatInc"></div>
+        </div>
+      </div>
+
+      <div class="drop">
+        <button class="chip" data-drop>Divisa <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left" style="min-width:190px">
+          <div class="drop-lbl">Divisa del asiento</div>
+          <div id="ddCcy"></div>
+        </div>
+      </div>
+
+      <div class="drop">
+        <button class="chip" data-drop>Cuenta <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left" style="min-width:214px">
+          <div class="drop-lbl">Cuenta</div>
+          <div id="ddAcct"></div>
+        </div>
+      </div>
+
+      <div class="drop">
+        <button class="chip" data-drop>Sep 2026 <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left">
+          <div class="drop-lbl">Periodo</div>
+          <button class="drop-i">Este mes <i class="bi bi-check2 tick"></i></button>
+          <button class="drop-i">Mes anterior</button>
+          <button class="drop-i">Últimos 90 días</button>
+          <button class="drop-i">Este año</button>
+          <div class="drop-sep"></div>
+          <button class="drop-i">Rango personalizado</button>
+        </div>
+      </div>
+
+      <div class="div d-none d-lg-block"></div>
+
+      <div class="drop">
+        <button class="chip" data-drop>Vistas <i class="bi bi-chevron-down t-micro"></i></button>
+        <div class="drop-menu left" style="min-width:214px">
+          <div class="drop-lbl">Guardadas</div>
+          <div id="ddViews"></div>
+          <div class="drop-sep"></div>
+          <button class="drop-i" onclick="toast('Vista guardada')">Guardar filtros actuales</button>
+        </div>
+      </div>
+
+      <button class="chip ms-auto" onclick="resetFilters()">Limpiar</button>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap mb-3" id="activeChips"></div>
+
+    <!-- Ledger -->
+    <div class="sheet">
+      <div class="sheet-hd">
+        <label class="d-flex align-items-center gap-2" style="cursor:pointer">
+          <input class="chk" type="checkbox" id="selAll" onchange="toggleAll(this)">
+          <span class="t-fine ink-2">Seleccionar todo</span>
+        </label>
+        <div class="d-flex align-items-center gap-2">
+          <span class="t-fine ink-3 d-none d-md-inline">Agrupar</span>
+          <div class="seg">
+            <button class="on" onclick="setGroup('day')">Por día</button>
+            <button onclick="setGroup('none')">Corrido</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:1%"></th>
+              <th style="width:1%"></th>
+              <th>Concepto</th>
+              <th class="d-none d-lg-table-cell">Categoría</th>
+              <th class="d-none d-md-table-cell">Cuenta</th>
+              <th class="num">Importe</th>
+              <th class="num d-none d-sm-table-cell">En USD</th>
+              <th style="width:70px"></th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+
+      <div class="sheet-ft d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <span class="t-fine ink-3">
+          <span class="fig" id="showN">30</span> de <span class="fig">1.284</span> asientos
+        </span>
+        <div class="d-flex align-items-center gap-1">
+          <button class="btn btn-quiet btn-icon btn-sm" disabled aria-label="Anterior">
+            <i class="bi bi-chevron-left"></i>
+          </button>
+          <button class="btn btn-outline btn-sm" style="min-width:28px">1</button>
+          <button class="btn btn-quiet btn-sm" style="min-width:28px">2</button>
+          <button class="btn btn-quiet btn-sm" style="min-width:28px">3</button>
+          <span class="ink-3 px-1">…</span>
+          <button class="btn btn-quiet btn-sm" style="min-width:28px">43</button>
+          <button class="btn btn-quiet btn-icon btn-sm" aria-label="Siguiente">
+            <i class="bi bi-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Bulk bar -->
+<div id="bulkBar" style="position:fixed;left:50%;bottom:var(--s-5);z-index:55;
+     transform:translateX(-50%) translateY(150%);transition:transform var(--t-slow) var(--ease-out);
+     display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-3);
+     background:var(--paper-lift);border:1px solid var(--rule);border-radius:var(--r-3);
+     box-shadow:var(--lift-2)">
+  <span class="fig w-600 ms-1" id="bulkN">0</span>
+  <span class="t-fine ink-2 me-2">seleccionados</span>
+  <button class="btn btn-outline btn-sm">Categorizar</button>
+  <button class="btn btn-outline btn-sm">Etiquetar</button>
+  <button class="btn btn-danger-quiet btn-sm">Eliminar</button>
+  <button class="btn btn-quiet btn-icon btn-sm" onclick="clearSel()" aria-label="Cancelar selección">
+    <i class="bi bi-x-lg"></i>
+  </button>
+</div>
+
+<!-- Detail -->
+<div class="drawer" id="txDrawer" role="dialog" aria-modal="true" aria-label="Detalle del asiento">
+  <div class="drawer-hd">
+    <h2 class="sheet-title">Detalle del asiento</h2>
+    <button class="btn btn-quiet btn-icon" onclick="closeDrawer('txDrawer')" aria-label="Cerrar">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+  <div class="drawer-bd" id="drawerBody"></div>
+  <div class="drawer-ft">
+    <button class="btn btn-outline btn-block" onclick="toast('Modo edición')">Editar</button>
+    <button class="btn btn-danger-quiet" onclick="toast('Asiento eliminado','err');closeDrawer('txDrawer')">
+      Eliminar
+    </button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/txmodal.js"></script>
+<script>
+mountShell('transactions');
+mountTxModal();
+
+document.getElementById('netFig').innerHTML = figure(1530.67, 2, { sym: '$', signed: true });
+document.getElementById('inFig').innerHTML  = figure(3618.13, 2);
+document.getElementById('outFig').innerHTML = figure(2087.46, 2);
+document.getElementById('movFig').innerHTML = figure(2016.73, 2);
+
+let FILTERS = { q: '', type: 'all', cats: new Set(), ccys: new Set(), accts: new Set() };
+let GROUP = 'day';
+const SEL = new Set();
+
+/* ---- Filter menus ---- */
+document.getElementById('ddCatExp').innerHTML = CATS_EXPENSE.slice(0, 12).map(c =>
+  `<button class="drop-i" onclick="toggleCat('${c.id}',this)">
+     <span class="swatch" style="background:${c.color}"></span>${c.name}</button>`).join('')
+  + `<a class="drop-i ink-3" href="categories.html">Ver las 40</a>`;
+
+document.getElementById('ddCatInc').innerHTML = CATS_INCOME.slice(0, 6).map(c =>
+  `<button class="drop-i" onclick="toggleCat('${c.id}',this)">
+     <span class="swatch" style="background:${c.color}"></span>${c.name}</button>`).join('');
+
+document.getElementById('ddCcy').innerHTML = CURRENCIES
+  .filter(c => ['COP', 'USD', 'EUR', 'BRL', 'USDT', 'BTC'].includes(c.code))
+  .map(c => `<button class="drop-i" onclick="toggleCcy('${c.code}',this)">
+       <span class="w-500">${c.code}</span>
+       <span class="t-fine ink-3 ms-1">${c.name}</span></button>`).join('');
+
+document.getElementById('ddAcct').innerHTML = ACCOUNTS.map(a =>
+  `<button class="drop-i" onclick="toggleAcct('${a.id}',this)">${a.name}</button>`).join('');
+
+document.getElementById('ddViews').innerHTML = SAVED_VIEWS.map(v =>
+  `<button class="drop-i">${v.name}<span class="ms-auto t-fine ink-3 fig">${v.n}</span></button>`).join('');
+
+/* ---- Toggles ---- */
+function mark(el, on) {
+  el.querySelector('.tick')?.remove();
+  if (on) el.insertAdjacentHTML('beforeend', '<i class="bi bi-check2 tick"></i>');
+}
+function toggleCat(id, el) {
+  FILTERS.cats.has(id) ? FILTERS.cats.delete(id) : FILTERS.cats.add(id);
+  mark(el, FILTERS.cats.has(id)); render();
+}
+function toggleCcy(code, el) {
+  FILTERS.ccys.has(code) ? FILTERS.ccys.delete(code) : FILTERS.ccys.add(code);
+  mark(el, FILTERS.ccys.has(code)); render();
+}
+function toggleAcct(id, el) {
+  FILTERS.accts.has(id) ? FILTERS.accts.delete(id) : FILTERS.accts.add(id);
+  mark(el, FILTERS.accts.has(id)); render();
+}
+document.getElementById('typeFilter').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) { FILTERS.type = b.dataset.f; render(); }
+});
+function resetFilters() {
+  FILTERS = { q: '', type: 'all', cats: new Set(), ccys: new Set(), accts: new Set() };
+  document.getElementById('txSearch').value = '';
+  document.querySelectorAll('#typeFilter button').forEach((b, i) => b.classList.toggle('on', i === 0));
+  document.querySelectorAll('.drop-menu .tick').forEach(t => t.remove());
+  render();
+}
+function setGroup(g) { GROUP = g; render(); }
+function applyFilters() {
+  FILTERS.q = document.getElementById('txSearch').value.toLowerCase();
+  render();
+}
+
+function filtered() {
+  return TX.filter(t => {
+    if (FILTERS.q) {
+      const hay = `${t.desc} ${t.merch || ''} ${t.note || ''} ${(t.tags || []).join(' ')}`.toLowerCase();
+      if (!hay.includes(FILTERS.q)) return false;
+    }
+    if (FILTERS.type === 'expense' && t.type !== 'expense') return false;
+    if (FILTERS.type === 'income' && t.type !== 'income') return false;
+    if (FILTERS.type === 'moves' && !['transfer', 'conversion', 'trade'].includes(t.type)) return false;
+    if (FILTERS.cats.size && !FILTERS.cats.has(t.cat)) return false;
+    if (FILTERS.ccys.size && !FILTERS.ccys.has(t.ccy) && !FILTERS.ccys.has(t.toCcy)) return false;
+    if (FILTERS.accts.size && !FILTERS.accts.has(t.acct) && !FILTERS.accts.has(t.to)) return false;
+    return true;
+  });
+}
+
+/* ---- Row ---- */
+function row(t) {
+  const paired = ['transfer', 'conversion', 'trade'].includes(t.type);
+  const cat = paired ? null : catById(t.cat);
+  const cur = ccy(t.ccy);
+  const adj = t.adj ? ADJ_TYPES.find(a => a.id === t.adj) : null;
+  const cls = t.type === 'income' ? 'credit' : t.type === 'expense' ? 'debit' : 'ink-2';
+  const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
+
+  return `
+  <tr>
+    <td style="padding-right:0">
+      <input class="chk" type="checkbox" onchange="toggleSel(${t.id},this)"
+             ${SEL.has(t.id) ? 'checked' : ''} aria-label="Seleccionar asiento">
+    </td>
+    <td style="padding-right:0">
+      ${paired ? '<span class="mark mark-accent" style="height:16px"></span>'
+               : `<span class="swatch" style="background:${cat.color}"></span>`}
+    </td>
+    <td style="cursor:pointer" onclick="showDetail(${t.id})">
+      <div class="w-500">${t.desc}</div>
+      <div class="t-fine ink-3">
+        ${fmtDate(t.d)}${t.merch ? ' · ' + t.merch : ''}
+        ${adj ? ' · ' + adj.label : ''}
+        ${t.recur ? ' · mensual' : ''}
+        ${(t.tags || []).map(g => `<span class="ms-1">#${g}</span>`).join('')}
+      </div>
+    </td>
+    <td class="d-none d-lg-table-cell ink-2">
+      ${paired ? TX_TYPES[t.type].label : cat.name}
+    </td>
+    <td class="d-none d-md-table-cell t-fine ink-2">
+      ${acctById(t.acct).name}${paired ? ` → ${acctById(t.to).name}` : ''}
+    </td>
+    <td class="num">
+      <span class="fig w-600 ${cls}">${sign}${fmt(t.amt, cur.dec)}</span>
+      <span class="ccy-code ms-1">${t.ccy}</span>
+      ${paired ? `<div class="t-fine ink-3 fig">→ ${fmt(t.toAmt, ccy(t.toCcy).dec)} ${t.toCcy}</div>` : ''}
+    </td>
+    <td class="num d-none d-sm-table-cell fig ink-2">${fmt(t.base, 2)}</td>
+    <td>
+      <div class="row-act">
+        <button class="btn btn-quiet btn-icon btn-sm" onclick="showDetail(${t.id})" aria-label="Ver detalle">
+          <i class="bi bi-arrow-right-short"></i>
+        </button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+/* ---- Render ---- */
+function render() {
+  const list = filtered();
+  const body = document.getElementById('txBody');
+
+  if (!list.length) {
+    body.innerHTML = `<tr><td colspan="8">
+      <div class="empty">
+        <h4>Ningún asiento coincide</h4>
+        <p>Ajusta los filtros o el término de búsqueda.</p>
+        <button class="btn btn-outline btn-sm mt-3" onclick="resetFilters()">Limpiar filtros</button>
+      </div></td></tr>`;
+  } else if (GROUP === 'day') {
+    const days = {};
+    list.forEach(t => { (days[t.d] ||= []).push(t); });
+    body.innerHTML = Object.entries(days).map(([d, items]) => {
+      const net = items.reduce((s, t) =>
+        s + (t.type === 'income' ? t.base : t.type === 'expense' ? -t.base : 0), 0);
+      return `
+      <tr class="band">
+        <td colspan="6"><span class="d">${fmtDayLabel(d)}</span></td>
+        <td colspan="2" class="num">
+          <span class="fig t-fine ${net >= 0 ? 'credit' : 'debit'}">
+            ${net >= 0 ? '+' : '−'}${fmt(Math.abs(net), 2)}
+          </span>
+        </td>
+      </tr>` + items.map(row).join('');
+    }).join('');
+  } else {
+    body.innerHTML = list.map(row).join('');
+  }
+
+  document.getElementById('resCount').textContent = list.length;
+  document.getElementById('showN').textContent = list.length;
+
+  const chips = [];
+  if (FILTERS.q) chips.push(`<span class="chip on">“${FILTERS.q}”
+    <i class="bi bi-x x" onclick="document.getElementById('txSearch').value='';applyFilters()"></i></span>`);
+  FILTERS.cats.forEach(id => {
+    const c = catById(id);
+    chips.push(`<span class="chip on"><span class="swatch" style="background:${c.color}"></span>${c.name}
+      <i class="bi bi-x x" onclick="FILTERS.cats.delete('${id}');render()"></i></span>`);
+  });
+  FILTERS.ccys.forEach(code => chips.push(`<span class="chip on">${code}
+    <i class="bi bi-x x" onclick="FILTERS.ccys.delete('${code}');render()"></i></span>`));
+  FILTERS.accts.forEach(id => chips.push(`<span class="chip on">${acctById(id).name}
+    <i class="bi bi-x x" onclick="FILTERS.accts.delete('${id}');render()"></i></span>`));
+  document.getElementById('activeChips').innerHTML = chips.join('');
+}
+
+/* ---- Selection ---- */
+function toggleSel(id, el) { el.checked ? SEL.add(id) : SEL.delete(id); updateBulk(); }
+function toggleAll(el) {
+  SEL.clear();
+  if (el.checked) filtered().forEach(t => SEL.add(t.id));
+  render(); updateBulk();
+}
+function clearSel() {
+  SEL.clear();
+  document.getElementById('selAll').checked = false;
+  render(); updateBulk();
+}
+function updateBulk() {
+  document.getElementById('bulkN').textContent = SEL.size;
+  document.getElementById('bulkBar').style.transform =
+    SEL.size ? 'translateX(-50%) translateY(0)' : 'translateX(-50%) translateY(150%)';
+}
+
+/* ---- Detail ---- */
+function showDetail(id) {
+  const t = TX.find(x => x.id === id);
+  const paired = ['transfer', 'conversion', 'trade'].includes(t.type);
+  const cat = paired ? null : catById(t.cat);
+  const cur = ccy(t.ccy);
+  const adj = t.adj ? ADJ_TYPES.find(a => a.id === t.adj) : null;
+  const cls = t.type === 'income' ? 'credit' : t.type === 'expense' ? 'debit' : '';
+  const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
+
+  const rows = [
+    ['Tipo', TX_TYPES[t.type].label],
+    ['Fecha', fmtDate(t.d)],
+    !paired && ['Categoría',
+      `<span class="d-inline-flex align-items-center gap-2">
+         <span class="swatch" style="background:${cat.color}"></span>${cat.name}</span>`],
+    ['Cuenta', acctById(t.acct).name],
+    paired && ['Cuenta destino', acctById(t.to).name],
+    paired && ['Tasa aplicada',
+      `<span class="fig">1 ${t.ccy} = ${fmt(t.rate, t.rate >= 100 ? 0 : 4)} ${t.toCcy}</span>`],
+    t.fee && ['Comisión', `<span class="fig debit">${fmt(t.fee, 2)} ${t.feeCcy}</span>`],
+    ['Importe original', `<span class="fig w-600">${fmt(t.amt, cur.dec)} ${t.ccy}</span>`],
+    ['Equivalente USD', `<span class="fig">${fmt(t.base, 2)}</span>`],
+    adj && ['Naturaleza', adj.label],
+    t.merch && ['Comercio', t.merch],
+    (t.tags && t.tags.length) && ['Etiquetas', t.tags.map(g => `#${g}`).join(' ')],
+    t.recur && ['Recurrencia', 'Mensual'],
+  ].filter(Boolean);
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div style="padding-bottom:var(--s-5);border-bottom:1px solid var(--rule-heavy);margin-bottom:var(--s-4)">
+      <div class="t-fine ink-3 mb-1">${paired ? TX_TYPES[t.type].label : cat.name}</div>
+      <div class="t-lead w-500 mb-3">${t.desc}</div>
+      <div class="t-total fig ${cls}">${sign}${fmt(t.amt, cur.dec)}</div>
+      <div class="t-fine ink-3 mt-1">
+        <span class="ccy-code">${t.ccy}</span>
+        ${t.ccy !== 'USD' ? `<span class="ms-2 fig">${fmt(t.base, 2)} USD</span>` : ''}
+      </div>
+      ${paired ? `
+        <div class="fig t-fine mt-3" style="padding:var(--s-2) var(--s-3);
+             background:var(--paper-2);border:1px solid var(--rule-hair);border-radius:var(--r-2)">
+          ${fmt(t.amt, cur.dec)} ${t.ccy} → <span class="w-600">${fmt(t.toAmt, ccy(t.toCcy).dec)} ${t.toCcy}</span>
+        </div>` : ''}
+    </div>
+
+    <table class="ledger">
+      <tbody>
+        ${rows.map(([k, v]) => `
+          <tr>
+            <td class="t-fine ink-3" style="padding-left:0">${k}</td>
+            <td class="num" style="padding-right:0">${v}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+
+    ${t.note ? `<div class="mt-4 t-fine" style="padding-left:var(--s-3);border-left:1px solid var(--rule)">
+      <div class="ink-3 mb-1">Nota</div>${t.note}</div>` : ''}`;
+
+  openDrawer('txDrawer');
+}
+
+const refreshLedger = render;
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Divisas — QuickFinance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+</head>
+<body>
+
+<div id="shell-sidebar"></div>
+
+<div class="main">
+  <div id="shell-topbar"></div>
+
+  <div class="page">
+
+    <div class="folio">
+      <div>
+        <h1>Divisas</h1>
+        <div class="sub">Saldo por moneda y conciliación · tasas de hace 12 minutos</div>
+      </div>
+      <div class="folio-acts">
+        <button class="btn btn-outline" onclick="toast('Tasas actualizadas')">Actualizar tasas</button>
+        <button class="btn btn-primary" onclick="openModal('txModal');txmSetType('conversion')">
+          Registrar conversión
+        </button>
+      </div>
+    </div>
+
+    <div class="statement">
+      <div class="lead">
+        <div class="read-lbl">Patrimonio consolidado</div>
+        <div class="t-total fig" id="totalFig"></div>
+        <div class="read-note">6 divisas activas · reportado en USD</div>
+      </div>
+      <div class="reads">
+        <div class="read">
+          <div class="read-lbl">Efecto de cambio</div>
+          <div class="read-val credit" id="fxFig"></div>
+          <div class="read-note">Sin mover un peso</div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Convertido</div>
+          <div class="read-val" id="convFig"></div>
+          <div class="read-note">4 operaciones · comisión <span class="fig">3,80</span></div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Sin conciliar</div>
+          <div class="read-val flag" id="gapFig"></div>
+          <div class="read-note" id="gapNote"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reconciliation ledger: expected vs actual, side by side -->
+    <div class="sheet mb-4">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title">Conciliación</h2>
+          <div class="note">Lo que el libro dice frente a lo que de verdad tienes</div>
+        </div>
+        <button class="btn btn-quiet btn-sm" onclick="toast('Ajustes de saldo asentados')">
+          Cuadrar todo
+        </button>
+      </div>
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:1%"></th>
+              <th>Divisa</th>
+              <th class="num">Entradas</th>
+              <th class="num">Salidas</th>
+              <th class="num">Según el libro</th>
+              <th class="num">Saldo real</th>
+              <th class="num">Diferencia</th>
+              <th class="num d-none d-md-table-cell">En USD</th>
+            </tr>
+          </thead>
+          <tbody id="reconRows"></tbody>
+          <tfoot id="reconFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Tasas de cambio</h2>
+              <div class="note">Frente al dólar</div>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Divisa</th>
+                  <th class="num">1 unidad</th>
+                  <th class="num">1 USD</th>
+                  <th class="num">24 h</th>
+                </tr>
+              </thead>
+              <tbody id="rateRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="sheet h-100">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Conversiones recientes</h2>
+              <div class="note">Con el margen que te cobraron</div>
+            </div>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger"><tbody id="convRows"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/txmodal.js"></script>
+<script>
+mountShell('currencies');
+mountTxModal();
+
+const ACTUAL = { COP: 5160000, USDT: 5420.00, USD: 1196.22, EUR: 1245.80, BRL: 2158.00, BTC: 0.14820 };
+const TOTAL = CCY_BAL.reduce((s, b) => s + b.base, 0);
+
+document.getElementById('totalFig').innerHTML = figure(TOTAL, 2, { sym: '$' });
+document.getElementById('fxFig').innerHTML = figure(176.40, 2, { signed: true });
+document.getElementById('convFig').innerHTML = figure(2016.73, 2);
+
+/* Count and total the unreconciled currencies. */
+const gaps = CCY_BAL
+  .map(b => ({ b, gap: ACTUAL[b.code] - b.bal, c: ccy(b.code) }))
+  .filter(x => Math.abs(x.gap) >= (x.c.dec === 0 ? 1 : 0.01));
+const gapBase = gaps.reduce((s, x) => s + Math.abs(x.gap * x.c.rate), 0);
+
+document.getElementById('gapFig').innerHTML = gaps.length
+  ? figure(gapBase, 2) : '<span class="ink-3">—</span>';
+document.getElementById('gapNote').textContent = gaps.length
+  ? `${gaps.length} divisa${gaps.length > 1 ? 's' : ''}: ${gaps.map(x => x.b.code).join(', ')}`
+  : 'Todo cuadrado';
+
+/* ---- Reconciliation ---- */
+document.getElementById('reconRows').innerHTML = CCY_BAL.map(b => {
+  const c = ccy(b.code);
+  const actual = ACTUAL[b.code];
+  const gap = actual - b.bal;
+  const clean = Math.abs(gap) < (c.dec === 0 ? 1 : 0.01);
+  return `
+  <tr>
+    <td style="padding-right:0">
+      <span class="mark ${clean ? '' : 'mark-flag'}" style="height:18px"></span>
+    </td>
+    <td>
+      <span class="w-500">${c.code}</span>
+      <span class="t-fine ink-3 ms-2">${c.name}</span>
+      ${c.type !== 'fiat' ? `<span class="ccy-code ms-2">${c.type === 'stable' ? 'stable' : 'cripto'}</span>` : ''}
+    </td>
+    <td class="num fig ink-2">${fmt(b.inflow, c.dec)}</td>
+    <td class="num fig ink-2">${fmt(b.outflow, c.dec)}</td>
+    <td class="num fig">${fmt(b.bal, c.dec)}</td>
+    <td class="num fig w-600">${fmt(actual, c.dec)}</td>
+    <td class="num fig ${clean ? 'ink-3' : 'flag w-600'}">
+      ${clean ? '—' : (gap > 0 ? '+' : '−') + fmt(Math.abs(gap), c.dec)}
+    </td>
+    <td class="num fig d-none d-md-table-cell ink-2">${fmt(b.base, 2)}</td>
+  </tr>`;
+}).join('');
+
+document.getElementById('reconFoot').innerHTML = `
+  <tr>
+    <td></td>
+    <td class="colhead">Total</td>
+    <td colspan="4"></td>
+    <td class="num fig flag">${gaps.length ? fmt(gapBase, 2) : '—'}</td>
+    <td class="num fig d-none d-md-table-cell">${fmt(TOTAL, 2)}</td>
+  </tr>`;
+
+/* ---- Rates ---- */
+const CHG24 = { EUR: 0.32, COP: -0.84, MXN: 0.18, BRL: -1.12, ARS: -0.44, GBP: 0.21,
+                THB: 0.09, USDT: 0.01, USDC: -0.02, BTC: 3.92, ETH: 2.14 };
+
+document.getElementById('rateRows').innerHTML = CURRENCIES.filter(c => c.code !== 'USD').map(c => {
+  const ch = CHG24[c.code] || 0;
+  return `
+  <tr>
+    <td>
+      <span class="w-500">${c.code}</span>
+      <span class="t-fine ink-3 ms-2">${c.name}</span>
+    </td>
+    <td class="num fig ink-2">${fmt(c.rate, c.rate < 0.01 ? 6 : 4)}</td>
+    <td class="num fig">${fmt(1 / c.rate, c.rate > 100 ? 6 : 2)}</td>
+    <td class="num fig ${ch >= 0 ? 'credit' : 'debit'}">
+      ${ch >= 0 ? '+' : '−'}${fmt(Math.abs(ch), 2)} %
+    </td>
+  </tr>`;
+}).join('');
+
+/* ---- Recent conversions ---- */
+function refreshLedger() {
+document.getElementById('convRows').innerHTML = TX
+  .filter(t => ['conversion', 'transfer', 'trade'].includes(t.type))
+  .map(t => {
+    const oc = ccy(t.ccy), ic = ccy(t.toCcy);
+    const mkt = oc.rate / ic.rate;
+    const spread = ((t.rate - mkt) / mkt) * 100;
+    const good = spread >= -0.5;
+    return `
+    <tr>
+      <td>
+        <div class="w-500">${t.desc}</div>
+        <div class="t-fine ink-3">
+          ${fmtDate(t.d)} · ${TX_TYPES[t.type].label}
+          ${t.fee ? ` · comisión <span class="fig">${fmt(t.fee, 2)} ${t.feeCcy}</span>` : ''}
+        </div>
+        <div class="t-fine fig ink-2 mt-1">
+          ${fmt(t.amt, oc.dec)} ${t.ccy} → ${fmt(t.toAmt, ic.dec)} ${t.toCcy}
+        </div>
+      </td>
+      <td class="num">
+        <span class="fig w-600 ${good ? 'credit' : 'debit'}">
+          ${spread >= 0 ? '+' : '−'}${fmt(Math.abs(spread), 2)} %
+        </span>
+        <div class="t-fine ink-3">vs. mercado</div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+refreshLedger();
+</script>
+</body>
+</html>

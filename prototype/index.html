@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickFinance — libro de cuentas multi-divisa</title>
+<meta name="description" content="Un libro de cuentas que mantiene el saldo real de cada moneda.">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+<link href="assets/css/landing.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="lp-nav" id="lpNav">
+  <div class="inner">
+    <a href="index.html" class="lp-brand">
+      <span class="sb-mark" aria-hidden="true"></span>
+      <span class="sb-name">QuickFinance</span>
+    </a>
+    <div class="lp-links d-none d-md-flex">
+      <a class="lp-link" href="#funciones">Funciones</a>
+      <a class="lp-link" href="#divisas">Multi-divisa</a>
+      <a class="lp-link" href="#cripto">Cripto</a>
+    </div>
+    <div class="d-flex align-items-center gap-2 ms-auto ms-md-4">
+      <button class="btn btn-quiet btn-icon" onclick="toggleTheme()" aria-label="Cambiar tema">
+        <i data-theme-icon class="bi bi-moon"></i>
+      </button>
+      <a class="btn btn-outline" href="login.html">Entrar</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="inner">
+    <h1>Un libro de cuentas que no pierde la moneda original.</h1>
+
+    <p class="lead">
+      Registra en pesos, cobra en USDT, viaja con euros. QuickFinance guarda el importe en su
+      divisa y la tasa del día, mantiene el saldo real de cada moneda y te dice cuánto
+      deberías tener en cada una.
+    </p>
+
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="dashboard.html">Abrir el libro</a>
+      <a class="btn btn-outline btn-lg" href="login.html">Entrar</a>
+    </div>
+
+    <div class="hero-note">
+      <span>12 divisas, stablecoins y cripto</span>
+      <span>53 categorías</span>
+      <span>Importa desde Google Sheets</span>
+    </div>
+
+    <!-- A real page of the product, in its own vocabulary -->
+    <div class="plate">
+      <div class="plate-bar">Saldo por divisa · septiembre 2026</div>
+      <div class="plate-bd">
+        <div class="ledger-wrap">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th style="width:1%"></th>
+                <th>Divisa</th>
+                <th class="num">Entradas</th>
+                <th class="num">Salidas</th>
+                <th class="num">Saldo</th>
+                <th class="num">En USD</th>
+              </tr>
+            </thead>
+            <tbody id="plateRows"></tbody>
+            <tfoot id="plateFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="strip">
+  <div class="inner">
+    <div class="lbl2">Monedas admitidas</div>
+    <div class="row2" id="stripCcy"></div>
+  </div>
+</section>
+
+<section class="sec" id="funciones">
+  <div class="inner">
+    <div class="sec-head">
+      <h2>Lo que una hoja de cálculo deja de poder hacer</h2>
+      <p>Cada función nació de un problema concreto: cobrar en una moneda, gastar en
+         otra, y no saber cuánto tienes realmente.</p>
+    </div>
+
+    <div class="feats">
+      <div class="feat">
+        <h3>Saldos por divisa</h3>
+        <p>Cada moneda mantiene su propio saldo. El libro te muestra cuánto deberías
+           tener en COP, USDT o EUR, y marca la diferencia cuando el saldo real no cuadra.</p>
+      </div>
+      <div class="feat">
+        <h3>53 categorías</h3>
+        <p>40 de salida y 13 de entrada listas desde el primer día, más las tuyas con
+           color, icono, grupo y presupuesto propios.</p>
+      </div>
+      <div class="feat">
+        <h3>Cripto y stablecoins</h3>
+        <p>Compras y ventas de USDT, USDC o BTC con coste medio automático. La ganancia
+           o pérdida se calcula al vender, no al mover.</p>
+      </div>
+      <div class="feat">
+        <h3>Comisiones y cashback</h3>
+        <p>Los ajustes pequeños se asientan aparte: entran en el saldo pero no
+           distorsionan tus medias de gasto.</p>
+      </div>
+      <div class="feat">
+        <h3>Cuentas y tarjetas</h3>
+        <p>Banco, efectivo, exchange o cold wallet. Cada asiento sabe de qué cuenta
+           salió y con qué tarjeta se pagó.</p>
+      </div>
+      <div class="feat">
+        <h3>Análisis con filtros</h3>
+        <p>Tendencias, comparativas mes a mes, reparto por categoría y por divisa,
+           sobre cualquier rango de fechas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec sec-alt" id="divisas">
+  <div class="inner">
+    <div class="split">
+      <div>
+        <h2>Saber cuánto tienes no debería ser un acto de fe</h2>
+        <p class="lead">
+          La mayoría de aplicaciones convierten todo a una moneda y pierden el rastro
+          del original. QuickFinance guarda las dos realidades: el importe en su divisa y la
+          tasa del día en que ocurrió.
+        </p>
+        <ul>
+          <li><b>Saldo nativo por moneda.</b> 5.160.000 COP son 5.160.000 COP, no una cifra convertida.</li>
+          <li><b>Vista consolidada.</b> Un único patrimonio en tu moneda de reporte cuando lo necesites.</li>
+          <li><b>Conciliación.</b> Compara el saldo esperado con el real y detecta lo que falta asentar.</li>
+          <li><b>Efecto del cambio.</b> Cuánto ganaste o perdiste solo por movimientos de divisa.</li>
+        </ul>
+        <a class="btn btn-outline mt-4" href="currencies.html">Ver la conciliación</a>
+      </div>
+      <div>
+        <div class="plate" style="margin-top:0">
+          <div class="plate-bar">Conciliación</div>
+          <div class="ledger-wrap">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th style="width:1%"></th>
+                  <th>Divisa</th>
+                  <th class="num">Libro</th>
+                  <th class="num">Real</th>
+                  <th class="num">Dif.</th>
+                </tr>
+              </thead>
+              <tbody id="reconRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="cripto">
+  <div class="inner">
+    <div class="split rev">
+      <div>
+        <div class="plate" style="margin-top:0">
+          <div class="plate-bar">Conversión · 13 sep 2026</div>
+          <div class="plate-bd">
+            <div style="display:grid;grid-template-columns:1fr 1fr;
+                        border:1px solid var(--rule);border-radius:var(--r-2);overflow:hidden">
+              <div style="padding:var(--s-4);border-right:1px solid var(--rule)">
+                <div class="colhead mb-2">Sale</div>
+                <div class="fig t-sum">500,00</div>
+                <div class="ccy-code mt-1">USDT · Binance</div>
+              </div>
+              <div style="padding:var(--s-4)">
+                <div class="colhead mb-2">Entra</div>
+                <div class="fig t-sum">1.955.000</div>
+                <div class="ccy-code mt-1">COP · Bancolombia</div>
+              </div>
+            </div>
+            <table class="ledger mt-3">
+              <tbody>
+                <tr>
+                  <td class="t-fine ink-3" style="padding-left:0">Tasa aplicada</td>
+                  <td class="num fig w-600" style="padding-right:0">1 USDT = 3.910 COP</td>
+                </tr>
+                <tr>
+                  <td class="t-fine ink-3" style="padding-left:0">Mercado hoy</td>
+                  <td class="num fig ink-2" style="padding-right:0">3.902,96</td>
+                </tr>
+                <tr>
+                  <td class="t-fine ink-3" style="padding-left:0">Diferencia</td>
+                  <td class="num fig w-600 credit" style="padding-right:0">+0,18 %</td>
+                </tr>
+                <tr>
+                  <td class="t-fine ink-3" style="padding-left:0">Comisión</td>
+                  <td class="num fig debit" style="padding-right:0">2,50 USDT</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>Conversiones que no rompen la contabilidad</h2>
+        <p class="lead">
+          Cambiar USDT a pesos no es un gasto. Comprar BTC tampoco. Son movimientos
+          entre cuentas tuyas, y solo la diferencia real de cambio se asienta como
+          resultado.
+        </p>
+        <ul>
+          <li><b>Tasa guardada por operación.</b> Ves el margen que te cobró el exchange.</li>
+          <li><b>Coste medio automático.</b> Al vender, la ganancia o pérdida se calcula sola.</li>
+          <li><b>Comisiones aparte.</b> El fee va a su categoría, no al total de la operación.</li>
+          <li><b>Listo para crecer.</b> Hoy stablecoins y BTC; después, valoración dinámica de cualquier token.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="close-band">
+  <div class="inner">
+    <h2>Deja la hoja de cálculo</h2>
+    <p>Importa tu histórico, elige tus divisas y empieza a leer tu dinero con claridad.</p>
+    <div class="d-flex gap-3 flex-wrap">
+      <a class="btn btn-primary btn-lg" href="dashboard.html">Abrir el libro</a>
+      <a class="btn btn-outline btn-lg" href="register.html">Crear cuenta</a>
+    </div>
+  </div>
+</section>
+
+<footer class="lp-foot">
+  <div class="inner">
+    <div class="foot-grid">
+      <div>
+        <a href="index.html" class="lp-brand mb-3">
+          <span class="sb-mark" aria-hidden="true"></span>
+          <span class="sb-name">QuickFinance</span>
+        </a>
+        <p class="t-fine ink-3" style="max-width:34ch;line-height:1.6">
+          Un libro de cuentas multi-divisa para quien vive y trabaja entre países.
+        </p>
+      </div>
+      <div>
+        <div class="foot-lbl">Producto</div>
+        <a href="#funciones">Funciones</a>
+        <a href="dashboard.html">El libro</a>
+        <a href="currencies.html">Divisas</a>
+        <a href="statistics.html">Análisis</a>
+      </div>
+      <div>
+        <div class="foot-lbl">Recursos</div>
+        <a href="#">Importar desde Sheets</a>
+        <a href="#">Guía multi-divisa</a>
+        <a href="#">Ayuda</a>
+      </div>
+      <div>
+        <div class="foot-lbl">Cuenta</div>
+        <a href="login.html">Entrar</a>
+        <a href="register.html">Crear cuenta</a>
+        <a href="settings.html">Preferencias</a>
+      </div>
+    </div>
+    <div class="foot-bot">
+      <span>© 2026 QuickFinance · prototipo, datos de demostración</span>
+      <span class="d-flex gap-4">
+        <a href="#" class="ink-3">Privacidad</a>
+        <a href="#" class="ink-3">Términos</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+const nav = document.getElementById('lpNav');
+const onScroll = () => nav.classList.toggle('stuck', window.scrollY > 8);
+onScroll();
+window.addEventListener('scroll', onScroll, { passive: true });
+
+document.getElementById('stripCcy').innerHTML = CURRENCIES.map(c =>
+  `<span class="c"><b>${c.code}</b> ${c.name}</span>`).join('');
+
+const TOTAL = CCY_BAL.reduce((s, b) => s + b.base, 0);
+
+document.getElementById('plateRows').innerHTML = CCY_BAL.map(b => {
+  const c = ccy(b.code);
+  return `
+  <tr>
+    <td style="padding-right:0"><span class="mark" style="height:16px"></span></td>
+    <td>
+      <span class="w-500">${c.code}</span>
+      <span class="t-fine ink-3 ms-2 d-none d-sm-inline">${c.name}</span>
+    </td>
+    <td class="num fig ink-2">${fmt(b.inflow, c.dec)}</td>
+    <td class="num fig ink-2">${fmt(b.outflow, c.dec)}</td>
+    <td class="num fig w-600">${fmt(b.bal, c.dec)}</td>
+    <td class="num fig">${fmt(b.base, 2)}</td>
+  </tr>`;
+}).join('');
+
+document.getElementById('plateFoot').innerHTML = `
+  <tr>
+    <td></td>
+    <td class="colhead">Total</td>
+    <td class="num"></td>
+    <td class="num"></td>
+    <td class="num"></td>
+    <td class="num fig">${fmt(TOTAL, 2)}</td>
+  </tr>`;
+
+const ACTUAL = { COP: 5160000, USDT: 5420.00, USD: 1196.22, EUR: 1245.80, BRL: 2158.00, BTC: 0.14820 };
+document.getElementById('reconRows').innerHTML = CCY_BAL.map(b => {
+  const c = ccy(b.code);
+  const gap = ACTUAL[b.code] - b.bal;
+  const clean = Math.abs(gap) < (c.dec === 0 ? 1 : 0.01);
+  return `
+  <tr>
+    <td style="padding-right:0">
+      <span class="mark ${clean ? '' : 'mark-flag'}" style="height:16px"></span>
+    </td>
+    <td class="w-500">${c.code}</td>
+    <td class="num fig ink-2">${fmt(b.bal, c.dec)}</td>
+    <td class="num fig">${fmt(ACTUAL[b.code], c.dec)}</td>
+    <td class="num fig ${clean ? 'ink-3' : 'flag w-600'}">
+      ${clean ? '—' : (gap > 0 ? '+' : '−') + fmt(Math.abs(gap), c.dec)}
+    </td>
+  </tr>`;
+}).join('');
+</script>
+</body>
+</html>

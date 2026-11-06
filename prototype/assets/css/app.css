@@ -1,0 +1,692 @@
+/* ============================================================
+   QuickFinance — ledger folio
+   A bound bookkeeping book: ruled lines do the separating,
+   figures share baselines, nothing floats that isn't floating.
+   ============================================================ */
+
+/* ---------- 1. Tokens ---------- */
+:root{
+  /* --- Paper and ink ---------------------------------------
+     The ground is warm off-white stock, not blue-white screen.
+     Ink is a near-black with a trace of blue, never pure #000. */
+  --paper:      #faf9f6;
+  --paper-2:    #f4f2ed;   /* recessed: table headers, footers   */
+  --paper-3:    #edeae3;   /* pressed / hovered                  */
+  --paper-lift: #ffffff;   /* raised: modal, dropdown, drawer    */
+
+  --ink:        #14161a;   /* primary text, figures              */
+  --ink-2:      #4a4f57;   /* secondary text                     */
+  /* Tertiary still clears 4.5:1 on both paper tones. In a
+     ledger the muted tier carries real content — column heads,
+     currency names, dates — so it never drops to decorative
+     gray. Clears 4.5:1 on all three paper tones: 5.28 / 4.96 / 4.62. */
+  --ink-3:      #63696f;
+
+  /* --- Rules ------------------------------------------------
+     One family of hairlines does all the separating. Three
+     weights only: hair (within a group), rule (between groups),
+     heavy (closes a section, as a ledger's double line). */
+  --rule-hair:  #e3e0d8;
+  --rule:       #d3cfc4;
+  --rule-heavy: #b4afa2;
+
+  /* --- Accent ------------------------------------------------
+     One structural colour. Active state and primary action.
+     It is never decorative and never tints a whole surface. */
+  --accent:     #23408e;
+  --accent-2:   #1a3170;   /* pressed                            */
+  --accent-wash:#e8ecf6;   /* active row / selected chip ground  */
+
+  /* --- Money -------------------------------------------------
+     Reserved exclusively for signed figures. These two colours
+     appear nowhere else in the interface — not on badges, not
+     on icons, not as category colour. That exclusivity is what
+     makes a red number read instantly. */
+  --debit:      #a02020;   /* money out                          */
+  --credit:     #1d6b42;   /* money in                           */
+  --flag:       #8a6410;   /* attention: unreconciled, over      */
+
+  /* --- Elevation ---------------------------------------------
+     Only genuinely floating layers get a shadow. Cards do not
+     float in a book. Offset + blur, never a zero-offset halo. */
+  --lift-1: 0 1px 2px rgba(20,22,26,.06), 0 2px 6px rgba(20,22,26,.04);
+  --lift-2: 0 4px 10px rgba(20,22,26,.09), 0 12px 28px rgba(20,22,26,.09);
+  /* The ledger commits to the defined edge, so floating layers keep
+     their border and take a contained shadow rather than a wide halo. */
+  --lift-3: 0 4px 12px rgba(20,22,26,.14), 0 10px 20px rgba(20,22,26,.10);
+
+  /* --- Radii -------------------------------------------------
+     Paper has corners. Radii are small and few. */
+  --r-1: 3px;
+  --r-2: 5px;
+  --r-3: 8px;
+  --r-pill: 99px;
+
+  /* --- Type --------------------------------------------------
+     One workhorse sans. Numerals get their own stack so tabular
+     figures are guaranteed in every column. */
+  --ff: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --ff-num: ui-sans-serif, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* Scale — six steps with real jumps between them.
+     Each step is used for one job and is not interchangeable. */
+  /* 11px is the floor for anything a reader must actually read.
+     Column heads and margin labels carry real content in a
+     ledger, so they sit on it rather than below it. */
+  --t-micro: 11px;    /* column heads, margin marks             */
+  --t-fine:  12.5px;  /* secondary metadata                     */
+  --t-body:  13.5px;  /* body, table cells, controls            */
+  --t-lead:  16px;    /* section titles, emphasised rows        */
+  --t-sum:   22px;    /* subtotals                              */
+  --t-total: 34px;    /* the one figure a page is about         */
+
+  /* --- Spacing ------------------------------------------------
+     4px base. Every padding and margin in the app resolves to
+     one of these. No arbitrary values. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* --- Sidebar spine ------------------------------------------
+     The nav is dark in both themes — the bound edge of the book,
+     not a panel of the page. It keeps its own ink so the page's
+     paper tokens never bleed into it. */
+  --spine:      #1b1e24;
+  --spine-2:    #23272e;   /* hovered row                        */
+  --spine-3:    #2c313a;   /* active row ground                  */
+  --spine-ink:  #e8e6e1;
+  --spine-ink-2:#a7acb4;   /* 5.9:1 on --spine                   */
+  --spine-ink-3:#979ea7;   /* 6.2:1 spine, 4.8:1 on active row    */
+  --spine-rule: #32373f;
+  --spine-accent:#8fa9e6;  /* 6.4:1 on --spine                   */
+
+  /* --- Layout ------------------------------------------------- */
+  --sidebar-w: 236px;
+  --sidebar-rail: 56px;
+  --topbar-h: 56px;
+
+  /* --- Motion --------------------------------------------------
+     Strong ease-out. Entrances are fast; the interface should
+     feel like it already heard you. */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-both: cubic-bezier(.77, 0, .175, 1);
+  --t-fast: 120ms;
+  --t-mid: 180ms;
+  --t-slow: 240ms;
+}
+
+/* ---------- 2. Night ledger ----------
+   Chosen from the use scene, not from category habit: this is
+   opened in airports, on night buses, in rooms the owner does
+   not control the lighting of. The dark mode is a real working
+   state, so it is a warm-black ledger, not an inverted page. */
+[data-theme="dark"]{
+  --paper:      #14161a;
+  --paper-2:    #1a1d22;
+  --paper-3:    #23262d;
+  --paper-lift: #1e2127;
+
+  --ink:        #eceae4;
+  --ink-2:      #a8aab0;
+  --ink-3:      #8b9098;   /* 5.14:1 on --paper, 4.79:1 on --paper-2 */
+
+  --rule-hair:  #282b32;
+  --rule:       #363a43;
+  --rule-heavy: #4d515c;
+
+  --accent:     #7c9ae0;
+  --accent-2:   #9db3e8;
+  --accent-wash:#1e2740;
+
+  --debit:      #e07a72;
+  --credit:     #5fbb87;
+  --flag:       #d4a748;
+
+  --lift-1: 0 1px 2px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.3);
+  --lift-2: 0 4px 10px rgba(0,0,0,.45), 0 12px 28px rgba(0,0,0,.4);
+  --lift-3: 0 4px 12px rgba(0,0,0,.55), 0 10px 20px rgba(0,0,0,.45);
+}
+
+/* ---------- 3. Base ---------- */
+*,*::before,*::after{ box-sizing:border-box }
+html{ -webkit-text-size-adjust:100% }
+
+body{
+  margin:0;
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  line-height:1.5;
+  color:var(--ink);
+  background:var(--paper);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1, "cv05" 1;
+}
+
+img,svg{ max-width:100% }
+p{ margin:0 }
+
+h1,h2,h3,h4,h5,h6{
+  margin:0;
+  font-weight:600;
+  letter-spacing:-.011em;
+  color:var(--ink);
+}
+
+a{ color:var(--accent); text-decoration:none }
+a:hover{ text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px }
+
+hr{ border:0; border-top:1px solid var(--rule-hair); margin:var(--s-4) 0 }
+
+/* Browser surfaces carry the design too. */
+::selection{ background:var(--accent-wash); color:var(--ink) }
+[data-theme="dark"] ::selection{ background:var(--accent-wash); color:var(--ink) }
+
+*{ scrollbar-width:thin; scrollbar-color:var(--rule) transparent }
+*::-webkit-scrollbar{ width:11px; height:11px }
+*::-webkit-scrollbar-track{ background:transparent }
+*::-webkit-scrollbar-thumb{
+  background:var(--rule);
+  border-radius:var(--r-pill);
+  border:3px solid var(--paper);
+}
+*::-webkit-scrollbar-thumb:hover{ background:var(--rule-heavy) }
+
+:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:1px;
+  border-radius:var(--r-1);
+}
+
+/* ---------- 4. Figures ----------
+   Every number in the app passes through .fig. Tabular by
+   default; decimals de-emphasised but never shrunk so small
+   they stop being readable. */
+.fig{
+  font-family:var(--ff-num);
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;
+  letter-spacing:-.005em;
+}
+.fig-dec{ color:var(--ink-3); font-weight:inherit }
+
+.debit { color:var(--debit) }
+.credit{ color:var(--credit) }
+.flag  { color:var(--flag) }
+
+/* Currency code — a mark, not a badge. */
+.ccy-code{
+  font-family:var(--ff-num);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--ink-3);
+  text-transform:uppercase;
+}
+
+/* ---------- 5. Type utilities ---------- */
+.t-micro{ font-size:var(--t-micro) }
+.t-fine { font-size:var(--t-fine) }
+.t-body { font-size:var(--t-body) }
+.t-lead { font-size:var(--t-lead); letter-spacing:-.012em }
+.t-sum  { font-size:var(--t-sum); letter-spacing:-.018em; font-weight:600 }
+.t-total{ font-size:var(--t-total); letter-spacing:-.024em; font-weight:600; line-height:1.05 }
+
+.ink-2{ color:var(--ink-2) }
+.ink-3{ color:var(--ink-3) }
+.w-500{ font-weight:500 }
+.w-600{ font-weight:600 }
+
+/* Column head — the ruled label above a ledger column. */
+.colhead{
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* ---------- 6. Ruled surfaces ----------
+   `.sheet` replaces the old `.card`. It has no shadow: it is
+   a region of the page marked off by rules, the way a folio
+   marks a section. */
+.sheet{
+  background:var(--paper);
+  border:1px solid var(--rule-hair);
+  border-radius:var(--r-3);
+}
+.sheet-flush{ border-radius:0; border-left:0; border-right:0 }
+/* A table inside a sheet relies on cell padding, which leaves its
+   first and last rows flush against the sheet's own border. Give the
+   wrap a small block inset so no row touches the rule. */
+.sheet > .ledger-wrap{ padding-block:var(--s-2) }
+.sheet > .ledger-wrap:last-child{ border-radius:0 0 var(--r-3) var(--r-3) }
+
+.sheet-hd{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:var(--s-4);
+  padding:var(--s-4);
+  border-bottom:1px solid var(--rule);
+}
+/* A sheet header is the section heading for the region it opens,
+   so it is an h2 in the document outline while staying visually
+   subordinate to the folio's h1. */
+.sheet-hd h2, .sheet-hd h3, .sheet-title{
+  font-size:var(--t-lead);
+  font-weight:600;
+  letter-spacing:-.012em;
+  margin:0;
+}
+.sheet-hd .note{
+  font-size:var(--t-fine);
+  color:var(--ink-3);
+}
+.sheet-bd{ padding:var(--s-4) }
+.sheet-ft{
+  padding:var(--s-3) var(--s-4);
+  border-top:1px solid var(--rule);
+  background:var(--paper-2);
+  border-radius:0 0 var(--r-3) var(--r-3);
+}
+
+/* ---------- 7. Ledger table ----------
+   The core object of the whole interface. */
+.ledger{
+  width:100%;
+  border-collapse:collapse;
+  font-size:var(--t-body);
+}
+.ledger thead th{
+  text-align:left;
+  padding:var(--s-2) var(--s-3);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  background:var(--paper-2);
+  border-bottom:1px solid var(--rule);
+  white-space:nowrap;
+}
+.ledger tbody td{
+  padding:var(--s-3);
+  border-bottom:1px solid var(--rule-hair);
+  vertical-align:baseline;
+}
+.ledger tbody tr:last-child td{ border-bottom:0 }
+.ledger tbody tr{ transition:background var(--t-fast) ease }
+.ledger tbody tr:hover{ background:var(--paper-2) }
+
+/* Numeric columns are right-aligned so decimals stack. */
+.ledger .num{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+.ledger .mid{ text-align:center }
+
+/* A section-closing double rule, as a ledger uses to total. */
+.ledger tfoot td{
+  padding:var(--s-3);
+  border-top:1px solid var(--rule-heavy);
+  border-bottom:3px double var(--rule-heavy);
+  font-weight:600;
+}
+
+/* Day band — a ruled break in the log, not a floating chip. */
+.ledger .band td{
+  padding:var(--s-4) var(--s-3) var(--s-2);
+  border-bottom:1px solid var(--rule);
+  background:transparent;
+}
+.ledger .band .d{
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* Margin mark — the bookkeeper's tick in the gutter. Carries
+   state without a badge repeating what the number already says. */
+.mark{
+  display:inline-block;
+  width:3px;
+  align-self:stretch;
+  border-radius:var(--r-pill);
+  background:transparent;
+}
+.mark-flag{ background:var(--flag) }
+.mark-accent{ background:var(--accent) }
+
+.ledger-wrap{ overflow-x:auto }
+
+/* Row actions stay hidden until the row is under the pointer. */
+.row-act{
+  display:flex; gap:var(--s-1); justify-content:flex-end;
+  opacity:0; transition:opacity var(--t-fast) ease;
+}
+tr:hover .row-act, tr:focus-within .row-act{ opacity:1 }
+@media (hover:none){ .row-act{ opacity:1 } }
+
+/* ---------- 8. Controls ---------- */
+.btn{
+  --bg:transparent; --fg:var(--ink); --bd:transparent;
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:var(--s-2);
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  font-weight:500;
+  line-height:1;
+  padding:var(--s-2) var(--s-3);
+  border:1px solid var(--bd);
+  border-radius:var(--r-2);
+  background:var(--bg);
+  color:var(--fg);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background var(--t-fast) ease,
+             border-color var(--t-fast) ease,
+             color var(--t-fast) ease,
+             transform var(--t-fast) var(--ease-out);
+}
+.btn:hover{ text-decoration:none }
+.btn:active{ transform:scale(.97) }
+
+.btn-primary{ --bg:var(--accent); --fg:#fff; --bd:var(--accent) }
+.btn-primary:hover{ --bg:var(--accent-2); --bd:var(--accent-2); color:#fff }
+[data-theme="dark"] .btn-primary{ --fg:#10131a }
+[data-theme="dark"] .btn-primary:hover{ color:#10131a }
+
+.btn-outline{ --bd:var(--rule); --fg:var(--ink-2) }
+.btn-outline:hover{ --bd:var(--rule-heavy); --fg:var(--ink); --bg:var(--paper-2) }
+
+.btn-quiet{ --fg:var(--ink-2) }
+.btn-quiet:hover{ --bg:var(--paper-3); --fg:var(--ink) }
+
+.btn-danger{ --bg:var(--debit); --fg:#fff; --bd:var(--debit) }
+.btn-danger:hover{ filter:brightness(.92); color:#fff }
+
+.btn-danger-quiet{ --fg:var(--debit); --bd:transparent }
+.btn-danger-quiet:hover{ --bg:rgba(160,32,32,.08) }
+[data-theme="dark"] .btn-danger-quiet:hover{ --bg:rgba(224,122,114,.12) }
+
+.btn-sm{ padding:var(--s-1) var(--s-2); font-size:var(--t-fine) }
+.btn-lg{ padding:var(--s-3) var(--s-5); font-size:var(--t-lead) }
+.btn-block{ width:100% }
+
+.btn-icon{ padding:0; width:30px; height:30px }
+.btn-icon.btn-lg{ width:38px; height:38px }
+
+/* ---------- 9. Fields ---------- */
+.field{ margin-bottom:var(--s-4) }
+
+.lbl{
+  display:block;
+  font-size:var(--t-fine);
+  font-weight:500;
+  color:var(--ink-2);
+  margin-bottom:var(--s-1);
+}
+.lbl .opt{ color:var(--ink-3); font-weight:400 }
+.req{ color:var(--debit) }
+
+.hint{
+  display:block;
+  margin-top:var(--s-1);
+  font-size:var(--t-fine);
+  color:var(--ink-3);
+  line-height:1.45;
+}
+
+.inp, .sel, textarea.inp{
+  width:100%;
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  color:var(--ink);
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:var(--r-2);
+  padding:var(--s-2) var(--s-3);
+  line-height:1.4;
+  appearance:none;
+  transition:border-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+}
+.inp::placeholder{ color:var(--ink-3) }
+.inp:hover, .sel:hover{ border-color:var(--rule-heavy) }
+.inp:focus, .sel:focus, textarea.inp:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-wash);
+}
+textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
+
+/* Numeric inputs align right like a ledger column. */
+.inp-num{
+  text-align:right;
+  font-family:var(--ff-num);
+  font-variant-numeric:tabular-nums;
+}
+
+.sel{
+  padding-right:var(--s-6);
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2382888f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 5.5L7 9l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right var(--s-3) center;
+}
+
+/* The amount field — the one input a page is really about. */
+.inp-amount{
+  font-family:var(--ff-num);
+  font-size:var(--t-sum);
+  font-weight:600;
+  letter-spacing:-.018em;
+  text-align:right;
+  padding:var(--s-3);
+}
+
+/* Joined field + unit, sharing one ruled box. */
+.joint{ display:flex; align-items:stretch }
+.joint > .inp{ border-radius:var(--r-2) 0 0 var(--r-2); border-right:0 }
+.joint > .unit{
+  display:flex; align-items:center;
+  padding:0 var(--s-3);
+  font-size:var(--t-body);
+  font-weight:500;
+  color:var(--ink-2);
+  background:var(--paper-2);
+  border:1px solid var(--rule);
+  border-radius:0 var(--r-2) var(--r-2) 0;
+  white-space:nowrap;
+}
+.joint > select.unit{
+  font-family:var(--ff);
+  appearance:none;
+  cursor:pointer;
+  padding-right:var(--s-6);
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2382888f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 5.5L7 9l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right var(--s-2) center;
+}
+.joint:focus-within > .inp,
+.joint:focus-within > .unit{ border-color:var(--accent) }
+
+/* Field with a leading glyph. */
+.with-icon{ position:relative }
+.with-icon > i{
+  position:absolute; left:var(--s-3); top:50%;
+  transform:translateY(-50%);
+  color:var(--ink-3); font-size:14px; pointer-events:none;
+}
+.with-icon > .inp{ padding-left:var(--s-6) }
+
+/* Switch */
+.switch{ position:relative; display:inline-block; width:34px; height:19px; flex:none }
+.switch input{ position:absolute; opacity:0; width:0; height:0 }
+.switch .tr{
+  position:absolute; inset:0;
+  background:var(--rule-heavy);
+  border-radius:var(--r-pill);
+  cursor:pointer;
+  transition:background var(--t-mid) var(--ease-out);
+}
+.switch .tr::after{
+  content:''; position:absolute;
+  width:15px; height:15px; left:2px; top:2px;
+  background:#fff; border-radius:50%;
+  box-shadow:0 1px 2px rgba(20,22,26,.3);
+  transition:transform var(--t-mid) var(--ease-out);
+}
+.switch input:checked + .tr{ background:var(--accent) }
+.switch input:checked + .tr::after{ transform:translateX(15px) }
+.switch input:focus-visible + .tr{ outline:2px solid var(--accent); outline-offset:2px }
+
+/* Checkbox */
+.chk{
+  appearance:none; flex:none; position:relative; cursor:pointer;
+  width:15px; height:15px;
+  border:1px solid var(--rule-heavy);
+  border-radius:var(--r-1);
+  background:var(--paper);
+  transition:background var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+.chk:hover{ border-color:var(--accent) }
+.chk:checked{ background:var(--accent); border-color:var(--accent) }
+.chk:checked::after{
+  content:''; position:absolute;
+  left:4px; top:1px; width:4px; height:8px;
+  border:solid #fff; border-width:0 1.6px 1.6px 0;
+  transform:rotate(45deg);
+}
+
+/* ---------- 10. Segmented control ----------
+   A ruled strip, not a pill of floating tabs. */
+.seg{
+  display:inline-flex;
+  border:1px solid var(--rule);
+  border-radius:var(--r-2);
+  overflow:hidden;
+  background:var(--paper);
+}
+.seg button{
+  border:0;
+  border-right:1px solid var(--rule-hair);
+  background:transparent;
+  font-family:var(--ff);
+  font-size:var(--t-fine);
+  font-weight:500;
+  color:var(--ink-2);
+  padding:var(--s-2) var(--s-3);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background var(--t-fast) ease, color var(--t-fast) ease;
+}
+.seg button:last-child{ border-right:0 }
+.seg button:hover{ background:var(--paper-2); color:var(--ink) }
+.seg button.on{ background:var(--accent-wash); color:var(--accent); font-weight:600 }
+.seg-block{ display:flex; width:100% }
+.seg-block button{ flex:1; justify-content:center }
+
+/* ---------- 11. Marks and chips ---------- */
+/* A state mark. Quiet by default: this is a ledger, not a
+   dashboard, and most states do not deserve colour. */
+.tag{
+  display:inline-flex; align-items:center; gap:var(--s-1);
+  padding:1px var(--s-2);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.03em;
+  border-radius:var(--r-1);
+  border:1px solid var(--rule);
+  color:var(--ink-2);
+  background:var(--paper-2);
+  white-space:nowrap;
+}
+.tag-credit{ color:var(--credit); border-color:currentColor; background:transparent }
+.tag-debit { color:var(--debit);  border-color:currentColor; background:transparent }
+.tag-flag  { color:var(--flag);   border-color:currentColor; background:transparent }
+.tag-accent{ color:var(--accent); border-color:currentColor; background:transparent }
+
+/* Category swatch — colour survives as a 3px dot, never a tile. */
+.swatch{
+  width:7px; height:7px; border-radius:50%;
+  flex:none; display:inline-block;
+}
+.swatch-sm{ width:5px; height:5px }
+
+/* Filter chip */
+.chip{
+  display:inline-flex; align-items:center; gap:var(--s-2);
+  padding:var(--s-1) var(--s-2);
+  font-family:var(--ff);
+  font-size:var(--t-fine);
+  font-weight:500;
+  color:var(--ink-2);
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:var(--r-2);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.chip:hover{ border-color:var(--rule-heavy); color:var(--ink) }
+.chip.on{ background:var(--accent-wash); border-color:var(--accent); color:var(--accent) }
+.chip .x{ opacity:.6; font-size:12px }
+.chip .x:hover{ opacity:1 }
+
+/* ---------- 12. Meters ----------
+   A ruled bar, flat, no gradient, no rounded cap flourish. */
+.meter{
+  height:4px;
+  background:var(--paper-3);
+  border-radius:var(--r-pill);
+  overflow:hidden;
+}
+/* Meter fills are written once from the data and never re-animate,
+   so they carry no transition: animating width would cost layout
+   for motion nobody ever sees. */
+.meter > span{
+  display:block; height:100%;
+  border-radius:var(--r-pill);
+}
+.meter-split{ display:flex }
+.meter-split > span{ height:100% }
+
+/* ---------- 13. Empty state ---------- */
+.empty{
+  text-align:center;
+  padding:var(--s-7) var(--s-4);
+  color:var(--ink-3);
+}
+.empty h4{
+  font-size:var(--t-body);
+  font-weight:600;
+  color:var(--ink-2);
+  margin-bottom:var(--s-1);
+}
+.empty p{ font-size:var(--t-fine); max-width:46ch; margin:0 auto; line-height:1.55 }
+
+/* ---------- 14. Motion ----------
+   One authored entrance, used sparingly. Starts from an
+   already-visible state: nothing appears out of nothing. */
+@keyframes settle{
+  from{ opacity:0; transform:translateY(4px) }
+  to  { opacity:1; transform:none }
+}
+.settle{ animation:settle var(--t-slow) var(--ease-out) both }
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+}
+
+/* Hover effects only where a real pointer exists. */
+@media (hover:none) and (pointer:coarse){
+  .ledger tbody tr:hover{ background:transparent }
+}
