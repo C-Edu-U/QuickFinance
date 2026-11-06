@@ -109,4 +109,4 @@ login, admin panel, volatile-crypto pricing, more languages.
 | `feature/1-schema` | Migrations: currencies (12 seeded), users, remember-me tokens, login attempts, user currencies, categories | Merged into `sprint/1` |
 | `feature/1-user-provisioning` | `bin/users.php` (create, reset password, list, activate/deactivate, `--sql`), first-login seeding | Merged into `sprint/1` |
 | `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Merged into `sprint/1` |
-| `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Planned |
+| `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Merged into `sprint/1` |
