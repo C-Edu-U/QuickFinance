@@ -8,6 +8,7 @@ use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
+use App\Controllers\MovementController;
 use App\Controllers\PasswordController;
 use App\Controllers\SettingsController;
 use App\Core\Response;
@@ -56,6 +57,13 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/cards/{id}/archive', [CardController::class, 'archive']);
     $r->post('/cards/{id}/restore', [CardController::class, 'restore']);
     $r->post('/cards/{id}/delete', [CardController::class, 'destroy']);
+
+    // Movements: the dialog's JSON endpoints (Sprint 3a)
+    $r->get('/movements/options', [MovementController::class, 'options']);
+    $r->get('/movements/{id}', [MovementController::class, 'show']);
+    $r->post('/movements', [MovementController::class, 'store']);
+    $r->post('/movements/{id}', [MovementController::class, 'update']);
+    $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
 
     // Preferences (Sprint 2)
     $r->get('/settings', [SettingsController::class, 'index']);

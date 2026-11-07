@@ -19,7 +19,8 @@ function t(key, replace = {}) {
 
 /* ---------- Storage ----------
    Preferences only; private windows can throw, so every access is guarded. */
-const store = {
+// Global on purpose: page scripts (movements.js) share it.
+var store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } },
   remove(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to remove */ } },
@@ -326,9 +327,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (typing) return;
-  if (e.key === 'n' && !e.ctrlKey && !e.metaKey && document.getElementById('txModal')) {
+  if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && typeof window.openMovement === 'function'
+      && !document.querySelector('.veil.on')) {
     e.preventDefault();
-    openModal('txModal');
+    window.openMovement();
   }
 });
 
@@ -353,6 +355,18 @@ function toggleRail() {
   store.set('qf-rail', on ? '1' : '0');
   syncRailLabel();
 }
+
+/* ---------- Toast across a reload ----------
+   For actions that reload the page to show fresh data. */
+function reloadWithToast(message) {
+  try { sessionStorage.setItem('qf-toast', message); } catch (e) { /* the reload still happens */ }
+  location.reload();
+}
+(function () {
+  let message = null;
+  try { message = sessionStorage.getItem('qf-toast'); sessionStorage.removeItem('qf-toast'); } catch (e) {}
+  if (message) toast(message);
+})();
 
 syncThemeIcon();
 syncRailLabel();
