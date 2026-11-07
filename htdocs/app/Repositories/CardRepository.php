@@ -71,6 +71,14 @@ final class CardRepository
         $this->db->prepare('UPDATE cards SET archived_at = NULL WHERE user_id = ? AND id = ?')->execute([$userId, $id]);
     }
 
+    /** Whether any movement mentions the card; used ones can only be archived. */
+    public function isInUse(int $userId, int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM operations WHERE user_id = ? AND card_id = ? LIMIT 1');
+        $stmt->execute([$userId, $id]);
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function delete(int $userId, int $id): void
     {
         $this->db->prepare('DELETE FROM cards WHERE user_id = ? AND id = ?')->execute([$userId, $id]);

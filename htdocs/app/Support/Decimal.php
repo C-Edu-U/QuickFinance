@@ -63,6 +63,27 @@ final class Decimal
         return str_starts_with($value, '-') && !self::isZero($value);
     }
 
+    /** '12.5' → '-12.5', '-3' → '3', '0' stays '0'. */
+    public static function negate(string $value): string
+    {
+        $value = self::parse($value, false) ?? '0';
+        if (self::isZero($value)) {
+            return $value;
+        }
+        return str_starts_with($value, '-') ? substr($value, 1) : '-' . $value;
+    }
+
+    /** Same value, whatever the trailing zeros: equals('1.50', '1.5') is true. */
+    public static function equals(string $a, string $b): bool
+    {
+        return self::round($a, self::MAX_SCALE) === self::round($b, self::MAX_SCALE);
+    }
+
+    public static function isPositive(string $value): bool
+    {
+        return !self::isNegative($value) && !self::isZero($value);
+    }
+
     /**
      * Rounds half away from zero to $decimals places and pads with zeros:
      * round('9.995', 2) = '10.00', round('-0.004', 2) = '0.00'.
