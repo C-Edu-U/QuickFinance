@@ -673,6 +673,36 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
 .meter-split{ display:flex }
 .meter-split > span{ height:100% }
 
+/* ---------- 12b. Pickers ----------
+   Colour and icon choosers for category and account editors. */
+/* Colour: swatches, sized for a real target. */
+.cpick{ display:flex; flex-wrap:wrap; gap:var(--s-2) }
+.cpick button{
+  width:26px; height:26px; border-radius:var(--r-1);
+  border:1px solid rgba(20,22,26,.14); cursor:pointer; position:relative;
+  transition:transform var(--t-fast) var(--ease-out);
+}
+.cpick button:hover{ transform:scale(1.08) }
+.cpick button.on::after{
+  content:''; position:absolute; inset:-3px;
+  border:1.5px solid var(--ink); border-radius:var(--r-2);
+}
+
+/* Icon: a scrolling grid, searchable from the input above it. */
+.ipick{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(36px,1fr)); gap:var(--s-1);
+  max-height:184px; overflow-y:auto; padding:var(--s-2);
+  border:1px solid var(--rule); border-radius:var(--r-2); background:var(--paper-2);
+}
+.ipick button{
+  aspect-ratio:1; display:grid; place-items:center;
+  border:1px solid transparent; border-radius:var(--r-1);
+  background:var(--paper); color:var(--ink-2); font-size:14px; cursor:pointer;
+  transition:border-color var(--t-fast) ease, color var(--t-fast) ease;
+}
+.ipick button:hover{ border-color:var(--rule-heavy); color:var(--ink) }
+.ipick button.on{ border-color:var(--ink); color:var(--ink) }
+
 /* ---------- 13. Empty state ---------- */
 .empty{
   text-align:center;

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\PasswordController;
@@ -32,10 +33,18 @@ $router->group(['auth'], static function (Router $r): void {
     $r->get('/account/password', [PasswordController::class, 'show']);
     $r->post('/account/password', [PasswordController::class, 'update']);
 
-    // Placeholder pages for every module not built yet. Each sprint replaces
-    // its line here with the real controller.
+    // Categories (Sprint 2)
+    $r->get('/categories', [CategoryController::class, 'index']);
+    $r->post('/categories', [CategoryController::class, 'store']);
+    $r->post('/categories/{id}', [CategoryController::class, 'update']);
+    $r->post('/categories/{id}/archive', [CategoryController::class, 'archive']);
+    $r->post('/categories/{id}/restore', [CategoryController::class, 'restore']);
+    $r->post('/categories/{id}/delete', [CategoryController::class, 'destroy']);
+
+    // Placeholder pages for every module not built yet. Must stay last:
+    // a module with its own route above is skipped.
     foreach (require APP_PATH . '/navigation.php' as $item) {
-        if (isset($item['id'])) {
+        if (isset($item['id']) && !$r->has('GET', $item['path'])) {
             $id = $item['id'];
             $r->get($item['path'], static fn () => (new ModuleController())->placeholder($id));
         }

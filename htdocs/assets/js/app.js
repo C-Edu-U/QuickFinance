@@ -153,8 +153,64 @@ async function api(path, { method = 'GET', data } = {}) {
     credentials: 'same-origin',
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || t('request_failed'));
+  if (!res.ok) {
+    const err = new Error(body.error || t('request_failed'));
+    err.status = res.status;
+    err.errors = body.errors || {};
+    throw err;
+  }
   return body;
+}
+
+/* ---------- Forms ----------
+   Validation errors come back from the server as { field: message }.
+   Each message goes under its field, the field is marked invalid, and
+   focus moves to the first problem. */
+function clearFieldErrors(form) {
+  form.querySelectorAll('.hint-error[data-for]').forEach(el => el.remove());
+  form.querySelectorAll('[aria-invalid="true"]').forEach(el => {
+    el.removeAttribute('aria-invalid');
+    el.removeAttribute('aria-describedby');
+  });
+}
+
+function showFieldErrors(form, errors) {
+  clearFieldErrors(form);
+  let first = null;
+  for (const [name, message] of Object.entries(errors)) {
+    const input = form.querySelector(`[name="${CSS.escape(name)}"]`);
+    const field = input?.closest('.field') || form.querySelector(`[data-field="${CSS.escape(name)}"]`);
+    if (!field) { toast(message, 'err'); continue; }
+    const hint = document.createElement('span');
+    hint.className = 'hint hint-error';
+    hint.dataset.for = name;
+    hint.id = `${form.id || 'f'}-${name}-error`;
+    hint.textContent = message;
+    field.appendChild(hint);
+    if (input && input.type !== 'hidden') {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', hint.id);
+      first = first || input;
+    }
+  }
+  first?.focus();
+}
+
+/** Sends a form as JSON. Resolves with the response body; on validation
+    errors shows them on the form and resolves with null. */
+async function submitJson(form, path, data) {
+  const button = form.querySelector('[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    clearFieldErrors(form);
+    return await api(path, { method: 'POST', data });
+  } catch (err) {
+    if (err.status === 422) showFieldErrors(form, err.errors);
+    else toast(err.message, 'err');
+    return null;
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 /* ---------- Navigation ---------- */
