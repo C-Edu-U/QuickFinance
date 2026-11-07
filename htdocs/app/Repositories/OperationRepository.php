@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Core\Database;
+use PDO;
+
+/**
+ * Operations and their entries. Reads always filter on user_id; writes are
+ * only called by the Ledger service, inside its transaction, after it has
+ * checked that every account, category and card belongs to the user.
+ */
+final class OperationRepository
+{
+    /** One row per operation, ready for a list: main side, counter side, fee, category, tags. */
+    private const LIST_SELECT = <<<'SQL'
+        SELECT o.id, o.type, o.occurred_on, o.description, o.merchant, o.adjustment, o.card_id, o.exclude_from_stats,
+               m.account_id, ma.name AS account_name, m.amount, m.currency_code, mc.decimals,
+               c.id AS category_id, c.name AS category_name, c.color AS category_color, c.icon AS category_icon,
+               x.account_id AS to_account_id, xa.name AS to_account_name, x.amount AS to_amount,
+               x.currency_code AS to_currency_code, xc.decimals AS to_decimals,
+               f.amount AS fee_amount,
+               (SELECT GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ',')
+                  FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id
+                 WHERE ot.operation_id = o.id) AS tags
+          FROM operations o
+          JOIN entries m     ON m.operation_id = o.id AND m.role = 'main'
+          JOIN accounts ma   ON ma.id = m.account_id
+          JOIN currencies mc ON mc.code = m.currency_code
+          LEFT JOIN categories c ON c.id = m.category_id
+          LEFT JOIN entries x    ON x.operation_id = o.id AND x.role = 'counter'
+          LEFT JOIN accounts xa  ON xa.id = x.account_id
+          LEFT JOIN currencies xc ON xc.code = x.currency_code
+          LEFT JOIN entries f    ON f.operation_id = o.id AND f.role = 'fee'
+        SQL;
+
+    private PDO $db;
+
+    public function __construct(?PDO $db = null)
+    {
+        $this->db = $db ?? Database::connection();
+    }
+
+    public function db(): PDO
+    {
+        return $this->db;
+    }
+
+    /** @return list<array<string, mixed>> newest first */
+    public function page(int $userId, int $limit, int $offset): array
+    {
+        $stmt = $this->db->prepare(self::LIST_SELECT . ' WHERE o.user_id = ? ORDER BY o.occurred_on DESC, o.id DESC LIMIT ? OFFSET ?');
+        $stmt->bindValue(1, $userId, PDO::PARAM_INT);
+        $stmt->bindValue(2, $limit, PDO::PARAM_INT);
+        $stmt->bindValue(3, $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function count(int $userId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM operations WHERE user_id = ?');
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array<string, mixed>|null the list row for one operation */
+    public function row(int $userId, int $id): ?array
+    {
+        $stmt = $this->db->prepare(self::LIST_SELECT . ' WHERE o.user_id = ? AND o.id = ?');
+        $stmt->execute([$userId, $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * The operation with all its entries and tag names, for editing.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function find(int $userId, int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM operations WHERE user_id = ? AND id = ?');
+        $stmt->execute([$userId, $id]);
+        $op = $stmt->fetch();
+        if (!$op) {
+            return null;
+        }
+        $entries = $this->db->prepare('SELECT * FROM entries WHERE user_id = ? AND operation_id = ? ORDER BY id');
+        $entries->execute([$userId, $id]);
+        $op['entries'] = $entries->fetchAll();
+
+        $tags = $this->db->prepare(
+            'SELECT t.name FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id WHERE ot.operation_id = ? ORDER BY t.name'
+        );
+        $tags->execute([$id]);
+        $op['tags'] = $tags->fetchAll(PDO::FETCH_COLUMN);
+        return $op;
+    }
+
+    /** @param array<string, mixed> $op  validated operation fields */
+    public function insert(int $userId, array $op): int
+    {
+        $this->db->prepare(
+            'INSERT INTO operations (user_id, type, occurred_on, description, merchant, note, adjustment, card_id, exclude_from_stats)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $userId, $op['type'], $op['occurred_on'], $op['description'], $op['merchant'],
+            $op['note'], $op['adjustment'], $op['card_id'], $op['exclude_from_stats'],
+        ]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    /** @param array<string, mixed> $op */
+    public function update(int $userId, int $id, array $op): void
+    {
+        $this->db->prepare(
+            'UPDATE operations SET type = ?, occurred_on = ?, description = ?, merchant = ?, note = ?,
+                    adjustment = ?, card_id = ?, exclude_from_stats = ?
+             WHERE user_id = ? AND id = ?'
+        )->execute([
+            $op['type'], $op['occurred_on'], $op['description'], $op['merchant'], $op['note'],
+            $op['adjustment'], $op['card_id'], $op['exclude_from_stats'], $userId, $id,
+        ]);
+    }
+
+    /** @param list<array{account_id: int, currency_code: string, amount: string, category_id: ?int, role: string}> $entries */
+    public function replaceEntries(int $userId, int $operationId, array $entries): void
+    {
+        $this->db->prepare('DELETE FROM entries WHERE user_id = ? AND operation_id = ?')->execute([$userId, $operationId]);
+        $stmt = $this->db->prepare(
+            'INSERT INTO entries (user_id, operation_id, account_id, currency_code, amount, category_id, role) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        );
+        foreach ($entries as $e) {
+            $stmt->execute([$userId, $operationId, $e['account_id'], $e['currency_code'], $e['amount'], $e['category_id'], $e['role']]);
+        }
+    }
+
+    public function delete(int $userId, int $id): void
+    {
+        $this->db->prepare('DELETE FROM operations WHERE user_id = ? AND id = ?')->execute([$userId, $id]);
+    }
+}

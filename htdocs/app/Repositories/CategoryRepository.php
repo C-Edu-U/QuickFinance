@@ -102,13 +102,12 @@ final class CategoryRepository
         $this->db->prepare('DELETE FROM categories WHERE user_id = ? AND id = ?')->execute([$userId, $id]);
     }
 
-    /**
-     * Whether any movement uses the category; used ones can only be archived.
-     * Movements arrive in Sprint 3, which extends this check.
-     */
+    /** Whether any movement uses the category; used ones can only be archived. */
     public function isInUse(int $userId, int $id): bool
     {
-        return false;
+        $stmt = $this->db->prepare('SELECT 1 FROM entries WHERE user_id = ? AND category_id = ? LIMIT 1');
+        $stmt->execute([$userId, $id]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /**
