@@ -27,6 +27,25 @@ final class Response
         return $this->headers[strtolower($name)][0] ?? null;
     }
 
+    /** CSRF token from <meta name="csrf-token">, as used by fetch calls. */
+    public function metaToken(): string
+    {
+        if (!preg_match('/<meta name="csrf-token" content="([a-f0-9]+)"/', $this->body, $m)) {
+            throw new AssertionFailed('No csrf-token meta tag on the page.');
+        }
+        return $m[1];
+    }
+
+    /** @return array<string, mixed> decoded JSON body */
+    public function json(): array
+    {
+        $data = json_decode($this->body, true);
+        if (!is_array($data)) {
+            throw new AssertionFailed("Expected JSON, got: " . substr($this->body, 0, 200));
+        }
+        return $data;
+    }
+
     /** CSRF token from the first form on the page. */
     public function csrfToken(): string
     {
@@ -72,6 +91,22 @@ final class HttpClient
         return $this->request('POST', $path, http_build_query($data));
     }
 
+    /**
+     * POST JSON the way app.js api() does: X-CSRF-Token header from the
+     * page's <meta name="csrf-token">, JSON accept header.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function postJson(string $path, array $data = [], string $tokenFrom = '/dashboard', ?string $token = null): Response
+    {
+        $token ??= $this->get($tokenFrom)->metaToken();
+        return $this->request('POST', $path, json_encode($data, JSON_THROW_ON_ERROR), [
+            'Accept'           => 'application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+            'X-CSRF-Token'     => $token,
+        ], 'application/json');
+    }
+
     /** Sign in through the real form. */
     public function login(string $email, string $password, bool $remember = false): Response
     {
@@ -113,7 +148,7 @@ final class HttpClient
     }
 
     /** @param array<string, string> $headers */
-    private function request(string $method, string $path, ?string $body, array $headers = []): Response
+    private function request(string $method, string $path, ?string $body, array $headers = [], string $contentType = 'application/x-www-form-urlencoded'): Response
     {
         $responseHeaders = [];
         $headerLines = [];
@@ -121,7 +156,7 @@ final class HttpClient
             $headerLines[] = "{$name}: {$value}";
         }
         if ($body !== null) {
-            $headerLines[] = 'Content-Type: application/x-www-form-urlencoded';
+            $headerLines[] = 'Content-Type: ' . $contentType;
         }
 
         if ($method === 'POST') {

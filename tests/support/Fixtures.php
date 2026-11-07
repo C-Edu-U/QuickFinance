@@ -38,4 +38,18 @@ final class Fixtures
         }
         return $users->find($id) ?? throw new \RuntimeException('Fixture user not created');
     }
+
+    /**
+     * A user, signed in (so also provisioned with the default categories
+     * and currencies), with the client holding their session.
+     *
+     * @return array{0: array<string, mixed>, 1: HttpClient}
+     */
+    public static function signedIn(string $name, string $role = 'user'): array
+    {
+        $user = self::user($name, $role);
+        $client = new HttpClient();
+        $client->login((string) $user['email'], self::PASSWORD);
+        return [(new UserRepository())->find((int) $user['id']) ?? $user, $client];
+    }
 }

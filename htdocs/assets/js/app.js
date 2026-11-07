@@ -22,6 +22,7 @@ function t(key, replace = {}) {
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } },
+  remove(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to remove */ } },
 };
 
 /* ---------- Theme ----------
@@ -34,12 +35,23 @@ function syncThemeIcon() {
   });
 }
 
-function toggleTheme() {
-  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  store.set('qf-theme', next);
+/** choice: 'light' | 'dark' | 'system'. Applied at once; for a signed-in
+    user also saved to the account, so it follows them to other devices. */
+function setTheme(choice) {
+  const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const applied = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', applied);
+  if (choice === 'system') store.remove('qf-theme');
+  else store.set('qf-theme', choice);
   syncThemeIcon();
-  window.dispatchEvent(new CustomEvent('qf:theme', { detail: { theme: next } }));
+  window.dispatchEvent(new CustomEvent('qf:theme', { detail: { theme: applied } }));
+  if (CFG.signedIn) {
+    api('/settings/theme', { method: 'POST', data: { theme: choice } }).catch(err => toast(err.message, 'err'));
+  }
+}
+
+function toggleTheme() {
+  setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 }
 
 /* ---------- Numbers ----------
@@ -92,6 +104,17 @@ const parseNum = v => {
   return parseFloat(s) || 0;
 };
 
+/** A typed amount as an exact machine string ('1.234,56' → '1234.56'), never
+    a float, so 8-decimal crypto amounts survive. '' for empty, null for
+    anything that is not a number. The server validates it again. */
+function normalizeAmount(v) {
+  let s = String(v).trim().replace(/[\s  ]/g, '');
+  if (s === '') return '';
+  if (SEPARATORS.group.trim() !== '') s = s.split(SEPARATORS.group).join('');
+  s = s.replace(SEPARATORS.decimal, '.').replace(/^\+/, '').replace('−', '-');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? s : null;
+}
+
 function fmtCompact(n) {
   const a = Math.abs(n);
   const s = n < 0 ? '−' : '';
@@ -142,8 +165,81 @@ async function api(path, { method = 'GET', data } = {}) {
     credentials: 'same-origin',
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || t('request_failed'));
+  if (!res.ok) {
+    const err = new Error(body.error || t('request_failed'));
+    err.status = res.status;
+    err.errors = body.errors || {};
+    throw err;
+  }
   return body;
+}
+
+/* ---------- Forms ----------
+   Validation errors come back from the server as { field: message }.
+   Each message goes under its field, the field is marked invalid, and
+   focus moves to the first problem. */
+function clearFieldErrors(form) {
+  form.querySelectorAll('.hint-error[data-for]').forEach(el => el.remove());
+  form.querySelectorAll('[aria-invalid="true"]').forEach(el => {
+    el.removeAttribute('aria-invalid');
+    el.removeAttribute('aria-describedby');
+  });
+}
+
+function showFieldErrors(form, errors) {
+  clearFieldErrors(form);
+  let first = null;
+  for (const [name, message] of Object.entries(errors)) {
+    const input = form.querySelector(`[name="${CSS.escape(name)}"]`);
+    const field = input?.closest('.field') || form.querySelector(`[data-field="${CSS.escape(name)}"]`);
+    if (!field) { toast(message, 'err'); continue; }
+    const hint = document.createElement('span');
+    hint.className = 'hint hint-error';
+    hint.dataset.for = name;
+    hint.id = `${form.id || 'f'}-${name}-error`;
+    hint.textContent = message;
+    field.appendChild(hint);
+    if (input && input.type !== 'hidden') {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', hint.id);
+      first = first || input;
+    }
+  }
+  first?.focus();
+}
+
+/** Fills ':name' placeholders in a string already translated by the server. */
+function fillText(s, map) {
+  return Object.entries(map).reduce((out, [k, v]) => out.split(':' + k).join(String(v)), s);
+}
+
+/** One-click action (archive, restore, delete): optional confirm, POST,
+    then follow the server's redirect, which shows the result as a toast. */
+async function postAction(path, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    const res = await api(path, { method: 'POST', data: {} });
+    location.href = res.redirect;
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+/** Sends a form as JSON. Resolves with the response body; on validation
+    errors shows them on the form and resolves with null. */
+async function submitJson(form, path, data) {
+  const button = form.querySelector('[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    clearFieldErrors(form);
+    return await api(path, { method: 'POST', data });
+  } catch (err) {
+    if (err.status === 422) showFieldErrors(form, err.errors);
+    else toast(err.message, 'err');
+    return null;
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 /* ---------- Navigation ---------- */

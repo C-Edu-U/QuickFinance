@@ -36,6 +36,40 @@ final class CurrencyRepository
         return $stmt->fetchAll();
     }
 
+    /** @return array<string, mixed>|null */
+    public function find(string $code): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM currencies WHERE code = ?');
+        $stmt->execute([$code]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** @return list<array<string, mixed>> every active currency, with whether the user has it on */
+    public function allWithUserState(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.*, (uc.user_id IS NOT NULL) AS enabled
+             FROM currencies c LEFT JOIN user_currencies uc ON uc.currency_code = c.code AND uc.user_id = ?
+             WHERE c.is_active = 1 ORDER BY c.position, c.code'
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Replaces the user's selection, keeping the global order. @param list<string> $codes */
+    public function setForUser(int $userId, array $codes): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare('DELETE FROM user_currencies WHERE user_id = ?')->execute([$userId]);
+            $this->seedForUser($userId, $codes);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     /** @param list<string> $codes */
     public function seedForUser(int $userId, array $codes): void
     {

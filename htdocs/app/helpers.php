@@ -48,3 +48,27 @@ function csrf_field(): string
 {
     return '<input type="hidden" name="_token" value="' . e(Csrf::token()) . '">';
 }
+
+/* ---------- Display formatting (signed-in user's preferences) ---------- */
+
+/** Plain-text number: fmt_number('1234.5', 2) → '1,234.50'. */
+function fmt_number(string|int $value, int $decimals, bool $signed = false): string
+{
+    return App\Support\Format::number($value, $decimals, $signed);
+}
+
+/** Escaped HTML figure with muted decimals; print it without e(). */
+function fmt_figure(string|int $value, int $decimals, string $symbol = ''): string
+{
+    return App\Support\Format::figure($value, $decimals, $symbol);
+}
+
+function fmt_date(string $ymd): string
+{
+    return App\Support\Format::date($ymd);
+}
+
+function fmt_datetime(string $utc): string
+{
+    return App\Support\Format::dateTime($utc);
+}

@@ -110,3 +110,21 @@ login, admin panel, volatile-crypto pricing, more languages.
 | `feature/1-user-provisioning` | `bin/users.php` (create, reset password, list, activate/deactivate, `--sql`), first-login seeding | Merged into `sprint/1` |
 | `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Merged into `sprint/1` |
 | `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Merged into `sprint/1` |
+
+- [x] Whole sprint tested together on a fresh database (23 tests)
+- [x] Approved and merged into `develop`
+
+## Sprint 2 status
+
+Scope notes: balances are opening balances in each account's own currency
+until movements exist (Sprint 3); nothing is converted to USD until rates
+exist (Sprint 4). Category budgets wait for Sprint 6; the prototype's Notices
+and Data tabs wait for their sprints. Each module ships with its own tests.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/2-schema` | Migration: user display preferences (theme, number and date format, week start), accounts, cards | Merged into `sprint/2` |
+| `feature/2-formatting` | Server-side number and date formatting per user, exact decimal handling (no floats), the user's number format in the browser | Merged into `sprint/2` |
+| `feature/2-categories` | Categories page: expense/income tabs, search, group filter; editor with icon, colour and group; archive, restore, delete | Merged into `sprint/2` |
+| `feature/2-accounts-cards` | Accounts page with per-currency totals; account editor (kind, currency, opening balance); cards tied to accounts | Merged into `sprint/2` |
+| `feature/2-preferences` | Preferences: profile (name, time zone), base and active currencies, appearance (theme saved per user, number and date format, week start) | Merged into `sprint/2` |
