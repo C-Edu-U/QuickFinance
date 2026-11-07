@@ -8,8 +8,6 @@
 return [
     'meta' => [
         'html_lang'     => 'en',
-        // Intl locale used by the browser to format numbers and dates.
-        'number_locale' => 'en-US',
     ],
 
     'app' => [

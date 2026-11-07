@@ -92,6 +92,17 @@ const parseNum = v => {
   return parseFloat(s) || 0;
 };
 
+/** A typed amount as an exact machine string ('1.234,56' → '1234.56'), never
+    a float, so 8-decimal crypto amounts survive. '' for empty, null for
+    anything that is not a number. The server validates it again. */
+function normalizeAmount(v) {
+  let s = String(v).trim().replace(/[\s  ]/g, '');
+  if (s === '') return '';
+  if (SEPARATORS.group.trim() !== '') s = s.split(SEPARATORS.group).join('');
+  s = s.replace(SEPARATORS.decimal, '.').replace(/^\+/, '').replace('−', '-');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? s : null;
+}
+
 function fmtCompact(n) {
   const a = Math.abs(n);
   const s = n < 0 ? '−' : '';
