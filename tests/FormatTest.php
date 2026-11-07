@@ -92,3 +92,9 @@ test('Decimal::negate, equals and isPositive', function () {
     assertSame(false, Decimal::isPositive('0.000'));
     assertSame(false, Decimal::isPositive('-1'));
 });
+
+test('translation placeholders that share a prefix are filled correctly', function () {
+    assertSame('Page 2 of 7', t('transactions.page', ['page' => 2, 'pages' => 7]));
+    assertSame('Page 2 of 7', t('transactions.page', ['pages' => 7, 'page' => 2]), 'order does not matter');
+    assertSame('missing.key', t('missing.key', ['x' => 1]));
+});

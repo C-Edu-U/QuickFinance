@@ -13,7 +13,7 @@ const LOCALE = CFG.numberLocale || 'en-US';
 function t(key, replace = {}) {
   let line = key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : null), CFG.i18n);
   if (typeof line !== 'string') return key;
-  for (const [k, v] of Object.entries(replace)) line = line.split(':' + k).join(String(v));
+  for (const [k, v] of Object.entries(replace).sort((a, b) => b[0].length - a[0].length)) line = line.split(':' + k).join(String(v));
   return line;
 }
 
@@ -211,7 +211,9 @@ function showFieldErrors(form, errors) {
 
 /** Fills ':name' placeholders in a string already translated by the server. */
 function fillText(s, map) {
-  return Object.entries(map).reduce((out, [k, v]) => out.split(':' + k).join(String(v)), s);
+  // Longest names first, so ':page' cannot eat the start of ':pages'.
+  return Object.entries(map).sort((a, b) => b[0].length - a[0].length)
+    .reduce((out, [k, v]) => out.split(':' + k).join(String(v)), s);
 }
 
 /** One-click action (archive, restore, delete): optional confirm, POST,

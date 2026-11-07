@@ -11,6 +11,7 @@ use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
 use App\Controllers\PasswordController;
 use App\Controllers\SettingsController;
+use App\Controllers\TransactionController;
 use App\Core\Response;
 use App\Core\Router;
 use App\Middleware\Authenticate;
@@ -57,6 +58,9 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/cards/{id}/archive', [CardController::class, 'archive']);
     $r->post('/cards/{id}/restore', [CardController::class, 'restore']);
     $r->post('/cards/{id}/delete', [CardController::class, 'destroy']);
+
+    // Transactions page (Sprint 3a; search and filters in 3b)
+    $r->get('/transactions', [TransactionController::class, 'index']);
 
     // Movements: the dialog's JSON endpoints (Sprint 3a)
     $r->get('/movements/options', [MovementController::class, 'options']);

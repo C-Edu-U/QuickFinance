@@ -63,6 +63,32 @@ return [
         'settings'     => 'Profile, base currency, appearance and notices.',
     ],
 
+    'dates' => [
+        'today'     => 'Today',
+        'yesterday' => 'Yesterday',
+        // Sunday first, as PHP's date('w') counts.
+        'weekdays'  => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    ],
+
+    'transactions' => [
+        'sub'          => ':count movements',
+        'sub_one'      => '1 movement',
+        'empty_title'  => 'No movements yet',
+        'empty_body'   => 'Record what you spend, earn and move between accounts. Press N anywhere to start.',
+        'day_count'    => ':count movements',
+        'day_one'      => '1 movement',
+        'col_movement' => 'Movement',
+        'col_category' => 'Category',
+        'col_account'  => 'Account',
+        'col_amount'   => 'Amount',
+        'fee'          => 'fee :amount',
+        'excluded'     => 'not in statistics',
+        'page'         => 'Page :page of :pages',
+        'newer'        => 'Newer',
+        'older'        => 'Older',
+        'open'         => 'Open :name',
+    ],
+
     'common' => [
         'save'      => 'Save',
         'cancel'    => 'Cancel',
