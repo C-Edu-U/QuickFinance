@@ -125,6 +125,6 @@ and Data tabs wait for their sprints. Each module ships with its own tests.
 |---|---|---|
 | `feature/2-schema` | Migration: user display preferences (theme, number and date format, week start), accounts, cards | Merged into `sprint/2` |
 | `feature/2-formatting` | Server-side number and date formatting per user, exact decimal handling (no floats), the user's number format in the browser | Merged into `sprint/2` |
-| `feature/2-categories` | Categories page: expense/income tabs, search, group filter; editor with icon, colour and group; archive, restore, delete | Planned |
+| `feature/2-categories` | Categories page: expense/income tabs, search, group filter; editor with icon, colour and group; archive, restore, delete | Merged into `sprint/2` |
 | `feature/2-accounts-cards` | Accounts page with per-currency totals; account editor (kind, currency, opening balance); cards tied to accounts | Planned |
 | `feature/2-preferences` | Preferences: profile (name, time zone), base and active currencies, appearance (theme saved per user, number and date format, week start) | Planned |

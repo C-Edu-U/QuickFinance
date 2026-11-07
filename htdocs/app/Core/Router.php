@@ -47,6 +47,17 @@ final class Router
         }
     }
 
+    /** Whether a route already answers METHOD + this exact path. */
+    public function has(string $method, string $path): bool
+    {
+        foreach ($this->routes as $route) {
+            if ($route['method'] === $method && preg_match($route['regex'], $path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function get(string $path, callable|array $handler): void
     {
         $this->add('GET', $path, $handler);
