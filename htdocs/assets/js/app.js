@@ -196,6 +196,23 @@ function showFieldErrors(form, errors) {
   first?.focus();
 }
 
+/** Fills ':name' placeholders in a string already translated by the server. */
+function fillText(s, map) {
+  return Object.entries(map).reduce((out, [k, v]) => out.split(':' + k).join(String(v)), s);
+}
+
+/** One-click action (archive, restore, delete): optional confirm, POST,
+    then follow the server's redirect, which shows the result as a toast. */
+async function postAction(path, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    const res = await api(path, { method: 'POST', data: {} });
+    location.href = res.redirect;
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
 /** Sends a form as JSON. Resolves with the response body; on validation
     errors shows them on the form and resolves with null. */
 async function submitJson(form, path, data) {
