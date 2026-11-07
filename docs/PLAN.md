@@ -145,5 +145,5 @@ actions and saved views are Sprint 3b.
 |---|---|---|
 | `feature/3a-ledger-schema` | Migration: operations, entries, tags | Merged into `sprint/3a` |
 | `feature/3a-ledger-core` | Ledger service: the five types, fees, adjustment roles, tags, edit and delete in one transaction; balances from entries; in-use checks | Merged into `sprint/3a` |
-| `feature/3a-movement-dialog` | Movement dialog on every page (Record button, `N`), "Save and add another", edit, delete | Planned |
+| `feature/3a-movement-dialog` | Movement dialog on every page (Record button, `N`), "Save and add another", edit, delete | Merged into `sprint/3a` |
 | `feature/3a-transactions-list` | Transactions page: movements by day, paginated, opening the dialog to edit | Planned |

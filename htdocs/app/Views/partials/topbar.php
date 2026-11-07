@@ -29,7 +29,7 @@
     </div>
 
     <?php if (!empty($hasTxModal)): ?>
-      <button class="btn btn-primary ms-2" type="button" onclick="openModal('txModal')"><?= e(t('shell.record')) ?></button>
+      <button class="btn btn-primary ms-2" type="button" onclick="openMovement()"><?= e(t('shell.record')) ?></button>
     <?php endif; ?>
   </div>
 </header>
