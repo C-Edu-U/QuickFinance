@@ -33,6 +33,8 @@ final class Lang
     public static function get(string $key, array $replace = []): string
     {
         $line = self::find(self::$lines, $key) ?? self::find(self::$fallback, $key) ?? $key;
+        // Longest names first, so ':page' cannot eat the start of ':pages'.
+        uksort($replace, static fn ($a, $b): int => strlen((string) $b) <=> strlen((string) $a));
         foreach ($replace as $name => $value) {
             $line = str_replace(':' . $name, (string) $value, $line);
         }
