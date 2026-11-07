@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AccountController;
 use App\Controllers\AuthController;
+use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
@@ -40,6 +42,19 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/categories/{id}/archive', [CategoryController::class, 'archive']);
     $r->post('/categories/{id}/restore', [CategoryController::class, 'restore']);
     $r->post('/categories/{id}/delete', [CategoryController::class, 'destroy']);
+
+    // Accounts and cards (Sprint 2)
+    $r->get('/accounts', [AccountController::class, 'index']);
+    $r->post('/accounts', [AccountController::class, 'store']);
+    $r->post('/accounts/{id}', [AccountController::class, 'update']);
+    $r->post('/accounts/{id}/archive', [AccountController::class, 'archive']);
+    $r->post('/accounts/{id}/restore', [AccountController::class, 'restore']);
+    $r->post('/accounts/{id}/delete', [AccountController::class, 'destroy']);
+    $r->post('/cards', [CardController::class, 'store']);
+    $r->post('/cards/{id}', [CardController::class, 'update']);
+    $r->post('/cards/{id}/archive', [CardController::class, 'archive']);
+    $r->post('/cards/{id}/restore', [CardController::class, 'restore']);
+    $r->post('/cards/{id}/delete', [CardController::class, 'destroy']);
 
     // Placeholder pages for every module not built yet. Must stay last:
     // a module with its own route above is skipped.

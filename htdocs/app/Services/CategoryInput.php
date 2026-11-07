@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Repositories\CategoryRepository;
+use App\Support\Text;
 
 /** Validates category editor input. Errors are keyed by form field. */
 final class CategoryInput
@@ -23,8 +24,8 @@ final class CategoryInput
         $kind = $fixedKind ?? (string) ($input['kind'] ?? '');
         $data = [
             'kind'       => $kind,
-            'name'       => self::clean($input['name'] ?? ''),
-            'group_name' => self::clean($input['group_name'] ?? ''),
+            'name'       => Text::clean($input['name'] ?? ''),
+            'group_name' => Text::clean($input['group_name'] ?? ''),
             'icon'       => trim((string) ($input['icon'] ?? '')),
             'color'      => strtolower(trim((string) ($input['color'] ?? ''))),
         ];
@@ -35,12 +36,12 @@ final class CategoryInput
         }
         if ($data['name'] === '') {
             $errors['name'] = t('categories.errors.name_required');
-        } elseif (self::length($data['name']) > self::NAME_MAX) {
+        } elseif (Text::length($data['name']) > self::NAME_MAX) {
             $errors['name'] = t('categories.errors.name_long', ['max' => self::NAME_MAX]);
         } elseif (!isset($errors['kind']) && (new CategoryRepository())->nameTaken($userId, $kind, $data['name'], $exceptId)) {
             $errors['name'] = t('categories.errors.name_taken');
         }
-        if (self::length($data['group_name']) > self::GROUP_MAX) {
+        if (Text::length($data['group_name']) > self::GROUP_MAX) {
             $errors['group_name'] = t('categories.errors.group_long', ['max' => self::GROUP_MAX]);
         }
         if (!preg_match('/^bi-[a-z0-9-]{1,36}$/', $data['icon'])) {
@@ -50,17 +51,5 @@ final class CategoryInput
             $errors['color'] = t('categories.errors.color');
         }
         return [$data, $errors];
-    }
-
-    /** Trimmed, inner whitespace collapsed, control characters removed. */
-    private static function clean(mixed $value): string
-    {
-        $value = preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) $value) ?? '';
-        return trim(preg_replace('/\s+/u', ' ', $value) ?? '');
-    }
-
-    private static function length(string $value): int
-    {
-        return (int) preg_match_all('/./us', $value);
     }
 }

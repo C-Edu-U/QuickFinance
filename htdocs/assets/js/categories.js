@@ -14,7 +14,6 @@
   // form.name / form.id are the form's own properties, so fields go through elements.
   const F = n => form.elements.namedItem(n);
   const search = document.getElementById('catSearch');
-  const fill = (s, map) => Object.entries(map).reduce((out, [k, v]) => out.split(':' + k).join(v), s);
 
   let kind = document.querySelector('.tab.on')?.dataset.tab || 'expense';
   let editing = null;   // category object, or null for a new one
@@ -46,7 +45,7 @@
     });
     panel.querySelector('tr[data-empty]').hidden = shown > 0;
     const count = panel.querySelector('[data-count]');
-    count.textContent = fill(S.count, { shown, total: count.dataset.total });
+    count.textContent = fillText(S.count, { shown, total: count.dataset.total });
   }
 
   search.addEventListener('input', filter);
@@ -147,24 +146,14 @@
   });
 
   /* ---------- Archive, restore, delete ---------- */
-  async function act(path, confirmText) {
-    if (confirmText && !confirm(confirmText)) return;
-    try {
-      const res = await api(path, { method: 'POST', data: {} });
-      location.href = res.redirect;
-    } catch (err) {
-      toast(err.message, 'err');
-    }
-  }
-
   document.getElementById('catArchive').addEventListener('click', () =>
-    act(`/categories/${editing.id}/archive`, fill(S.confirmArchive, { name: editing.name })));
+    postAction(`/categories/${editing.id}/archive`, fillText(S.confirmArchive, { name: editing.name })));
 
   document.querySelectorAll('[data-action="restore"]').forEach(b =>
-    b.addEventListener('click', () => act(`/categories/${b.dataset.id}/restore`)));
+    b.addEventListener('click', () => postAction(`/categories/${b.dataset.id}/restore`)));
 
   document.querySelectorAll('[data-action="delete"]').forEach(b =>
-    b.addEventListener('click', () => act(`/categories/${b.dataset.id}/delete`, fill(S.confirmDelete, { name: b.dataset.name }))));
+    b.addEventListener('click', () => postAction(`/categories/${b.dataset.id}/delete`, fillText(S.confirmDelete, { name: b.dataset.name }))));
 
   filter();
 })();
