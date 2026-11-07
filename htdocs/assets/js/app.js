@@ -22,6 +22,7 @@ function t(key, replace = {}) {
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* not persisted */ } },
+  remove(k) { try { localStorage.removeItem(k); } catch (e) { /* nothing to remove */ } },
 };
 
 /* ---------- Theme ----------
@@ -34,12 +35,23 @@ function syncThemeIcon() {
   });
 }
 
-function toggleTheme() {
-  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  store.set('qf-theme', next);
+/** choice: 'light' | 'dark' | 'system'. Applied at once; for a signed-in
+    user also saved to the account, so it follows them to other devices. */
+function setTheme(choice) {
+  const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const applied = dark ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', applied);
+  if (choice === 'system') store.remove('qf-theme');
+  else store.set('qf-theme', choice);
   syncThemeIcon();
-  window.dispatchEvent(new CustomEvent('qf:theme', { detail: { theme: next } }));
+  window.dispatchEvent(new CustomEvent('qf:theme', { detail: { theme: applied } }));
+  if (CFG.signedIn) {
+    api('/settings/theme', { method: 'POST', data: { theme: choice } }).catch(err => toast(err.message, 'err'));
+  }
+}
+
+function toggleTheme() {
+  setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 }
 
 /* ---------- Numbers ----------

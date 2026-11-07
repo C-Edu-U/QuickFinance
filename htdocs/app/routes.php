@@ -9,6 +9,7 @@ use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\PasswordController;
+use App\Controllers\SettingsController;
 use App\Core\Response;
 use App\Core\Router;
 use App\Middleware\Authenticate;
@@ -55,6 +56,13 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/cards/{id}/archive', [CardController::class, 'archive']);
     $r->post('/cards/{id}/restore', [CardController::class, 'restore']);
     $r->post('/cards/{id}/delete', [CardController::class, 'destroy']);
+
+    // Preferences (Sprint 2)
+    $r->get('/settings', [SettingsController::class, 'index']);
+    $r->post('/settings/profile', [SettingsController::class, 'profile']);
+    $r->post('/settings/currencies', [SettingsController::class, 'currencies']);
+    $r->post('/settings/appearance', [SettingsController::class, 'appearance']);
+    $r->post('/settings/theme', [SettingsController::class, 'theme']);
 
     // Placeholder pages for every module not built yet. Must stay last:
     // a module with its own route above is skipped.

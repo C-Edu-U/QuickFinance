@@ -80,6 +80,27 @@ final class UserRepository
         $this->db->prepare('UPDATE users SET is_active = ? WHERE id = ?')->execute([$active ? 1 : 0, $id]);
     }
 
+    public function updateProfile(int $id, string $name, string $timezone): void
+    {
+        $this->db->prepare('UPDATE users SET name = ?, timezone = ? WHERE id = ?')->execute([trim($name), $timezone, $id]);
+    }
+
+    public function updateAppearance(int $id, string $numberFormat, string $dateFormat, int $weekStart): void
+    {
+        $this->db->prepare('UPDATE users SET number_format = ?, date_format = ?, week_start = ? WHERE id = ?')
+            ->execute([$numberFormat, $dateFormat, $weekStart, $id]);
+    }
+
+    public function updateTheme(int $id, string $theme): void
+    {
+        $this->db->prepare('UPDATE users SET theme = ? WHERE id = ?')->execute([$theme, $id]);
+    }
+
+    public function updateBaseCurrency(int $id, string $code): void
+    {
+        $this->db->prepare('UPDATE users SET base_currency = ? WHERE id = ?')->execute([$code, $id]);
+    }
+
     public function touchLogin(int $id): void
     {
         $this->db->prepare('UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$id]);
