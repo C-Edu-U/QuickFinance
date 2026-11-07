@@ -1,9 +1,9 @@
 <?php
 /** @var string|null $active  id of the current module */
-/** @var array{name: string, initials: string, subtitle: string}|null $user */
+/** @var array{name: string, initials: string, subtitle: string, role: string, base_currency: string} $user  shared by the auth middleware */
 
 $nav = require APP_PATH . '/navigation.php';
-$who = $user ?? ['name' => t('shell.guest'), 'initials' => 'QF', 'subtitle' => t('shell.not_signed_in')];
+$who = $user;
 ?>
 <aside class="sidebar">
   <div class="sb-mast">
@@ -45,10 +45,19 @@ $who = $user ?? ['name' => t('shell.guest'), 'initials' => 'QF', 'subtitle' => t
       </button>
       <div class="drop-menu up left" style="min-width:212px">
         <div class="drop-lbl"><?= e(t('shell.base_currency')) ?></div>
-        <button class="drop-i" type="button">USD <i class="bi bi-check2 tick"></i></button>
+        <div class="drop-i" style="cursor:default"><?= e($who['base_currency']) ?> <i class="bi bi-check2 tick"></i></div>
         <div class="drop-sep"></div>
         <a class="drop-i" href="<?= e(url('/settings')) ?>"><?= e(t('shell.preferences')) ?></a>
+        <a class="drop-i" href="<?= e(url('/account/password')) ?>"><?= e(t('shell.change_password')) ?></a>
+        <?php if ($who['role'] === 'admin'): ?>
+          <a class="drop-i" href="<?= e(url('/health')) ?>"><?= e(t('shell.diagnostics')) ?></a>
+        <?php endif; ?>
         <button class="drop-i" type="button" onclick="toggleTheme()"><?= e(t('shell.toggle_theme')) ?></button>
+        <div class="drop-sep"></div>
+        <form method="post" action="<?= e(url('/logout')) ?>">
+          <?= csrf_field() ?>
+          <button class="drop-i danger" type="submit"><?= e(t('shell.sign_out')) ?></button>
+        </form>
       </div>
     </div>
   </div>

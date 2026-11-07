@@ -10,12 +10,16 @@ to InfinityFree that works.
 | Name | QuickFinance (was "Fluxo" in the prototype) |
 | Stack | Plain PHP 8.3, PDO, MySQL/MariaDB. No framework, no Composer; views stay Blade-shaped for a possible Laravel move |
 | Front end | Prototype CSS/JS reused. PHP renders pages and the shell; JS adds behaviour; saves go to JSON endpoints via `api()` |
-| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin, Mailpit |
+| Local dev | Docker: PHP + Apache, MariaDB, phpMyAdmin |
 | Hosting | InfinityFree free plan; deploy = FTP upload of `htdocs/`, migrations via phpMyAdmin |
 | Repository | https://github.com/C-Edu-U/QuickFinance |
-| Users | Multi-user, **invite-only** signup, one private ledger per user |
+| Users | Multi-user, one private ledger per user. **No signup**: the master user (admin) creates accounts with `bin/users.php` (locally) or its SQL output (phpMyAdmin) |
+| Email | **None.** InfinityFree does not support it: no invitations, verification or reset emails. The admin resets passwords with `bin/users.php` |
+| First login | Users get a temporary password and must change it; their default categories and currencies are created then |
 | Base currency | Per user, **USD by default** |
+| Default categories | The 53 categories keep their **original names** (from the owner's phone app) |
 | Language | **English only** for now; every string in `app/lang/en.php` so languages can be added later |
+| Release | **One production release**, after every sprint is finished on `develop`. Until then everything runs in Docker |
 
 ## Branching workflow
 
@@ -38,8 +42,8 @@ feature/0-…       ●     ●─●   ●───●   ●                   
 
 - Merges use `--no-ff`, so each module and sprint stays visible as one unit in history.
 - Commit or merge directly on `main` or `develop`: never.
-- Only `main` is deployed to production. Sprints are tested in Docker, or on an
-  optional second free InfinityFree account used as staging.
+- Only `main` is deployed to production, once all sprints are done. Sprints are
+  tested in Docker.
 
 ## Data model (core)
 
@@ -57,7 +61,7 @@ feature/0-…       ●     ●─●   ●───●   ●                   
 | Limit | Response |
 |---|---|
 | No cron | Rates fetched on demand and stored per day; recurring movements created on login |
-| `mail()` disabled on the free plan | Test SMTP from `/health` on the host; if blocked, password reset uses recovery codes |
+| No email | No email features at all; accounts and password resets go through the admin |
 | No SSH / Composer | SQL migrations via phpMyAdmin; no dependencies to install |
 | DB not on `localhost`, no remote access | Credentials in `app/config.php` (git-ignored) |
 | ~10 MB uploads, CPU and daily-visit limits | Batch CSV imports, index early, light statistics queries |
@@ -66,8 +70,8 @@ feature/0-…       ●     ●─●   ●───●   ●                   
 
 | # | Sprint | Contents | Done when |
 |---|---|---|---|
-| **0** | **Foundations** | Repo, Docker, structure, router, views, shell as PHP partials, CSRF, sessions, errors, i18n, migrations, `/health` diagnostics, rename to QuickFinance, docs | Live URL serves the shell and `/health` reports the host |
-| 1 | Auth & users | Users, invitations, login/logout, remember me, password reset, rate-limited login, per-user seed of categories and currencies | Two invited users each see only their own data |
+| **0** | **Foundations** | Repo, Docker, structure, router, views, shell as PHP partials, CSRF, sessions, errors, i18n, migrations, `/health` diagnostics, rename to QuickFinance, docs | Shell and `/health` work in Docker |
+| 1 | Auth & users | Users with admin role, CLI user management (+ SQL for phpMyAdmin), login/logout, remember me, forced password change, rate-limited login, per-user seed of categories and currencies on first login | Two users each see only their own data |
 | 2 | Setup data | Currencies per user (base USD), accounts and cards, categories, profile/theme/currency settings | Accounts, Categories, Preferences on real data |
 | 3a | Ledger: write | Operations + entries, 5 types, adjustments, fees, tags, movement modal ("Save and add another"), edit, delete | Balances correct after every movement type |
 | 3b | Ledger: list | Server-side search, filters, pagination, day grouping, detail drawer, bulk actions, saved views | Transactions page complete |
@@ -77,7 +81,7 @@ feature/0-…       ●     ●─●   ●───●   ●                   
 | 7 | Reconciliation | Recorded vs actual balance per account and currency; adjustment movement; history | A real balance closes the gap |
 | 8 | Statistics | 8 charts as JSON endpoints, "exclude adjustments", comparison table, query tuning | Statistics live and quick on the host |
 | 9 | Import & export | Google Sheet CSV import (mapping, preview, batches), CSV export, account export and deletion | A real month imports cleanly |
-| 10 | Hardening & launch | Cross-user access tests, backups, logging, remove `prototype/` from deploys, final docs | Ready to invite users |
+| 10 | Hardening & launch | Cross-user access tests, backups, logging, first InfinityFree deploy and `/health` check there, final docs | `develop` released to `main` and live |
 
 **Later:** recurring movements, in-app notices, offline entry queue, two-factor
 login, admin panel, volatile-crypto pricing, more languages.
@@ -94,11 +98,15 @@ login, admin panel, volatile-crypto pricing, more languages.
 | `feature/0-docs` | README, this plan, branching workflow | Merged into `sprint/0` |
 
 - [x] Whole sprint tested together in Docker
-- [ ] Your approval → merge `sprint/0` into `develop`
-- [ ] `/health` run on InfinityFree; Docker PHP/DB versions matched to it
+- [x] Approved and merged into `develop`
+- Moved to Sprint 10: `/health` on InfinityFree, matching Docker PHP/DB versions to it
 
-## Open questions
+## Sprint 1 status
 
-- **Default categories (Sprint 1):** the 53 seeded categories are in Portuguese
-  and Spanish, copied from the owner's phone app. Translate the defaults to
-  English for new users, or keep the originals?
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/1-plan-update` | Decisions recorded: no email, admin-created users, single release, original category names | Merged into `sprint/1` |
+| `feature/1-schema` | Migrations: currencies (12 seeded), users, remember-me tokens, login attempts, user currencies, categories | Merged into `sprint/1` |
+| `feature/1-user-provisioning` | `bin/users.php` (create, reset password, list, activate/deactivate, `--sql`), first-login seeding | Merged into `sprint/1` |
+| `feature/1-authentication` | Login page, logout, remember me, forced password change, login throttling, route guard, user in the shell | Merged into `sprint/1` |
+| `feature/1-auth-tests` | Automated HTTP tests for login, throttling, guard, password change and user isolation | Merged into `sprint/1` |

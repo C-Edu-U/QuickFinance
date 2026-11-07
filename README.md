@@ -2,7 +2,7 @@
 
 Multi-currency personal finance ledger. Each amount is kept in its own currency
 together with the exchange rate of its date; conversions and crypto trades are
-paired movements between accounts, not income or expense. Invite-only, one
+paired movements between accounts, not income or expense. Accounts are created by the admin; one
 private ledger per user.
 
 - **Stack:** plain PHP 8.3 + MySQL/MariaDB, server-rendered views, vanilla JS, Chart.js.
@@ -26,7 +26,6 @@ docker compose exec app php /var/www/database/migrate.php     # apply pending mi
 | http://localhost:8080 | The app |
 | http://localhost:8080/health?token=local | Hosting diagnostics |
 | http://localhost:8081 | phpMyAdmin (user `quickfinance` / `secret`) |
-| http://localhost:8025 | Mailpit: every email the app sends locally lands here |
 
 Code changes show up on reload; no rebuild needed. `docker compose down` stops
 everything; the database survives in the `dbdata` volume (`down -v` wipes it).
@@ -36,10 +35,29 @@ To change versions or ports, copy `.env.example` to `.env` and edit it.
 > **Git Bash on Windows:** prefix container paths with `MSYS_NO_PATHCONV=1`, or
 > Git Bash rewrites `/var/www/…` into a Windows path.
 
+## Users
+
+There is no signup and no email. The admin manages accounts with `bin/users.php`:
+
+```bash
+docker compose exec app php /var/www/bin/users.php create --email=you@example.com --name="Your Name" --admin
+docker compose exec app php /var/www/bin/users.php create --email=ana@example.com --name="Ana"
+docker compose exec app php /var/www/bin/users.php reset-password --email=ana@example.com
+docker compose exec app php /var/www/bin/users.php list          # also: deactivate, activate
+```
+
+A temporary password is printed once; the user must change it at first login,
+when their 53 default categories and currencies are also created.
+
+**Production:** add `--sql` to `create`, `reset-password`, `deactivate` or
+`activate`. Nothing is changed locally; paste the printed SQL into
+phpMyAdmin → SQL on InfinityFree.
+
 ## Layout
 
 ```
 docker-compose.yml, docker/   local stack (never uploaded)
+bin/users.php                 user management (CLI; --sql for production)
 database/
   migrations/                 numbered .sql files, run in order
   migrate.php                 CLI runner (Docker)
@@ -56,9 +74,22 @@ htdocs/                       ← the only folder uploaded to InfinityFree
     routes.php
     config.example.php        copy to config.php for production
   storage/logs/               error logs (not web-accessible)
+tests/                        automated tests (tests/run.php)
 prototype/                    the original static design, kept as reference
 docs/
 ```
+
+## Tests
+
+```bash
+docker compose exec app php /var/www/tests/run.php            # everything
+docker compose exec app php /var/www/tests/run.php remember   # names containing "remember"
+```
+
+No dependencies: the runner drives the real app over HTTP from inside the
+container and uses the local database. Test users live under `@tests.example`
+and are removed before and after each test. Run the suite before merging a
+sprint into `develop`.
 
 ## Branches
 
@@ -74,7 +105,7 @@ Full rules in [docs/PLAN.md](docs/PLAN.md#branching-workflow).
 - **Output:** every variable printed in a view goes through `e()`.
 - **Forms:** add `<?= csrf_field() ?>`. `fetch` calls go through `api()` in
   `app.js`, which sends the CSRF header. The router rejects any non-GET request
-  without a valid token (HTTP 419).
+  without a valid token (HTTP 403, "Session expired" page).
 - **Money:** `DECIMAL` columns, handled as strings in PHP. Never `float`.
 - **Users:** every user-data query is scoped by `user_id` (from Sprint 1).
 - **Migrations:** `NNNN_description.sql`, statements end with `;` at end of

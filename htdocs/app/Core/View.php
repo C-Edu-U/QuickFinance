@@ -16,9 +16,17 @@ final class View
 {
     private static string $path = '';
 
+    /** @var array<string, mixed> data available to every view (e.g. the signed-in user) */
+    private static array $shared = [];
+
     public static function setPath(string $path): void
     {
         self::$path = rtrim($path, '/');
+    }
+
+    public static function share(string $key, mixed $value): void
+    {
+        self::$shared[$key] = $value;
     }
 
     /**
@@ -29,6 +37,7 @@ final class View
      */
     public static function render(string $view, array $data = [], ?string $layout = 'app'): string
     {
+        $data += self::$shared;
         $content = self::capture($view, $data);
         if ($layout === null) {
             return $content;
