@@ -9,6 +9,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
+use App\Support\Format;
 
 /**
  * Guards every signed-in page:
@@ -43,13 +44,14 @@ final class Authenticate
         if (!headers_sent()) {
             header('Cache-Control: no-store, private');
         }
+        Format::configure($user);
         View::share('user', self::forViews($user));
         return null;
     }
 
     /**
      * @param array<string, mixed> $user
-     * @return array{id: int, name: string, email: string, initials: string, subtitle: string, role: string, base_currency: string}
+     * @return array{id: int, name: string, email: string, initials: string, subtitle: string, role: string, base_currency: string, theme: string}
      */
     public static function forViews(array $user): array
     {
@@ -65,6 +67,7 @@ final class Authenticate
             'subtitle'      => $user['role'] === 'admin' ? t('shell.admin') : (string) $user['email'],
             'role'          => (string) $user['role'],
             'base_currency' => (string) $user['base_currency'],
+            'theme'         => (string) ($user['theme'] ?? 'system'),
         ];
     }
 }

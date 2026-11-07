@@ -7,8 +7,10 @@ use App\Core\Session;
 
 $qf = [
     'locale'       => Lang::locale(),
-    'numberLocale' => t('meta.number_locale'),
+    // The user's chosen number format (Preferences); guests get the default.
+    'numberLocale' => App\Support\Format::jsLocale(),
     'baseUrl'      => url(''),
+    'signedIn'     => isset($user),
     'i18n'         => Lang::group('js'),
 ];
 $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
