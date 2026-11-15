@@ -316,15 +316,32 @@ test('ensure-admin creates the preset admin once, ready to sign in', function ()
     assertSame(1, count(array_filter((new UserRepository())->all(), fn ($u) => $u['email'] === $email)), 'still one account');
 });
 
-test('ensure-admin never changes an existing password, but restores admin and active', function () {
+test('ensure-admin makes an existing account match .env: admin, active, .env password, not locked', function () {
     $user = Fixtures::user('Preset Existing');
+    $email = (string) $user['email'];
     $repo = new UserRepository();
     $repo->setActive((int) $user['id'], false);
-    $out = ensureAdmin('--email=' . escapeshellarg((string) $user['email']) . ' --password=a-different-password');
-    assertContains('made it an active admin', $out);
+    $c = new HttpClient();
+    for ($i = 0; $i < 5; $i++) {
+        $c->login($email, 'wrong-' . $i);
+    }
+
+    $out = ensureAdmin('--email=' . escapeshellarg($email) . ' --password=the-env-password');
+    assertContains('made it an active admin, set the password from .env', $out);
     $after = $repo->find((int) $user['id']);
-    assertSame(['admin', 1], [$after['role'], (int) $after['is_active']]);
-    assertTrue(password_verify(Fixtures::PASSWORD, (string) $after['password_hash']), 'old password still works');
+    assertSame(['admin', 1, 0], [$after['role'], (int) $after['is_active'], (int) $after['must_change_password']]);
+    assertRedirect((new HttpClient())->login($email, 'the-env-password'), '/dashboard', '.env password works, lockout cleared');
+});
+
+test('ensure-admin leaves a matching password alone, so a restart does not sign you out', function () {
+    $email = 'preset.restart' . Fixtures::DOMAIN;
+    ensureAdmin('--email=' . escapeshellarg($email) . ' --password=restart-pass-123');
+    $c = new HttpClient();
+    $c->login($email, 'restart-pass-123', remember: true);
+    assertContains('Nothing to do', ensureAdmin('--email=' . escapeshellarg($email) . ' --password=restart-pass-123'));
+    assertSame(200, $c->get('/dashboard')->status, 'session survives');
+    $c->forgetCookie('qf_session');
+    assertSame(200, $c->get('/dashboard')->status, 'remember-me survives');
 });
 
 test('ensure-admin is quiet when not configured and refuses bad settings', function () {

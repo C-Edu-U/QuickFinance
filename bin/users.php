@@ -23,10 +23,11 @@
  * are created at that first login.
  *
  * ensure-admin is the preset local admin: it reads QF_ADMIN_EMAIL,
- * QF_ADMIN_NAME and QF_ADMIN_PASSWORD from .env (options override them),
- * creates the account if it is missing, and otherwise only makes sure it is
- * an active admin; an existing password is never changed. The Docker app
- * container runs it on every start. It refuses to run outside APP_ENV=local.
+ * QF_ADMIN_NAME and QF_ADMIN_PASSWORD from .env (options override them).
+ * .env is the source of truth: the account is created if missing, kept an
+ * active admin, its password set to the .env one whenever it differs, and
+ * any failed-login lockout cleared. The Docker app container runs it on
+ * every start. It refuses to run outside APP_ENV=local.
  */
 
 declare(strict_types=1);
@@ -55,7 +56,9 @@ try {
         default          => usage(),
     });
 } catch (InvalidArgumentException $e) {
-    fwrite(STDERR, 'Error: ' . $e->getMessage() . PHP_EOL);
+    // Standard output, not STDERR: some terminals running `docker compose exec`
+    // hide the error stream behind Docker's own hints.
+    echo 'Error: ' . $e->getMessage() . PHP_EOL;
     exit(1);
 }
 
@@ -205,23 +208,34 @@ function ensureAdmin(array $opts): int
         throw new InvalidArgumentException('QF_ADMIN_EMAIL is not a valid email.');
     }
 
-    $users = new UserRepository();
-    $user = $users->findByEmail($email);
-    if ($user !== null) {
-        if ($user['role'] !== 'admin' || !(int) $user['is_active']) {
-            App\Core\Database::connection()->prepare("UPDATE users SET role = 'admin', is_active = 1 WHERE id = ?")
-                ->execute([$user['id']]);
-            echo "Preset admin: {$email} exists; made it an active admin. Password unchanged.\n";
-        } else {
-            echo "Preset admin: {$email} exists. Nothing to do.\n";
-        }
-        return 0;
-    }
-
     $problem = PasswordPolicy::problem($password);
     if ($problem !== null) {
         throw new InvalidArgumentException('QF_ADMIN_PASSWORD: ' . t($problem, ['min' => PasswordPolicy::MIN_LENGTH]));
     }
+
+    $db = App\Core\Database::connection();
+    // A preset account is never locked out locally.
+    $db->prepare('DELETE FROM login_attempts WHERE email = ?')->execute([$email]);
+
+    $users = new UserRepository();
+    $user = $users->findByEmail($email);
+    if ($user !== null) {
+        $changes = [];
+        if ($user['role'] !== 'admin' || !(int) $user['is_active']) {
+            $db->prepare("UPDATE users SET role = 'admin', is_active = 1 WHERE id = ?")->execute([$user['id']]);
+            $changes[] = 'made it an active admin';
+        }
+        // .env is the source of truth: the preset password always works.
+        // Only rewritten when it differs, so restarts do not sign you out.
+        if (!password_verify($password, (string) $user['password_hash']) || (int) $user['must_change_password'] === 1) {
+            $users->updatePassword((int) $user['id'], PasswordPolicy::hash($password), false);
+            (new RememberTokenRepository())->deleteForUser((int) $user['id']);
+            $changes[] = 'set the password from .env';
+        }
+        echo "Preset admin: {$email} exists" . ($changes === [] ? '. Nothing to do.' : '; ' . implode(', ', $changes) . '.') . "\n";
+        return 0;
+    }
+
     $id = $users->create($email, $name, PasswordPolicy::hash($password), 'admin');
     // Local convenience: the preset password is the one to use, no forced change.
     $users->updatePassword($id, PasswordPolicy::hash($password), false);
