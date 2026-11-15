@@ -98,6 +98,16 @@ container and uses the local database. Test users live under `@tests.example`
 and are removed before and after each test. Run the suite before merging a
 sprint into `develop`.
 
+### Browser checks (local only)
+
+`tests/browser/` runs the pages' own JavaScript against real pages from the
+local app, in jsdom. It is git-ignored: keep it on your machine. Needs Node.
+
+```bash
+sh tests/browser/run.sh             # all checks
+sh tests/browser/run.sh movements   # one page
+```
+
 ## Branches
 
 `main` = approved releases (deployed) · `develop` = approved sprints ·
