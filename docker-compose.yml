@@ -26,6 +26,9 @@ services:
       QF_ADMIN_EMAIL: ${QF_ADMIN_EMAIL:-}
       QF_ADMIN_NAME: ${QF_ADMIN_NAME:-Admin}
       QF_ADMIN_PASSWORD: ${QF_ADMIN_PASSWORD:-}
+      # Demo account with sample data, created on start if missing (bin/demo.php).
+      QF_DEMO_EMAIL: ${QF_DEMO_EMAIL:-demo@quickfinance.local}
+      QF_DEMO_PASSWORD: ${QF_DEMO_PASSWORD:-quickfinance-demo}
     depends_on:
       db:
         condition: service_healthy

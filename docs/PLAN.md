@@ -162,3 +162,20 @@ in the base currency) needs exchange rates and moves to Sprint 4.
 | `feature/3b-detail-drawer` | Detail panel for a movement: every field, then edit or delete | Merged into `sprint/3b` |
 | `feature/3b-bulk-actions` | Select movements on the page; set category (matching kind only), add or remove a tag, include or exclude from statistics, delete | Merged into `sprint/3b` |
 | `feature/3b-saved-views` | Name the current filters (stored as a clean, rebuilt query) and reopen them from the Views menu; delete views | Merged into `sprint/3b` |
+
+- [x] Sprints 3a and 3b tested together on a fresh database (109 tests + page-script checks)
+- [x] Approved and merged into `develop`
+
+## Sprint 4 status
+
+Scope notes: exchange rates are shared by all users and fetched on demand
+(no cron on the host), stored per currency and day; a user can override a
+rate for a date. Converted figures are derived for display, never stored.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/4-browser-checks` | Page-script checks kept in the git-ignored `tests/browser/`, with a runner | Merged into `sprint/4` |
+| `feature/4-demo-data` | `bin/demo.php`: a demo account with six months of sample activity, created on start, `--reset` to rebuild | Merged into `sprint/4` |
+| `feature/4-rates` | Rates table, daily fetch with history, manual overrides, conversion to the base currency | Planned |
+| `feature/4-base-totals` | Net worth and totals in the base currency on Accounts; period band and day nets on Transactions | Planned |
+| `feature/4-currencies-page` | Currencies page: balance per currency, exposure, rates, conversion spreads, exchange-rate effect | Planned |
