@@ -58,7 +58,7 @@ test('transactions page: 50 per page, newer and older links', function () {
     assertContains('/transactions?page=2', $first);
     $second = $c->get('/transactions?page=2')->body;
     assertSame(1, substr_count($second, 'class="tx-row"'));
-    assertContains('/transactions?page=1', $second);
+    assertContains('href="/transactions">Newer', $second, 'newer goes back to the first page');
     assertSame(1, substr_count($c->get('/transactions?page=99')->body, 'class="tx-row"'), 'past the end shows the last page');
     assertSame(50, substr_count($c->get('/transactions?page=abc')->body, 'class="tx-row"'), 'nonsense shows the first');
 });

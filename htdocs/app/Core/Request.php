@@ -55,6 +55,10 @@ final class Request
     /** Folder the app is served from: '' at the domain root, '/sub' otherwise. */
     public static function basePath(): string
     {
+        // Command-line scripts have no web folder; their script path is not a URL.
+        if (PHP_SAPI === 'cli') {
+            return '';
+        }
         $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
         return rtrim($dir, '/.');
     }
