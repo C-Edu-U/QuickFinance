@@ -395,6 +395,35 @@ return [
         ],
     ],
 
+    'bulk' => [
+        'selected'      => 'selected',
+        'select_all'    => 'Select all on this page',
+        'select_row'    => 'Select :name',
+        'clear'         => 'Clear selection',
+        'category'      => 'Set category',
+        'tag'           => 'Add tag',
+        'untag'         => 'Remove tag',
+        'exclude'       => 'Leave out of statistics',
+        'include'       => 'Count in statistics',
+        'more'          => 'More',
+        'delete'        => 'Delete',
+        'category_title'=> 'Set category',
+        'category_hint' => 'Expense categories apply to the selected expenses, income categories to the income; other movements are skipped.',
+        'tag_title'     => 'Add tag',
+        'untag_title'   => 'Remove tag',
+        'tag_label'     => 'Tag',
+        'apply'         => 'Apply',
+        'confirm_delete'=> 'Delete :count movements? Balances will be recalculated. This cannot be undone.',
+        'done'          => ':count movements updated.',
+        'deleted'       => ':count movements deleted.',
+        'skipped'       => ':count skipped.',
+        'errors' => [
+            'action' => 'Choose an action.',
+            'none'   => 'Select at least one movement.',
+            'tag'    => 'Enter a tag of at most :max characters.',
+        ],
+    ],
+
     'settings' => [
         'sub'            => 'Profile, currencies and appearance',
         'tabs' => [
