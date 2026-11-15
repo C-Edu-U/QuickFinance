@@ -25,11 +25,11 @@ test('demo: creates a ready-to-use account with months of activity, once', funct
     $user = (new UserRepository())->findByEmail($email);
     $uid = (int) $user['id'];
     assertSame(['user', 0], [$user['role'], (int) $user['must_change_password']]);
-    assertSame(8, count((new AccountRepository())->forUser($uid)));
+    assertSame(9, count((new AccountRepository())->forUser($uid)), 'BCP, Ganadero, two credit cards, Wise, Takenos, Meru, Nubank, Binance');
     $movements = (new OperationRepository())->count($uid);
-    assertTrue($movements > 150, "plenty of movements ({$movements})");
+    assertTrue($movements > 40, "plenty of movements ($movements)");
     foreach ((new AccountRepository())->forUser($uid) as $a) {
-        assertTrue(!str_starts_with((string) $a['balance'], '-'), "{$a['name']} is not negative");
+        assertTrue($a['kind'] === 'credit' || !str_starts_with((string) $a['balance'], '-'), "{$a['name']} is not negative (credit cards may be)");
     }
     assertRedirect((new HttpClient())->login($email, 'demo-pass-123'), '/dashboard', 'signs in straight away');
 
@@ -55,4 +55,21 @@ test('demo: never touches an admin account, and only runs locally', function () 
     exec('APP_ENV=production QF_DEMO_EMAIL=demo.prod' . Fixtures::DOMAIN . ' php /var/www/bin/demo.php 2>&1', $out, $code);
     assertTrue($code !== 0, 'refuses outside local');
     assertSame(null, (new UserRepository())->findByEmail('demo.prod' . Fixtures::DOMAIN));
+});
+
+test('demo: a Bolivian nomad with BOB, credit cards and English categories', function () {
+    $email = 'demo.bolivia' . Fixtures::DOMAIN;
+    demo($email);
+    $uid = (int) (new UserRepository())->findByEmail($email)['id'];
+    $accounts = array_column((new AccountRepository())->forUser($uid), 'currency_code', 'name');
+    assertSame('BOB', $accounts['BCP Bolivia']);
+    assertSame('BOB', $accounts['Presto']);
+    assertSame('USDC', $accounts['Meru']);
+    assertSame(['USD', 'BOB', 'USDT', 'USDC', 'BRL', 'EUR'], array_column((new App\Repositories\CurrencyRepository())->forUser($uid), 'code'));
+    assertSame(2, count((new App\Repositories\CardRepository())->forUser($uid)), 'two credit cards');
+    $c = new HttpClient();
+    $c->login($email, 'demo-pass-123');
+    $tx = $c->get('/transactions')->body;
+    assertContains('Groceries', $tx, 'English category names');
+    assertContains('Binance P2P: USDT → BOB', $tx);
 });

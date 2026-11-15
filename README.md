@@ -28,9 +28,9 @@ was changed, it is set back to the `.env` one, and any failed-login lockout is
 cleared. To change it, edit `.env` and run `docker compose restart app`.
 See what happened with `docker compose logs app`.
 
-It also creates a **demo account** with about six months of sample activity
-(accounts in six currencies, cards, conversions, a BTC buy, trips, tags, saved
-views): sign in with `QF_DEMO_EMAIL` / `QF_DEMO_PASSWORD` from `.env`
+It also creates a **demo account**: a Bolivian digital nomad over last month and
+this month (BCP, Banco Ganadero, two credit cards, Wise, Takenos, Meru, Nubank,
+Binance; BOB, USD, USDC, USDT, BRL; a trip, tags, saved views). Sign in with `QF_DEMO_EMAIL` / `QF_DEMO_PASSWORD` from `.env`
 (`demo@quickfinance.local` / `quickfinance-demo` by default). Dates are
 relative to today; rebuild it any time with
 `docker compose exec app php /var/www/bin/demo.php --reset`.
