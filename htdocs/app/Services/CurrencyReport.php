@@ -45,6 +45,31 @@ final class CurrencyReport
         return $this;
     }
 
+    /** Only the balances per currency (the Overview needs no conversions). */
+    public function buildHoldings(): self
+    {
+        $this->holdings();
+        return $this;
+    }
+
+    /**
+     * Value of the net-worth accounts at the end of $date, at that day's
+     * rates; null when a rate is missing.
+     */
+    public function valueOn(string $date): ?float
+    {
+        $rateDate = min($date, $this->valuation->today);
+        $sum = 0.0;
+        foreach ($this->balancesOn($date) as $code => $amount) {
+            $v = $this->valuation->toBase($amount, $code, $rateDate);
+            if ($v === null) {
+                return null;
+            }
+            $sum += $v;
+        }
+        return $sum;
+    }
+
     /** Balance per currency at the end of the period, and its flows in the period. */
     private function holdings(): void
     {
@@ -84,21 +109,8 @@ final class CurrencyReport
     /** Value change from rates alone over the period, or null when a rate is missing. */
     private function effect(): ?float
     {
-        $dayBefore = (new DateTimeImmutable($this->from))->modify('-1 day')->format('Y-m-d');
-        $endDate = min($this->to, $this->valuation->today);
-        $valueAt = function (array $balances, string $date): ?float {
-            $sum = 0.0;
-            foreach ($balances as $code => $amount) {
-                $v = $this->valuation->toBase($amount, $code, $date);
-                if ($v === null) {
-                    return null;
-                }
-                $sum += $v;
-            }
-            return $sum;
-        };
-        $start = $valueAt($this->balancesOn($dayBefore), $dayBefore);
-        $end = $valueAt($this->balancesOn($this->to), $endDate);
+        $start = $this->valueOn((new DateTimeImmutable($this->from))->modify('-1 day')->format('Y-m-d'));
+        $end = $this->valueOn($this->to);
         if ($start === null || $end === null) {
             return null;
         }
