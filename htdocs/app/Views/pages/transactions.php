@@ -307,3 +307,18 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
 
 <?php endif; ?>
 </div>
+
+<!-- Detail panel: filled from /transactions/{id}/detail -->
+<div class="drawer" id="txDrawer" role="dialog" aria-modal="true" aria-labelledby="txDrawerTitle"
+     data-confirm="<?= e(t('movements.dialog.confirm_delete')) ?>" data-loading="<?= e(t('transactions.detail.loading')) ?>"
+     data-gone="<?= e(t('transactions.detail.gone')) ?>">
+  <div class="drawer-hd">
+    <h2 class="sheet-title" id="txDrawerTitle" tabindex="-1"><?= e(t('transactions.detail.title')) ?></h2>
+    <button class="btn btn-quiet btn-icon" type="button" onclick="closeDrawer('txDrawer')" aria-label="<?= e(t('common.close')) ?>"><i class="bi bi-x-lg"></i></button>
+  </div>
+  <div class="drawer-bd" id="txDrawerBody"></div>
+  <div class="drawer-ft">
+    <button class="btn btn-outline btn-block" type="button" id="txDrawerEdit"><?= e(t('common.edit')) ?></button>
+    <button class="btn btn-danger-quiet" type="button" id="txDrawerDelete"><?= e(t('common.delete')) ?></button>
+  </div>
+</div>

@@ -36,9 +36,47 @@
     });
   }
 
+  /* ---------- Detail panel ---------- */
+  const drawer = document.getElementById('txDrawer');
+  const body = document.getElementById('txDrawerBody');
+  let current = null;
+
+  async function showDetail(id) {
+    current = id;
+    body.textContent = drawer.dataset.loading;
+    openDrawer('txDrawer');
+    try {
+      const base = ((window.QF && window.QF.baseUrl) || '/').replace(/\/$/, '');
+      const res = await fetch(`${base}/transactions/${id}/detail`, {
+        headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+      });
+      if (current !== id) return;   // a newer request took over
+      if (!res.ok) { body.textContent = drawer.dataset.gone; return; }
+      body.innerHTML = await res.text();   // server-rendered and escaped
+      document.getElementById('txDrawerTitle').focus?.();
+    } catch (err) {
+      body.textContent = t('request_failed');
+    }
+  }
+
+  document.getElementById('txDrawerEdit').addEventListener('click', () => {
+    closeDrawer('txDrawer');
+    window.openMovement(current);
+  });
+  document.getElementById('txDrawerDelete').addEventListener('click', async () => {
+    if (!confirm(drawer.dataset.confirm)) return;
+    try {
+      const res = await api(`/movements/${current}/delete`, { method: 'POST', data: {} });
+      reloadWithToast(res.message);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
   /* ---------- Rows ---------- */
   page.querySelectorAll('tr.tx-row').forEach(row => {
-    const open = () => window.openMovement(Number(row.dataset.id));
+    const open = () => showDetail(Number(row.dataset.id));
     row.addEventListener('click', e => {
       if (e.target.closest('a, button, input, label')) return;   // tag links, checkboxes
       open();
