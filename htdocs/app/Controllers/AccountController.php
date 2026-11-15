@@ -36,7 +36,7 @@ final class AccountController
         // Balances in the base currency, at the latest rate (derived, display only).
         $valuation = Valuation::forUser(Auth::user() ?? []);
         $inBase = [];
-        $groups = ['bank' => 0.0, 'cash' => 0.0, 'crypto' => 0.0];
+        $groups = ['bank' => 0.0, 'cash' => 0.0, 'crypto' => 0.0, 'credit' => 0.0];
         $netWorth = 0.0;
         foreach ($accounts as $a) {
             $value = $valuation->toBase((string) $a['balance'], (string) $a['currency_code']);

@@ -11,7 +11,7 @@ use App\Services\AccountInput;
 use App\Services\CardInput;
 
 $json = static fn (mixed $v): string => e(json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-$kindIcon = ['bank' => 'bi-bank2', 'cash' => 'bi-cash-coin', 'exchange' => 'bi-currency-exchange', 'wallet' => 'bi-safe2-fill'];
+$kindIcon = ['bank' => 'bi-bank2', 'cash' => 'bi-cash-coin', 'exchange' => 'bi-currency-exchange', 'wallet' => 'bi-safe2-fill', 'credit' => 'bi-credit-card-2-front'];
 $strings = [
     'newAccount'     => t('accounts.new'),
     'editAccount'    => t('accounts.edit'),
@@ -62,7 +62,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
       </div>
     </div>
     <div class="reads">
-      <?php foreach (['bank' => 'accounts.group_bank', 'cash' => 'accounts.group_cash', 'crypto' => 'accounts.group_crypto'] as $group => $label): ?>
+      <?php foreach (['bank' => 'accounts.group_bank', 'cash' => 'accounts.group_cash', 'crypto' => 'accounts.group_crypto', 'credit' => 'accounts.group_credit'] as $group => $label): if ($group === 'credit' && !isset($kindCounts['credit'])) continue; ?>
         <div class="read">
           <div class="read-lbl"><?= e(t($label)) ?></div>
           <div class="read-val fig"><?= $valuation->figure($groups[$group]) ?></div>

@@ -15,7 +15,7 @@ use DateTimeImmutable;
 final class AccountInput
 {
     public const NAME_MAX = 50;
-    public const KINDS = ['bank', 'cash', 'exchange', 'wallet'];
+    public const KINDS = ['bank', 'cash', 'exchange', 'wallet', 'credit'];
 
     /**
      * opening_balance arrives as a machine string ('1234.56'), already
