@@ -14,22 +14,36 @@ use Throwable;
 /**
  * Keeps the shared rate table filled and answers lookups.
  *
- * There is no cron on the host, so rates are fetched on demand: the first
- * page that needs today's rate fetches it (one request, about half a
- * second), and missing past days are filled a few at a time. A failed day
- * is not retried for an hour, so a dead source cannot slow every page.
+ * There is no cron on the host, so rates are fetched on demand, by the pages
+ * that convert amounts:
+ *   - latest: the first page of the (UTC) day fetches the latest day. While
+ *     the stored rates are still behind today, every currency is retried
+ *     every REFRESH_HOURS; once current, only currencies someone asked to
+ *     refresh during the day are refreshed, every REFRESH_HOURS.
+ *   - history: each page fills a few missing days a user's movements need
+ *     (fillHistory), so a long history completes itself over normal use.
+ * A failed fetch is not retried for RETRY_MINUTES; a day the source does
+ * not have (before its history starts) is marked and never retried.
  */
 final class RateService
 {
     private const RETRY_MINUTES = 60;
+    public const REFRESH_HOURS = 3;
+    /** rate_fetches.succeeded values. */
+    private const FAILED = 0;
+    private const OK = 1;
+    private const UNAVAILABLE = 2;
 
     private PDO $db;
     private RateSource $source;
+    /** Today in UTC; fixed by tests so they never touch the real fetch log. */
+    private string $today;
 
-    public function __construct(?PDO $db = null, ?RateSource $source = null)
+    public function __construct(?PDO $db = null, ?RateSource $source = null, ?string $today = null)
     {
         $this->db = $db ?? Database::connection();
         $this->source = $source ?? new RateSource();
+        $this->today = $today ?? self::todayUtc();
     }
 
     public static function todayUtc(): string
@@ -37,25 +51,42 @@ final class RateService
         return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
     }
 
-    /** Fetches the latest rates unless today's attempt already happened. Never throws. */
-    public function ensureLatest(): void
+    /**
+     * Keeps "now" current (see the class comment). Returns what it did:
+     * 'first', 'behind', 'intraday', 'retry' or '' (nothing due). Never throws.
+     */
+    public function ensureLatest(): string
     {
-        $today = self::todayUtc();
+        $today = $this->today;
         try {
-            if ($this->latestDate() >= (new DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d') && $this->attempted($today)) {
-                return;
+            $state = $this->fetchState($today);
+            if ($state === null) {
+                $this->fetchLatest($today, null);
+                return 'first';
             }
-            if (!$this->mayTry($today)) {
-                return;
+            if ((int) $state['succeeded'] !== self::OK) {
+                if ((int) $state['age'] >= self::RETRY_MINUTES) {
+                    $this->fetchLatest($today, null);
+                    return 'retry';
+                }
+                return '';
             }
-            $result = $this->source->fetch(null, $this->codes());
-            $this->record($today, $result !== null);
-            if ($result !== null) {
-                $this->store($result['date'], $result['rates']);
+            if ((int) $state['age'] < self::REFRESH_HOURS * 60) {
+                return '';
+            }
+            if ($this->latestDate() < $today) {
+                $this->fetchLatest($today, null);    // the source had not published today yet
+                return 'behind';
+            }
+            $intraday = $this->intradayCodes();
+            if ($intraday !== []) {
+                $this->fetchLatest($today, $intraday);
+                return 'intraday';
             }
         } catch (Throwable $e) {
             \App\Core\ErrorHandler::log($e);   // rates are a convenience; the page still renders
         }
+        return '';
     }
 
     /**
@@ -67,21 +98,95 @@ final class RateService
         $have = array_flip($this->datesWithRates($from, $to));
         $stored = 0;
         $day = new DateTimeImmutable($to);
-        $first = new DateTimeImmutable($from);
+        $first = new DateTimeImmutable(max($from, $this->source->firstDay()));
         while ($day >= $first && $max > 0) {
             $date = $day->format('Y-m-d');
             if (!isset($have[$date]) && $this->mayTry($date)) {
                 $max--;
-                $result = $this->source->fetch($date, $this->codes());
-                $this->record($date, $result !== null);
-                if ($result !== null) {
-                    $this->store($result['date'], $result['rates']);
-                    $stored++;
-                }
+                $stored += $this->fetchDay($date) ? 1 : 0;
             }
             $day = $day->modify('-1 day');
         }
         return $stored;
+    }
+
+    /**
+     * Production history: fetches up to $max missing days that this user's
+     * movements and opening balances fall on (from the source's first day),
+     * newest first, within $budgetMs. Cheap when nothing is missing (one query). Returns days stored.
+     */
+    public function fillHistory(int $userId, int $max = 3, int $budgetMs = 2000): int
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT d FROM (
+                    SELECT occurred_on AS d FROM operations WHERE user_id = ?
+                    UNION SELECT opening_date FROM accounts WHERE user_id = ?
+                 ) days
+                 WHERE d < ? AND d >= ? AND d NOT IN (SELECT rate_date FROM rate_fetches WHERE succeeded IN (1, 2)
+                                             OR (succeeded = 0 AND attempted_at > UTC_TIMESTAMP() - INTERVAL ? MINUTE))
+                 ORDER BY d DESC LIMIT ?'
+            );
+            $stmt->bindValue(1, $userId, PDO::PARAM_INT);
+            $stmt->bindValue(2, $userId, PDO::PARAM_INT);
+            $stmt->bindValue(3, $this->today);
+            $stmt->bindValue(4, $this->source->firstDay());
+            $stmt->bindValue(5, self::RETRY_MINUTES, PDO::PARAM_INT);
+            $stmt->bindValue(6, $max, PDO::PARAM_INT);
+            $stmt->execute();
+            $start = microtime(true);
+            $stored = 0;
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $date) {
+                if ((microtime(true) - $start) * 1000 > $budgetMs) {
+                    break;
+                }
+                $stored += $this->fetchDay((string) $date) ? 1 : 0;
+            }
+            return $stored;
+        } catch (Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            return 0;
+        }
+    }
+
+    /** @return list<string> currencies at least one user wants refreshed during the day */
+    public function intradayCodes(): array
+    {
+        return $this->db->query('SELECT DISTINCT currency_code FROM user_currencies WHERE intraday = 1 ORDER BY currency_code')
+            ->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /** One past day; records the outcome (unavailable days are final). */
+    private function fetchDay(string $date): bool
+    {
+        $result = $this->source->fetch($date, $this->codes());
+        $this->record($date, $result !== null ? self::OK : ($this->source->notFound ? self::UNAVAILABLE : self::FAILED));
+        if ($result === null) {
+            return false;
+        }
+        $this->store($result['date'], $result['rates']);
+        return true;
+    }
+
+    /** The latest day; $only limits which currencies are written (intraday refresh). */
+    private function fetchLatest(string $today, ?array $only): void
+    {
+        $result = $this->source->fetch(null, $this->codes());
+        // A failed refresh of an already-fetched day keeps that day's success.
+        $ok = $result !== null ? self::OK : ($only !== null || $this->latestDate() >= $today ? self::OK : self::FAILED);
+        $this->record($today, $ok);
+        if ($result !== null) {
+            $this->store($result['date'], $only === null ? $result['rates'] : array_intersect_key($result['rates'], array_flip($only)));
+        }
+    }
+
+    /** @return array{succeeded: int, age: int}|null  age in minutes since the last attempt */
+    private function fetchState(string $date): ?array
+    {
+        $stmt = $this->db->prepare('SELECT succeeded, TIMESTAMPDIFF(MINUTE, attempted_at, UTC_TIMESTAMP()) AS age FROM rate_fetches WHERE rate_date = ?');
+        $stmt->execute([$date]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
     }
 
     /** @param array<string, string> $rates  code => per_usd */
@@ -132,9 +237,12 @@ final class RateService
         return new RateTable(array_merge($rows, $stmt->fetchAll()), $overrides);
     }
 
+    /** Latest day with stored rates, up to today. */
     public function latestDate(): string
     {
-        return (string) ($this->db->query('SELECT MAX(rate_date) FROM exchange_rates')->fetchColumn() ?: '');
+        $stmt = $this->db->prepare('SELECT MAX(rate_date) FROM exchange_rates WHERE rate_date <= ?');
+        $stmt->execute([$this->today]);
+        return (string) ($stmt->fetchColumn() ?: '');
     }
 
     /** @return list<array<string, mixed>> the user's overrides, newest first */
@@ -178,13 +286,6 @@ final class RateService
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    private function attempted(string $date): bool
-    {
-        $stmt = $this->db->prepare('SELECT succeeded FROM rate_fetches WHERE rate_date = ?');
-        $stmt->execute([$date]);
-        return $stmt->fetchColumn() !== false;
-    }
-
     /** Not tried yet, or last failure more than RETRY_MINUTES ago (a success is final). */
     private function mayTry(string $date): bool
     {
@@ -193,14 +294,16 @@ final class RateService
         );
         $stmt->execute([self::RETRY_MINUTES, $date]);
         $row = $stmt->fetch();
-        return $row === false || (!(int) $row['succeeded'] && !(int) $row['recent']);
+        // Not tried yet, or a failure older than RETRY_MINUTES. Successes and unavailable days are final.
+        return $row === false || ((int) $row["succeeded"] === self::FAILED && !(int) $row["recent"]);
     }
 
-    private function record(string $date, bool $ok): void
+    /** $status: OK, FAILED or UNAVAILABLE. */
+    private function record(string $date, int $status): void
     {
         $this->db->prepare(
             'INSERT INTO rate_fetches (rate_date, attempted_at, succeeded) VALUES (?, UTC_TIMESTAMP(), ?)
              ON DUPLICATE KEY UPDATE attempted_at = VALUES(attempted_at), succeeded = VALUES(succeeded)'
-        )->execute([$date, $ok ? 1 : 0]);
+        )->execute([$date, $status]);
     }
 }

@@ -37,10 +37,13 @@ $start = microtime(true);
 
 foreach ($cases as $name => $case) {
     Fixtures::reset();
+    $t = microtime(true);
     try {
         $case();
         $passed++;
-        echo "  \033[32m✓\033[0m {$name}\n";
+        $took = microtime(true) - $t;
+        // Slow tests show their time, so a regression is easy to spot.
+        echo "  \033[32m✓\033[0m {$name}" . ($took >= 2 ? sprintf(" \033[33m(%.1fs)\033[0m", $took) : '') . "\n";
     } catch (Throwable $e) {
         $failed[$name] = $e;
         echo "  \033[31m✗ {$name}\033[0m\n      " . $e->getMessage() . "\n";

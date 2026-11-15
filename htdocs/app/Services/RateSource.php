@@ -11,11 +11,23 @@ namespace App\Services;
  */
 class RateSource
 {
-    private const MIRRORS = [
-        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{date}/v1/currencies/usd.min.json',
-        'https://{date}.currency-api.pages.dev/v1/currencies/usd.min.json',
-    ];
+    private const JSDELIVR = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@{date}/v1/currencies/usd.min.json';
+    private const PAGES = 'https://{date}.currency-api.pages.dev/v1/currencies/usd.min.json';
     private const TIMEOUT = 6;
+    /** The source's history starts here; older movements use its earliest rate. */
+    private const FIRST_DAY = '2024-03-02';
+
+    /** True after a fetch where every mirror answered 404: the source has no such day. */
+    public bool $notFound = false;
+
+    /** HTTP status of the last request (0 = no answer). */
+    protected int $lastStatus = 0;
+
+    /** First day the source has rates for. */
+    public function firstDay(): string
+    {
+        return self::FIRST_DAY;
+    }
 
     /**
      * @param string|null $date  'Y-m-d', or null for the latest available day
@@ -24,13 +36,20 @@ class RateSource
      */
     public function fetch(?string $date, array $codes): ?array
     {
-        foreach (self::MIRRORS as $mirror) {
+        // The pages.dev copy of "latest" is refreshed sooner than jsDelivr's cached one;
+        // for a past day both are the same, and jsDelivr is the faster CDN.
+        $mirrors = $date === null ? [self::PAGES, self::JSDELIVR] : [self::JSDELIVR, self::PAGES];
+        $all404 = true;
+        foreach ($mirrors as $mirror) {
             $body = $this->get(str_replace('{date}', $date ?? 'latest', $mirror));
+            $all404 = $all404 && $this->lastStatus === 404;
             $data = $body === null ? null : json_decode($body, true);
             if (is_array($data) && isset($data['date'], $data['usd']) && is_array($data['usd'])) {
+                $this->notFound = false;
                 return self::parse($data, $codes);
             }
         }
+        $this->notFound = $all404;
         return null;
     }
 
@@ -78,15 +97,22 @@ class RateSource
                 CURLOPT_USERAGENT      => 'QuickFinance/0.4 (rates)',
             ]);
             $body = curl_exec($ch);
-            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $this->lastStatus = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
             curl_close($ch);
-            return is_string($body) && $status === 200 ? $body : null;
+            return is_string($body) && $this->lastStatus === 200 ? $body : null;
         }
         if (!ini_get('allow_url_fopen')) {
+            $this->lastStatus = 0;
             return null;
         }
-        $context = stream_context_create(['http' => ['timeout' => self::TIMEOUT, 'header' => "User-Agent: QuickFinance/0.4 (rates)\r\n"]]);
+        $context = stream_context_create(['http' => ['timeout' => self::TIMEOUT, 'ignore_errors' => true, 'header' => "User-Agent: QuickFinance/0.4 (rates)\r\n"]]);
         $body = @file_get_contents($url, false, $context);
-        return is_string($body) ? $body : null;
+        $this->lastStatus = 0;
+        foreach ($http_response_header ?? [] as $line) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $m)) {
+                $this->lastStatus = (int) $m[1];
+            }
+        }
+        return is_string($body) && $this->lastStatus === 200 ? $body : null;
     }
 }

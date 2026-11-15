@@ -123,3 +123,30 @@ test("one user's preferences never touch another's", function () {
     assertSame(['USD', 'system'], [$benNow['base_currency'], $benNow['theme']]);
     assertSame(12, count(userCodes((int) $ben['id'])));
 });
+
+/** @return array<string, int> code => intraday flag */
+function intradayFlags(int $userId): array
+{
+    return array_map('intval', array_column((new CurrencyRepository())->forUser($userId), 'intraday', 'code'));
+}
+
+test('currencies: refresh during the day, chosen when adding or later', function () {
+    [$user, $c] = Fixtures::signedIn('Pref Intraday');
+    $id = (int) $user['id'];
+    assertSame(200, $c->postJson('/settings/currencies/add', ['code' => 'BOB', 'intraday' => true])->status);
+    assertSame(200, $c->postJson('/settings/currencies/add', ['code' => 'PEN'])->status);
+    assertSame(1, intradayFlags($id)['BOB'], 'asked for when adding');
+    assertSame(0, intradayFlags($id)['PEN'], 'once a day by default');
+
+    $page = $c->get('/settings?tab=currencies')->body;
+    assertContains('data-intraday="BOB" checked', $page);
+    assertNotContains('data-intraday="USD"', $page, 'USD is the reference, nothing to refresh');
+
+    $res = $c->postJson('/settings/currencies/intraday', ['code' => 'PEN', 'on' => true]);
+    assertSame(200, $res->status, $res->body);
+    assertContains('PEN', $res->json()['message']);
+    assertSame(1, intradayFlags($id)['PEN']);
+    $c->postJson('/settings/currencies/intraday', ['code' => 'BOB', 'on' => false]);
+    assertSame(0, intradayFlags($id)['BOB']);
+    assertSame(422, $c->postJson('/settings/currencies/intraday', ['code' => 'ZZZ', 'on' => true])->status, 'not in the list');
+});

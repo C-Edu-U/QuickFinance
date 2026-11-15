@@ -98,8 +98,20 @@ final class SettingsController
         if (!in_array($code, $available, true)) {
             return Response::json(['errors' => ['code' => t('settings.errors.unknown_currency')]], 422);
         }
-        $repo->addForUser($this->userId, $code);
+        $repo->addForUser($this->userId, $code, filter_var($request->input('intraday', false), FILTER_VALIDATE_BOOL));
         return self::done(t('settings.currency_added', ['code' => $code]), 'currencies');
+    }
+
+    /** Refresh this currency's rate during the day (every few hours) or once a day. */
+    public function intraday(Request $request): Response
+    {
+        $code = strtoupper((string) $request->input('code', ''));
+        if (!in_array($code, $this->myCodes(), true)) {
+            return Response::json(['error' => t('settings.errors.unknown_currency')], 422);
+        }
+        $on = filter_var($request->input('on', false), FILTER_VALIDATE_BOOL);
+        (new CurrencyRepository())->setIntraday($this->userId, $code, $on);
+        return Response::json(['ok' => true, 'message' => t($on ? 'settings.intraday_on' : 'settings.intraday_off', ['code' => $code])]);
     }
 
     /** Removes a currency from the user's list; not the base, not one an account uses. */

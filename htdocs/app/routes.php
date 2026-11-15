@@ -87,6 +87,7 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/settings/currencies/base', [SettingsController::class, 'base']);
     $r->post('/settings/currencies/add', [SettingsController::class, 'addCurrency']);
     $r->post('/settings/currencies/remove', [SettingsController::class, 'removeCurrency']);
+    $r->post('/settings/currencies/intraday', [SettingsController::class, 'intraday']);
     $r->post('/settings/appearance', [SettingsController::class, 'appearance']);
     $r->post('/settings/theme', [SettingsController::class, 'theme']);
 
