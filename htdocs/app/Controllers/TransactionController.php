@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Lang;
 use App\Core\Request;
 use App\Core\Response;
+use App\Repositories\AccountRepository;
+use App\Repositories\CategoryRepository;
+use App\Repositories\CurrencyRepository;
 use App\Repositories\OperationRepository;
+use App\Services\TransactionFilters;
 use App\Support\Format;
 use DateTimeImmutable;
 
 /**
- * Transactions page: the user's movements, newest first, grouped by day and
- * paginated. Editing happens in the movement dialog. Search, filters, the
- * detail drawer and bulk actions arrive in Sprint 3b.
+ * Transactions page: the user's movements, filtered from the query string,
+ * newest first, grouped by day (or not) and paginated. Editing happens in
+ * the movement dialog.
  */
 final class TransactionController
 {
@@ -23,28 +28,65 @@ final class TransactionController
     public function index(Request $request): Response
     {
         $userId = (int) Auth::id();
+        $today = Format::today();
+        $filters = TransactionFilters::fromQuery($request->query);
         $operations = new OperationRepository();
-        $total = $operations->count($userId);
+
+        $all = $operations->count($userId);
+        $total = $filters->isActive() ? $operations->countFiltered($userId, $filters, $today) : $all;
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = filter_var($request->query['page'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
         $page = min($page, $pages);
 
-        $rows = $operations->page($userId, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        $rows = $operations->search($userId, $filters, $today, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
         $days = [];
         foreach ($rows as $row) {
             $days[$row['occurred_on']][] = $row;
         }
 
+        // Accounts and categories include archived ones: old movements still use them.
+        $accountRepo = new AccountRepository();
+        $categoryRepo = new CategoryRepository();
+        $accounts = array_merge($accountRepo->forUser($userId), $accountRepo->forUser($userId, archived: true));
+        $categories = array_merge($categoryRepo->forUser($userId), $categoryRepo->archivedForUser($userId));
+
         return Response::view('pages/transactions', [
-            'title'   => t('nav.transactions'),
-            'active'  => 'transactions',
-            'total'   => $total,
-            'page'    => $page,
-            'pages'   => $pages,
-            'days'    => $days,
-            'labels'  => array_combine(array_keys($days), array_map([self::class, 'dayLabel'], array_keys($days))),
-            'scripts' => ['js/transactions.js'],
+            'title'      => t('nav.transactions'),
+            'active'     => 'transactions',
+            'all'        => $all,
+            'total'      => $total,
+            'page'       => $page,
+            'pages'      => $pages,
+            'rows'       => $rows,
+            'days'       => $days,
+            'labels'     => array_combine(array_keys($days), array_map([self::class, 'dayLabel'], array_keys($days))),
+            'filters'    => $filters,
+            'accounts'   => $accounts,
+            'categories' => $categories,
+            'currencies' => (new CurrencyRepository())->forUser($userId),
+            'tagNames'   => (new \App\Repositories\TagRepository())->names($userId),
+            'views'      => (new \App\Repositories\SavedViewRepository())->forUser($userId),
+            'scripts'    => ['js/transactions.js'],
         ]);
+    }
+
+    /**
+     * The detail panel's contents for one movement, as an HTML fragment
+     * (server-formatted like the list). Another user's id is 404.
+     */
+    public function detail(Request $request, string $id): Response
+    {
+        $userId = (int) Auth::id();
+        $row = ctype_digit($id) ? (new OperationRepository())->row($userId, (int) $id) : null;
+        if ($row === null) {
+            return Response::html('', 404);
+        }
+        $card = $row['card_id'] !== null ? (new \App\Repositories\CardRepository())->find($userId, (int) $row['card_id']) : null;
+        return Response::view('partials/movement-detail', [
+            'r'       => $row,
+            'card'    => $card,
+            'filters' => new TransactionFilters(),
+        ], null);
     }
 
     /** 'Today', 'Yesterday', or 'Monday · 14/09/2026' in the user's date style. */
@@ -57,7 +99,7 @@ final class TransactionController
         if ($ymd === (new DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d')) {
             return t('dates.yesterday');
         }
-        $weekdays = \App\Core\Lang::group('dates.weekdays');
+        $weekdays = Lang::group('dates.weekdays');
         $weekday = $weekdays[(int) (new DateTimeImmutable($ymd))->format('w')] ?? '';
         return trim($weekday . ' · ' . Format::date($ymd), ' ·');
     }

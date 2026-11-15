@@ -149,3 +149,16 @@ actions and saved views are Sprint 3b.
 | `feature/3a-transactions-list` | Transactions page: movements by day, paginated, opening the dialog to edit | Merged into `sprint/3a` |
 | `feature/3a-dev-admin` | Local start-up: migrations and a preset admin from `.env` on every `docker compose up`; clearer error when creating an existing user | Merged into `sprint/3a` |
 | `feature/3a-dev-admin-sync` | The `.env` password always works for the preset admin (synced on start, lockout cleared); CLI errors printed where every terminal shows them | Merged into `sprint/3a` |
+
+## Sprint 3b status
+
+Built on `sprint/3a` (awaiting approval); both go to `develop` together once
+approved. Scope notes: the prototype's period totals band (money in, out, net
+in the base currency) needs exchange rates and moves to Sprint 4.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/3b-filters` | Server-side search, type, category, account, currency, tag and period filters in the URL; chips; grouping by day or continuous; pagination keeps the filters | Merged into `sprint/3b` |
+| `feature/3b-detail-drawer` | Detail panel for a movement: every field, then edit or delete | Merged into `sprint/3b` |
+| `feature/3b-bulk-actions` | Select movements on the page; set category (matching kind only), add or remove a tag, include or exclude from statistics, delete | Merged into `sprint/3b` |
+| `feature/3b-saved-views` | Name the current filters (stored as a clean, rebuilt query) and reopen them from the Views menu; delete views | Merged into `sprint/3b` |

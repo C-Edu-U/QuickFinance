@@ -249,11 +249,14 @@ async function submitJson(form, path, data) {
 function toggleNav() { document.body.classList.toggle('nav-open'); }
 function closeNav() { document.body.classList.remove('nav-open'); }
 
-/* ---------- Dropdowns ---------- */
+/* ---------- Dropdowns ----------
+   A click outside closes open menus. Menus marked data-keep-open (filter
+   checklists) stay open while you tick several boxes inside them. */
 document.addEventListener('click', e => {
   const trigger = e.target.closest('[data-drop]');
+  const keep = e.target.closest('.drop-menu[data-keep-open]')?.closest('.drop');
   document.querySelectorAll('.drop.on').forEach(d => {
-    if (!trigger || d !== trigger.closest('.drop')) d.classList.remove('on');
+    if (d !== keep && (!trigger || d !== trigger.closest('.drop'))) d.classList.remove('on');
   });
   if (trigger) trigger.closest('.drop')?.classList.toggle('on');
 });

@@ -589,7 +589,7 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
   overflow:hidden;
   background:var(--paper);
 }
-.seg button{
+.seg button, .seg > a{
   border:0;
   border-right:1px solid var(--rule-hair);
   background:transparent;
@@ -602,9 +602,10 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
   white-space:nowrap;
   transition:background var(--t-fast) ease, color var(--t-fast) ease;
 }
-.seg button:last-child{ border-right:0 }
-.seg button:hover{ background:var(--paper-2); color:var(--ink) }
-.seg button.on{ background:var(--accent-wash); color:var(--accent); font-weight:600 }
+.seg button:last-child, .seg > a:last-child{ border-right:0 }
+.seg button:hover, .seg > a:hover{ text-decoration:none;  background:var(--paper-2); color:var(--ink) }
+.seg button.on, .seg > a.on{ background:var(--accent-wash); color:var(--accent); font-weight:600 }
+.seg > a{ display:inline-block; text-decoration:none }
 .seg-block{ display:flex; width:100% }
 .seg-block button{ flex:1; justify-content:center }
 
@@ -795,3 +796,16 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
 .more > summary::-webkit-details-marker{ display:none }
 .more > summary .bi{ font-size:10px; transition:transform var(--t-fast) ease }
 .more[open] > summary .bi{ transform:rotate(90deg) }
+
+/* ---------- 17. Bulk bar ----------
+   Floats above the list while movements are selected. */
+.bulkbar{
+  position:fixed; left:50%; bottom:var(--s-5); z-index:55;
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap; justify-content:center;
+  max-width:calc(100vw - 2 * var(--s-4));
+  padding:var(--s-2) var(--s-3);
+  background:var(--paper-lift); border:1px solid var(--rule); border-radius:var(--r-3);
+  box-shadow:var(--lift-2);
+}
+.bulkbar[hidden]{ display:none }

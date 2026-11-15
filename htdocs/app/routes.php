@@ -10,6 +10,7 @@ use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
 use App\Controllers\PasswordController;
+use App\Controllers\SavedViewController;
 use App\Controllers\SettingsController;
 use App\Controllers\TransactionController;
 use App\Core\Response;
@@ -61,11 +62,15 @@ $router->group(['auth'], static function (Router $r): void {
 
     // Transactions page (Sprint 3a; search and filters in 3b)
     $r->get('/transactions', [TransactionController::class, 'index']);
+    $r->get('/transactions/{id}/detail', [TransactionController::class, 'detail']);
+    $r->post('/views', [SavedViewController::class, 'store']);
+    $r->post('/views/{id}/delete', [SavedViewController::class, 'destroy']);
 
     // Movements: the dialog's JSON endpoints (Sprint 3a)
     $r->get('/movements/options', [MovementController::class, 'options']);
     $r->get('/movements/{id}', [MovementController::class, 'show']);
     $r->post('/movements', [MovementController::class, 'store']);
+    $r->post('/movements/bulk', [MovementController::class, 'bulk']);   // before /movements/{id}
     $r->post('/movements/{id}', [MovementController::class, 'update']);
     $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
 
