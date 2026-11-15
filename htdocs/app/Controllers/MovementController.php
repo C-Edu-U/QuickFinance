@@ -13,6 +13,7 @@ use App\Repositories\CardRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\OperationRepository;
 use App\Repositories\TagRepository;
+use App\Services\BulkActions;
 use App\Services\Ledger;
 use App\Services\MovementInput;
 use App\Support\Format;
@@ -112,6 +113,22 @@ final class MovementController
     public function update(Request $request, string $id): Response
     {
         return ctype_digit($id) ? $this->save($request, (int) $id) : Router::error(404, $request);
+    }
+
+    /** Several movements at once: category, tags, statistics flag, delete. */
+    public function bulk(Request $request): Response
+    {
+        $ids = $request->input('ids', []);
+        try {
+            $result = (new BulkActions())->apply($this->userId, (string) $request->input('action', ''), is_array($ids) ? array_values($ids) : [], $request->post);
+        } catch (\InvalidArgumentException $e) {
+            return Response::json(['error' => $e->getMessage()], 422);
+        }
+        $message = t($request->input('action') === 'delete' ? 'bulk.deleted' : 'bulk.done', ['count' => $result['changed']]);
+        if ($result['skipped'] > 0) {
+            $message .= ' ' . t('bulk.skipped', ['count' => $result['skipped']]);
+        }
+        return Response::json(['ok' => true, 'message' => $message] + $result);
     }
 
     public function destroy(Request $request, string $id): Response

@@ -796,3 +796,16 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
 .more > summary::-webkit-details-marker{ display:none }
 .more > summary .bi{ font-size:10px; transition:transform var(--t-fast) ease }
 .more[open] > summary .bi{ transform:rotate(90deg) }
+
+/* ---------- 17. Bulk bar ----------
+   Floats above the list while movements are selected. */
+.bulkbar{
+  position:fixed; left:50%; bottom:var(--s-5); z-index:55;
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap; justify-content:center;
+  max-width:calc(100vw - 2 * var(--s-4));
+  padding:var(--s-2) var(--s-3);
+  background:var(--paper-lift); border:1px solid var(--rule); border-radius:var(--r-3);
+  box-shadow:var(--lift-2);
+}
+.bulkbar[hidden]{ display:none }

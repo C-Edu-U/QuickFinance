@@ -211,6 +211,9 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
       <table class="ledger">
         <thead>
           <tr>
+            <th style="width:1%;padding-right:0">
+              <input class="chk" type="checkbox" id="selAll" aria-label="<?= e(t('bulk.select_all')) ?>">
+            </th>
             <th style="width:1%"></th>
             <th><?= e(t('transactions.col_movement')) ?></th>
             <th class="d-none d-lg-table-cell"><?= e(t('transactions.col_category')) ?></th>
@@ -225,7 +228,7 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
           foreach ($groups as $day => $dayRows): ?>
             <?php if ($day !== ''): ?>
               <tr class="band">
-                <td colspan="4"><span class="d"><?= e($labels[$day]) ?></span></td>
+                <td colspan="5"><span class="d"><?= e($labels[$day]) ?></span></td>
                 <td colspan="2" class="num t-fine ink-3"><?= e(count($dayRows) === 1 ? t('transactions.day_one') : t('transactions.day_count', ['count' => count($dayRows)])) ?></td>
               </tr>
             <?php endif; ?>
@@ -246,6 +249,9 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
             ?>
               <tr class="tx-row" data-id="<?= (int) $r['id'] ?>" tabindex="0" style="cursor:pointer"
                   aria-label="<?= e(t('transactions.open', ['name' => $title])) ?>">
+                <td style="padding-right:0">
+                  <input class="chk" type="checkbox" data-select value="<?= (int) $r['id'] ?>" aria-label="<?= e(t('bulk.select_row', ['name' => $title])) ?>">
+                </td>
                 <td style="padding-right:0">
                   <?php if ($paired): ?>
                     <span class="mark mark-accent" style="height:16px" aria-hidden="true"></span>
@@ -321,4 +327,56 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
     <button class="btn btn-outline btn-block" type="button" id="txDrawerEdit"><?= e(t('common.edit')) ?></button>
     <button class="btn btn-danger-quiet" type="button" id="txDrawerDelete"><?= e(t('common.delete')) ?></button>
   </div>
+</div>
+
+<!-- Bulk actions: shown while movements are selected -->
+<div class="bulkbar" id="bulkBar" role="region" aria-label="<?= e(t('bulk.selected')) ?>" hidden
+     data-confirm="<?= e(t('bulk.confirm_delete')) ?>">
+  <span class="fig w-600 ms-1" id="bulkCount">0</span>
+  <span class="t-fine ink-2 me-2"><?= e(t('bulk.selected')) ?></span>
+  <button class="btn btn-outline btn-sm" type="button" data-bulk="category"><?= e(t('bulk.category')) ?></button>
+  <button class="btn btn-outline btn-sm" type="button" data-bulk="tag"><?= e(t('bulk.tag')) ?></button>
+  <div class="drop">
+    <button class="btn btn-outline btn-sm" type="button" data-drop><?= e(t('bulk.more')) ?> <i class="bi bi-chevron-up t-micro"></i></button>
+    <div class="drop-menu up">
+      <button class="drop-i" type="button" data-bulk="untag"><?= e(t('bulk.untag')) ?></button>
+      <button class="drop-i" type="button" data-bulk="exclude"><?= e(t('bulk.exclude')) ?></button>
+      <button class="drop-i" type="button" data-bulk="include"><?= e(t('bulk.include')) ?></button>
+    </div>
+  </div>
+  <button class="btn btn-danger-quiet btn-sm" type="button" data-bulk="delete"><?= e(t('bulk.delete')) ?></button>
+  <button class="btn btn-quiet btn-icon btn-sm" type="button" id="bulkClear" aria-label="<?= e(t('bulk.clear')) ?>"><i class="bi bi-x-lg"></i></button>
+</div>
+
+<div class="veil" id="bulkModal" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+  <form class="dlg dlg-sm" id="bulkForm" novalidate onclick="event.stopPropagation()">
+    <div class="dlg-hd">
+      <h2 class="sheet-title" id="bulkTitle"></h2>
+      <button class="btn btn-quiet btn-icon" type="button" onclick="closeModal('bulkModal')" aria-label="<?= e(t('common.close')) ?>"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="dlg-bd">
+      <div class="field" data-for="category">
+        <label class="lbl" for="bulkCategory"><?= e(t('transactions.category')) ?></label>
+        <select class="sel" id="bulkCategory" name="category_id">
+          <?php foreach (['expense', 'income'] as $kind): ?>
+            <optgroup label="<?= e(t('transactions.' . $kind . '_kind')) ?>">
+              <?php foreach ($categories as $c): if ($c['kind'] !== $kind || $c['archived_at'] !== null) continue; ?>
+                <option value="<?= (int) $c['id'] ?>"><?= e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </optgroup>
+          <?php endforeach; ?>
+        </select>
+        <span class="hint"><?= e(t('bulk.category_hint')) ?></span>
+      </div>
+      <div class="field" data-for="tag">
+        <label class="lbl" for="bulkTag"><?= e(t('bulk.tag_label')) ?></label>
+        <input class="inp" id="bulkTag" name="tag" type="text" maxlength="40" autocomplete="off" list="bulkTags">
+        <datalist id="bulkTags"><?php foreach ($tagNames as $tag): ?><option value="<?= e($tag) ?>"><?php endforeach; ?></datalist>
+      </div>
+    </div>
+    <div class="dlg-ft">
+      <button class="btn btn-quiet" type="button" onclick="closeModal('bulkModal')"><?= e(t('common.cancel')) ?></button>
+      <button class="btn btn-primary" type="submit"><?= e(t('bulk.apply')) ?></button>
+    </div>
+  </form>
 </div>

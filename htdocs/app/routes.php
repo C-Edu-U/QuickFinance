@@ -67,6 +67,7 @@ $router->group(['auth'], static function (Router $r): void {
     $r->get('/movements/options', [MovementController::class, 'options']);
     $r->get('/movements/{id}', [MovementController::class, 'show']);
     $r->post('/movements', [MovementController::class, 'store']);
+    $r->post('/movements/bulk', [MovementController::class, 'bulk']);   // before /movements/{id}
     $r->post('/movements/{id}', [MovementController::class, 'update']);
     $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
 
