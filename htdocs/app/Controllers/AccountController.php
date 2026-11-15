@@ -13,6 +13,7 @@ use App\Repositories\AccountRepository;
 use App\Repositories\CardRepository;
 use App\Repositories\CurrencyRepository;
 use App\Services\AccountInput;
+use App\Services\Valuation;
 use App\Support\Format;
 
 /** Accounts and cards page, plus the account JSON actions. Scoped to the signed-in user. */
@@ -30,10 +31,30 @@ final class AccountController
     public function index(Request $request): Response
     {
         $cards = new CardRepository();
+        $accounts = $this->accounts->forUser($this->userId);
+
+        // Balances in the base currency, at the latest rate (derived, display only).
+        $valuation = Valuation::forUser(Auth::user() ?? []);
+        $inBase = [];
+        $groups = ['bank' => 0.0, 'cash' => 0.0, 'crypto' => 0.0];
+        $netWorth = 0.0;
+        foreach ($accounts as $a) {
+            $value = $valuation->toBase((string) $a['balance'], (string) $a['currency_code']);
+            $inBase[(int) $a['id']] = $value;
+            if ($value !== null && (int) $a['include_in_net_worth'] === 1) {
+                $netWorth += $value;
+                $groups[in_array($a['kind'], ['exchange', 'wallet'], true) ? 'crypto' : $a['kind']] += $value;
+            }
+        }
+
         return Response::view('pages/accounts', [
             'title'      => t('nav.accounts'),
             'active'     => 'accounts',
-            'accounts'   => $this->accounts->forUser($this->userId),
+            'valuation'  => $valuation,
+            'inBase'     => $inBase,
+            'netWorth'   => $netWorth,
+            'groups'     => $groups,
+            'accounts'   => $accounts,
             'archived'   => $this->accounts->forUser($this->userId, archived: true),
             'totals'     => $this->accounts->totalsByCurrency($this->userId),
             'cards'      => $cards->forUser($this->userId),
