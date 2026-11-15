@@ -218,6 +218,40 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
   </div>
 <?php endif; ?>
 
+<?php
+// Period footing in the base currency: what came in, went out, and was kept.
+[$rangeFrom, $rangeTo] = $f->range(App\Support\Format::today());
+$periodNote = $rangeFrom !== null || $rangeTo !== null
+    ? t('transactions.band.range', ['from' => $rangeFrom !== null ? fmt_date($rangeFrom) : '…', 'to' => $rangeTo !== null ? fmt_date($rangeTo) : '…'])
+    : t('transactions.band.all_time');
+$net = $totals->net();
+?>
+<div class="statement mb-4">
+  <div class="lead">
+    <div class="read-lbl"><?= e(t('transactions.band.retained')) ?></div>
+    <div class="t-total fig <?= $net < 0 ? 'debit' : '' ?>"><?= $valuation->figure($net) ?> <span class="ccy-code"><?= e($valuation->base) ?></span></div>
+    <div class="read-note">
+      <?= e($periodNote . ' · ' . t('transactions.band.note', ['code' => $valuation->base])) ?>
+      <?php if (!$totals->complete): ?> · <span class="flag"><?= e(t('accounts.missing_rates', ['codes' => implode(', ', $valuation->missing())])) ?></span><?php endif; ?>
+    </div>
+  </div>
+  <div class="reads">
+    <div class="read">
+      <div class="read-lbl"><?= e(t('transactions.band.in')) ?></div>
+      <div class="read-val credit fig"><?= $valuation->figure($totals->in) ?></div>
+    </div>
+    <div class="read">
+      <div class="read-lbl"><?= e(t('transactions.band.out')) ?></div>
+      <div class="read-val debit fig"><?= $valuation->figure($totals->out) ?></div>
+    </div>
+    <div class="read">
+      <div class="read-lbl"><?= e(t('transactions.band.moved')) ?></div>
+      <div class="read-val ink-2 fig"><?= $valuation->figure($totals->moved) ?></div>
+      <div class="read-note"><?= e(t('transactions.band.moved_note')) ?></div>
+    </div>
+  </div>
+</div>
+
 <div class="sheet">
   <div class="sheet-hd">
     <span class="t-fine ink-3"><?= e(t('transactions.page', ['page' => $page, 'pages' => $pages])) ?></span>
@@ -259,7 +293,14 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
             <?php if ($day !== ''): ?>
               <tr class="band">
                 <td colspan="5"><span class="d"><?= e($labels[$day]) ?></span></td>
-                <td colspan="2" class="num t-fine ink-3"><?= e(count($dayRows) === 1 ? t('transactions.day_one') : t('transactions.day_count', ['count' => count($dayRows)])) ?></td>
+                <td colspan="2" class="num t-fine">
+                  <?php $dayNet = $totals->byDay[$day] ?? null; ?>
+                  <?php if ($dayNet !== null && abs($dayNet) >= 0.005): ?>
+                    <span class="fig <?= $dayNet >= 0 ? 'credit' : 'debit' ?>" title="<?= e(t('transactions.band.day_net', ['code' => $valuation->base])) ?>"><?= $dayNet >= 0 ? '+' : '' ?><?= $valuation->figure($dayNet) ?></span>
+                    <span class="ink-3"> · </span>
+                  <?php endif; ?>
+                  <span class="ink-3"><?= e(count($dayRows) === 1 ? t('transactions.day_one') : t('transactions.day_count', ['count' => count($dayRows)])) ?></span>
+                </td>
               </tr>
             <?php endif; ?>
             <?php foreach ($dayRows as $r):

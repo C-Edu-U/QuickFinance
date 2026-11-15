@@ -177,5 +177,5 @@ rate for a date. Converted figures are derived for display, never stored.
 | `feature/4-browser-checks` | Page-script checks kept in the git-ignored `tests/browser/`, with a runner | Merged into `sprint/4` |
 | `feature/4-demo-data` | `bin/demo.php`: a demo account with six months of sample activity, created on start, `--reset` to rebuild | Merged into `sprint/4` |
 | `feature/4-rates` | Rates table (currency-api, fiat + stablecoins + crypto, with history; two mirrors), fetch on demand with retry throttling, `bin/rates.php`, per-user overrides, in-memory conversion table | Merged into `sprint/4` |
-| `feature/4-base-totals` | Net worth and totals in the base currency on Accounts; period band and day nets on Transactions | Planned |
+| `feature/4-base-totals` | Accounts: net worth, groups and a column in the base currency (latest rate). Transactions: period band (in, out, kept, between accounts) and day nets at each day's rate. Detail: base equivalent, market rate and spread | Merged into `sprint/4` |
 | `feature/4-currencies-page` | Currencies page: balance per currency, exposure, rates, conversion spreads, exchange-rate effect | Planned |

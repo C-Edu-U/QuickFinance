@@ -51,6 +51,26 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
     </div>
   </div>
 <?php else: ?>
+  <?php $base = $valuation->base; $missing = $valuation->missing(); ?>
+  <div class="statement mb-4">
+    <div class="lead">
+      <div class="read-lbl"><?= e(t('accounts.net_worth')) ?></div>
+      <div class="t-total fig"><?= $valuation->figure($netWorth) ?> <span class="ccy-code"><?= e($base) ?></span></div>
+      <div class="read-note">
+        <?= e($valuation->ratesDate() !== null ? t('accounts.converted_at', ['code' => $base, 'date' => fmt_date($valuation->ratesDate())]) : t('accounts.no_rates')) ?>
+        <?php if ($missing !== []): ?> · <span class="flag"><?= e(t('accounts.missing_rates', ['codes' => implode(', ', $missing)])) ?></span><?php endif; ?>
+      </div>
+    </div>
+    <div class="reads">
+      <?php foreach (['bank' => 'accounts.group_bank', 'cash' => 'accounts.group_cash', 'crypto' => 'accounts.group_crypto'] as $group => $label): ?>
+        <div class="read">
+          <div class="read-lbl"><?= e(t($label)) ?></div>
+          <div class="read-val fig"><?= $valuation->figure($groups[$group]) ?></div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+
   <div class="d-flex gap-2 flex-wrap mb-4" id="kindChips">
     <button class="chip on" type="button" data-kind=""><?= e(t('common.all')) ?> <span class="fig ink-3"><?= count($accounts) ?></span></button>
     <?php foreach (AccountInput::KINDS as $k): if (empty($kindCounts[$k])) continue; ?>
@@ -73,6 +93,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
             <th class="d-none d-sm-table-cell"><?= e(t('accounts.col_kind')) ?></th>
             <th><?= e(t('accounts.col_currency')) ?></th>
             <th class="num"><?= e(t('accounts.col_balance')) ?></th>
+            <th class="num d-none d-md-table-cell"><?= e(t('accounts.col_in_base', ['code' => $base])) ?></th>
             <th style="width:60px"></th>
           </tr>
         </thead>
@@ -102,6 +123,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
                 <span class="fig w-600"><?= fmt_figure((string) $a['balance'], $dec) ?></span>
                 <?php if (!(int) $a['include_in_net_worth']): ?><div class="t-fine ink-3"><?= e(t('accounts.excluded')) ?></div><?php endif; ?>
               </td>
+              <td class="num fig ink-2 d-none d-md-table-cell"><?= $valuation->figure($inBase[(int) $a['id']] ?? null) ?></td>
               <td>
                 <div class="row-act">
                   <button class="btn btn-quiet btn-icon btn-sm" type="button" aria-label="<?= e(t('common.edit') . ' ' . $a['name']) ?>"><i class="bi bi-pencil"></i></button>
@@ -115,6 +137,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
             <tr>
               <td class="colhead" colspan="3"><?= e(t('accounts.total_in', ['code' => $tot['currency_code']])) ?></td>
               <td class="num fig w-600"><?= fmt_figure((string) $tot['total'], (int) $tot['decimals']) ?></td>
+              <td class="num fig ink-2 d-none d-md-table-cell"><?= $valuation->figure($valuation->toBase((string) $tot['total'], (string) $tot['currency_code'])) ?></td>
               <td></td>
             </tr>
           <?php endforeach; ?>
