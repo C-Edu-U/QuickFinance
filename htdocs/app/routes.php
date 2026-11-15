@@ -10,6 +10,7 @@ use App\Controllers\CurrencyController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
+use App\Controllers\OverviewController;
 use App\Controllers\PasswordController;
 use App\Controllers\SavedViewController;
 use App\Controllers\SettingsController;
@@ -39,6 +40,9 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/logout', [AuthController::class, 'logout']);
     $r->get('/account/password', [PasswordController::class, 'show']);
     $r->post('/account/password', [PasswordController::class, 'update']);
+
+    // Overview (Sprint 5)
+    $r->get('/dashboard', [OverviewController::class, 'index']);
 
     // Categories (Sprint 2)
     $r->get('/categories', [CategoryController::class, 'index']);
