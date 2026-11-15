@@ -240,6 +240,7 @@ return [
         'group_bank'     => 'Banks',
         'group_cash'     => 'Cash',
         'group_crypto'   => 'Crypto and exchanges',
+        'group_credit'   => 'Credit cards',
         'col_in_base'    => 'In :code',
         'excluded'       => 'not in net worth',
         'empty_title'    => 'No accounts yet',
@@ -251,7 +252,7 @@ return [
         'currency'       => 'Currency',
         'opening_balance'=> 'Opening balance',
         'opening_date'   => 'Balance on',
-        'opening_hint'   => 'What the account held on that date. Later movements add to it.',
+        'opening_hint'   => 'What the account held on that date. Later movements add to it. For a credit card, enter what you owe as a negative number.',
         'last4'          => 'Last 4 digits',
         'include'        => 'Include in net worth',
         'kinds' => [
@@ -259,12 +260,14 @@ return [
             'cash'     => 'Cash',
             'exchange' => 'Exchange',
             'wallet'   => 'Crypto wallet',
+            'credit'   => 'Credit card',
         ],
         'kinds_short' => [
             'bank'     => 'Bank',
             'cash'     => 'Cash',
             'exchange' => 'Exchange',
             'wallet'   => 'Wallet',
+            'credit'   => 'Credit',
         ],
         'types' => [
             'stable' => 'stable',
