@@ -104,6 +104,16 @@ foreach ((new CategoryRepository())->forUser($uid) as $c) {
     $categories[$c['kind']][$c['name']] = (int) $c['id'];
 }
 $ledger = new Ledger();
+
+// Conversions use the stored market rate of their day, minus a realistic
+// exchange margin; fixed fallbacks when no rates have been fetched yet.
+$market = (new App\Services\RateService())->table(['USD', 'EUR', 'COP', 'BRL', 'USDT', 'BTC'], $today->format('Y-m-d'));
+$fallback = ['USDT>COP' => 3320.0, 'USDT>USD' => 0.9995, 'USDT>BTC' => 0.0000150, 'EUR>BRL' => 6.2];
+/** What $out of $from buys in $to on $date, as an exact string with $dec decimals. */
+$convert = static function (string $out, string $from, string $to, string $date, float $margin, int $dec) use ($market, $fallback): string {
+    $rate = $market->rate($from, $to, $date) ?? $fallback["{$from}>{$to}"];
+    return number_format((float) $out * $rate * (1 - $margin), $dec, '.', '');
+};
 $count = 0;
 $record = static function (array $movement) use ($ledger, $uid, &$count): void {
     [$id, $errors] = $ledger->save($uid, $movement);
@@ -148,15 +158,14 @@ for ($m = 5; $m >= 0; $m--) {
     // Monthly conversion USDT → COP for living costs, with the exchange fee.
     if ($date = $d(3)) {
         $out = $amount(450, 600, 0) . '.00';
-        $rate = 3850 + mt_rand(0, 250);
         $record(['type' => 'conversion', 'from_account_id' => $acc['binance'], 'to_account_id' => $acc['bancolombia'],
-            'amount' => $out, 'to_amount' => (string) ((int) $out * $rate), 'fee' => '2.50', 'occurred_on' => $date,
+            'amount' => $out, 'to_amount' => $convert($out, 'USDT', 'COP', $date, 0.006 + mt_rand(0, 8) / 1000, 0), 'fee' => '2.50', 'occurred_on' => $date,
             'description' => 'USDT → COP for the month', 'tags' => 'nomad']);
     }
     // Dollars for card spending: USDT → USD (a stablecoin trade).
     if ($date = $d(1)) {
         $record(['type' => 'trade', 'from_account_id' => $acc['binance'], 'to_account_id' => $acc['revolut'],
-            'amount' => '800.00', 'to_amount' => '799.20', 'fee' => '0.80', 'occurred_on' => $date, 'description' => 'USDT → USD for the card']);
+            'amount' => '800.00', 'to_amount' => $convert('800', 'USDT', 'USD', $date, 0.001, 2), 'fee' => '0.80', 'occurred_on' => $date, 'description' => 'USDT → USD for the card']);
     }
     // Cash withdrawal with an ATM fee.
     if ($date = $d(6)) {
@@ -217,11 +226,11 @@ for ($m = 5; $m >= 0; $m--) {
 /* ---------- One-off moments ---------- */
 $back = static fn (int $days): string => $today->modify("-{$days} days")->format('Y-m-d');
 $record(['type' => 'trade', 'from_account_id' => $acc['binance'], 'to_account_id' => $acc['ledger'], 'amount' => '1000.00',
-    'to_amount' => '0.01542000', 'fee' => '1.00', 'occurred_on' => $back(75), 'description' => 'Buy BTC', 'tags' => 'crypto']);
+    'to_amount' => $convert('1000', 'USDT', 'BTC', $back(75), 0.001, 8), 'fee' => '1.00', 'occurred_on' => $back(75), 'description' => 'Buy BTC', 'tags' => 'crypto']);
 $record(['type' => 'trade', 'from_account_id' => $acc['binance'], 'to_account_id' => $acc['ledger'], 'amount' => '500.00',
-    'to_amount' => '0.00741000', 'fee' => '0.50', 'occurred_on' => $back(20), 'description' => 'Buy BTC (dip)', 'tags' => 'crypto']);
+    'to_amount' => $convert('500', 'USDT', 'BTC', $back(20), 0.001, 8), 'fee' => '0.50', 'occurred_on' => $back(20), 'description' => 'Buy BTC (dip)', 'tags' => 'crypto']);
 $record(['type' => 'conversion', 'from_account_id' => $acc['wise'], 'to_account_id' => $acc['nubank'], 'amount' => '300.00',
-    'to_amount' => '1764.30', 'fee' => '1.80', 'occurred_on' => $back(110), 'description' => 'EUR → BRL for São Paulo', 'tags' => 'trip']);
+    'to_amount' => $convert('300', 'EUR', 'BRL', $back(110), 0.012, 2), 'fee' => '1.80', 'occurred_on' => $back(110), 'description' => 'EUR → BRL for São Paulo', 'tags' => 'trip']);
 $record($expense((string) $acc['revolut'], 'Viagem', '312.00', $back(108), ['description' => 'Flight BOG → GRU', 'tags' => 'trip', 'card_id' => $card['revolut']]));
 $record($expense((string) $acc['nubank'], 'Habitação', '1250.00', $back(104), ['description' => 'Hotel São Paulo — 5 nights', 'tags' => 'trip', 'card_id' => $card['nubank']]));
 $record($expense((string) $acc['nubank'], 'Comida e bebida', '186.40', $back(103), ['description' => 'Dinner in Vila Madalena', 'tags' => 'trip', 'card_id' => $card['nubank']]));

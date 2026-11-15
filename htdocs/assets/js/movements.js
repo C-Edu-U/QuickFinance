@@ -155,7 +155,8 @@
     F('adjustment').value = '';
   }
 
-  async function open(id) {
+  /** open() for a new movement, open(id) to edit; preset.type picks the type of a new one. */
+  async function open(id, preset = {}) {
     try {
       if (!options) options = await api('/movements/options');
       editing = id ? await api(`/movements/${id}`) : null;
@@ -213,7 +214,7 @@
       const otherThanFrom = accounts.find(a => a.id !== Number(F('from_account_id').value)) || accounts[0];
       fillAccounts(F('to_account_id'), last.to_account_id && last.to_account_id !== last.from_account_id ? last.to_account_id : otherThanFrom.id);
       F('category_id').value = '';
-      setType(S.types[last.type] ? last.type : 'expense');
+      setType(S.types[preset.type] ? preset.type : S.types[last.type] ? last.type : 'expense');
       fillCards('');
       F('occurred_on').value = options.today;
       F('exclude_from_stats').checked = false;
