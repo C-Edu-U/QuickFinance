@@ -22,6 +22,10 @@ services:
       DB_DATABASE: ${DB_DATABASE:-quickfinance}
       DB_USERNAME: ${DB_USERNAME:-quickfinance}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
+      # Preset local admin, created on start if missing (bin/users.php ensure-admin).
+      QF_ADMIN_EMAIL: ${QF_ADMIN_EMAIL:-}
+      QF_ADMIN_NAME: ${QF_ADMIN_NAME:-Admin}
+      QF_ADMIN_PASSWORD: ${QF_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

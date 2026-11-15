@@ -296,3 +296,45 @@ test('bin/users.php --sql prints working SQL and changes nothing', function () {
     assertSame("O'Neil", $user['name'] ?? null);
     assertTrue(password_verify('sql-mode-pass-1', (string) $user['password_hash']), 'hash verifies');
 });
+
+/* ---------- Preset local admin ---------- */
+
+function ensureAdmin(string $args): string
+{
+    return (string) shell_exec('php /var/www/bin/users.php ensure-admin ' . $args . ' 2>&1');
+}
+
+test('ensure-admin creates the preset admin once, ready to sign in', function () {
+    $email = 'preset.admin' . Fixtures::DOMAIN;
+    $out = ensureAdmin('--email=' . escapeshellarg($email) . ' --name="Preset" --password=preset-pass-123');
+    assertContains('created', $out);
+    $user = (new UserRepository())->findByEmail($email);
+    assertSame(['admin', 1, 0], [$user['role'], (int) $user['is_active'], (int) $user['must_change_password']]);
+    assertRedirect((new HttpClient())->login($email, 'preset-pass-123'), '/dashboard', 'no forced password change');
+
+    assertContains('Nothing to do', ensureAdmin('--email=' . escapeshellarg($email) . ' --password=preset-pass-123'));
+    assertSame(1, count(array_filter((new UserRepository())->all(), fn ($u) => $u['email'] === $email)), 'still one account');
+});
+
+test('ensure-admin never changes an existing password, but restores admin and active', function () {
+    $user = Fixtures::user('Preset Existing');
+    $repo = new UserRepository();
+    $repo->setActive((int) $user['id'], false);
+    $out = ensureAdmin('--email=' . escapeshellarg((string) $user['email']) . ' --password=a-different-password');
+    assertContains('made it an active admin', $out);
+    $after = $repo->find((int) $user['id']);
+    assertSame(['admin', 1], [$after['role'], (int) $after['is_active']]);
+    assertTrue(password_verify(Fixtures::PASSWORD, (string) $after['password_hash']), 'old password still works');
+});
+
+test('ensure-admin is quiet when not configured and refuses bad settings', function () {
+    $out = (string) shell_exec('QF_ADMIN_EMAIL= QF_ADMIN_PASSWORD= php /var/www/bin/users.php ensure-admin 2>&1');
+    assertContains('not configured', $out);
+    assertContains('not a valid email', ensureAdmin('--email=nope --password=whatever-123'));
+    assertContains('QF_ADMIN_PASSWORD', ensureAdmin('--email=short.pass' . Fixtures::DOMAIN . ' --password=short'));
+    // Outside local it must refuse (at boot without a production config, or by its own guard).
+    $email = 'prod.preset' . Fixtures::DOMAIN;
+    exec('APP_ENV=production php /var/www/bin/users.php ensure-admin --email=' . escapeshellarg($email) . ' --password=prod-pass-1234 2>&1', $output, $code);
+    assertTrue($code !== 0, 'non-zero exit outside local');
+    assertSame(null, (new UserRepository())->findByEmail($email), 'no account created');
+});

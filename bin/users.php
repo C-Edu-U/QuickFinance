@@ -16,10 +16,17 @@
  *   reset-password --email=EMAIL [--password=PASS] [--sql]
  *   deactivate     --email=EMAIL [--sql]
  *   activate       --email=EMAIL [--sql]
+ *   ensure-admin   [--email=EMAIL --name="NAME" --password=PASS]   (local only)
  *
  * Without --password a temporary one is generated. Either way the user must
  * choose a new password at first login. Default categories and currencies
  * are created at that first login.
+ *
+ * ensure-admin is the preset local admin: it reads QF_ADMIN_EMAIL,
+ * QF_ADMIN_NAME and QF_ADMIN_PASSWORD from .env (options override them),
+ * creates the account if it is missing, and otherwise only makes sure it is
+ * an active admin; an existing password is never changed. The Docker app
+ * container runs it on every start. It refuses to run outside APP_ENV=local.
  */
 
 declare(strict_types=1);
@@ -44,6 +51,7 @@ try {
         'reset-password' => resetPassword($opts, $sqlMode),
         'deactivate'     => setActive($opts, false, $sqlMode),
         'activate'       => setActive($opts, true, $sqlMode),
+        'ensure-admin'   => ensureAdmin($opts),
         default          => usage(),
     });
 } catch (InvalidArgumentException $e) {
@@ -99,7 +107,10 @@ function createUser(array $opts, bool $sqlMode): int
     } else {
         $users = new UserRepository();
         if ($users->findByEmail($email) !== null) {
-            throw new InvalidArgumentException("A user with email {$email} already exists.");
+            throw new InvalidArgumentException(
+                "A user with email {$email} already exists. To give it a new password instead:\n"
+                . "  php bin/users.php reset-password --email={$email}"
+            );
         }
         $id = $users->create($email, $name, $hash, $role);
         echo "Created {$role} #{$id}: {$email}\n";
@@ -168,6 +179,53 @@ function setActive(array $opts, bool $active, bool $sqlMode): int
         (new RememberTokenRepository())->deleteForUser((int) $user['id']);
     }
     echo ucfirst($verb) . "d {$email}.\n";
+    return 0;
+}
+
+/**
+ * Preset local admin. Idempotent: safe to run on every container start.
+ *
+ * @param array<string, string|true> $opts
+ */
+function ensureAdmin(array $opts): int
+{
+    if (getenv('APP_ENV') !== 'local') {
+        throw new InvalidArgumentException('ensure-admin only runs in the local Docker environment (APP_ENV=local).');
+    }
+    $value = static fn (string $opt, string $env): string => trim(is_string($opts[$opt] ?? null) ? $opts[$opt] : (string) getenv($env));
+    $email = UserRepository::normalizeEmail($value('email', 'QF_ADMIN_EMAIL'));
+    $name = $value('name', 'QF_ADMIN_NAME') ?: 'Admin';
+    $password = is_string($opts['password'] ?? null) ? $opts['password'] : (string) getenv('QF_ADMIN_PASSWORD');
+
+    if ($email === '' && $password === '') {
+        echo "Preset admin: not configured (set QF_ADMIN_EMAIL and QF_ADMIN_PASSWORD in .env).\n";
+        return 0;
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new InvalidArgumentException('QF_ADMIN_EMAIL is not a valid email.');
+    }
+
+    $users = new UserRepository();
+    $user = $users->findByEmail($email);
+    if ($user !== null) {
+        if ($user['role'] !== 'admin' || !(int) $user['is_active']) {
+            App\Core\Database::connection()->prepare("UPDATE users SET role = 'admin', is_active = 1 WHERE id = ?")
+                ->execute([$user['id']]);
+            echo "Preset admin: {$email} exists; made it an active admin. Password unchanged.\n";
+        } else {
+            echo "Preset admin: {$email} exists. Nothing to do.\n";
+        }
+        return 0;
+    }
+
+    $problem = PasswordPolicy::problem($password);
+    if ($problem !== null) {
+        throw new InvalidArgumentException('QF_ADMIN_PASSWORD: ' . t($problem, ['min' => PasswordPolicy::MIN_LENGTH]));
+    }
+    $id = $users->create($email, $name, PasswordPolicy::hash($password), 'admin');
+    // Local convenience: the preset password is the one to use, no forced change.
+    $users->updatePassword($id, PasswordPolicy::hash($password), false);
+    echo "Preset admin: created {$email}. Sign in with the password from .env.\n";
     return 0;
 }
 
