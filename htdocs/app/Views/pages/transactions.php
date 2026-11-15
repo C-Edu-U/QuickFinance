@@ -1,25 +1,71 @@
 <?php
-/** @var int $total */
+/** @var int $all  movements in total */
+/** @var int $total  movements matching the filters */
 /** @var int $page */
 /** @var int $pages */
-/** @var array<string, list<array<string, mixed>>> $days  occurred_on => list rows */
+/** @var list<array<string, mixed>> $rows */
+/** @var array<string, list<array<string, mixed>>> $days  occurred_on => rows */
 /** @var array<string, string> $labels  occurred_on => day label */
+/** @var App\Services\TransactionFilters $filters */
+/** @var list<array<string, mixed>> $accounts */
+/** @var list<array<string, mixed>> $categories */
+/** @var list<array<string, mixed>> $currencies */
 
 use App\Services\MovementInput;
+use App\Services\TransactionFilters;
+
+$f = $filters;
+$accountName = array_column($accounts, 'name', 'id');
+$categoryName = array_column($categories, 'name', 'id');
+
+// Active filter chips: label + the URL without that filter.
+$chips = [];
+if ($f->q !== '') {
+    $chips[] = ['“' . $f->q . '”', $f->urlWithout('q')];
+}
+if ($f->type !== '') {
+    $chips[] = [t('transactions.filter_types.' . $f->type), $f->urlWithout('type')];
+}
+foreach ($f->categories as $id) {
+    $chips[] = [$categoryName[$id] ?? '#' . $id, $f->urlWithout('category', $id)];
+}
+foreach ($f->accounts as $id) {
+    $chips[] = [$accountName[$id] ?? '#' . $id, $f->urlWithout('account', $id)];
+}
+foreach ($f->currencies as $code) {
+    $chips[] = [$code, $f->urlWithout('currency', $code)];
+}
+if ($f->tag !== '') {
+    $chips[] = ['#' . $f->tag, $f->urlWithout('tag')];
+}
+if ($f->period !== '') {
+    $label = $f->period === 'custom'
+        ? trim(($f->from !== '' ? fmt_date($f->from) : '…') . ' – ' . ($f->to !== '' ? fmt_date($f->to) : '…'))
+        : t('transactions.periods.' . $f->period);
+    $chips[] = [$label, $f->urlWithout('period')];
+}
+
+$countLabel = static fn (array $selected, string $label): string => $label . ($selected !== [] ? ' · ' . count($selected) : '');
 ?>
 <div id="txPage">
 
 <div class="folio">
   <div>
     <h1><?= e(t('nav.transactions')) ?></h1>
-    <div class="sub"><?= e($total === 1 ? t('transactions.sub_one') : t('transactions.sub', ['count' => fmt_number($total, 0)])) ?></div>
+    <div class="sub">
+      <?php if ($f->isActive()): ?>
+        <?= e(t('transactions.matching', ['count' => fmt_number($total, 0), 'all' => fmt_number($all, 0)])) ?>
+      <?php else: ?>
+        <?= e($all === 1 ? t('transactions.sub_one') : t('transactions.sub', ['count' => fmt_number($all, 0)])) ?>
+      <?php endif; ?>
+    </div>
   </div>
   <div class="folio-acts">
     <button class="btn btn-primary" type="button" onclick="openMovement()"><?= e(t('shell.record')) ?></button>
   </div>
 </div>
 
-<?php if ($total === 0): ?>
+<?php if ($all === 0): ?>
   <div class="sheet">
     <div class="empty">
       <h4><?= e(t('transactions.empty_title')) ?></h4>
@@ -28,7 +74,139 @@ use App\Services\MovementInput;
     </div>
   </div>
 <?php else: ?>
-  <div class="sheet">
+
+<form class="filters" id="txFilters" method="get" action="<?= e(url('/transactions')) ?>" role="search">
+  <div class="seek" style="max-width:280px;flex:1 1 200px">
+    <i class="bi bi-search"></i>
+    <input type="search" name="q" value="<?= e($f->q) ?>" placeholder="<?= e(t('transactions.search')) ?>"
+           autocomplete="off" aria-label="<?= e(t('transactions.search_label')) ?>" maxlength="100">
+  </div>
+
+  <?php // Before the type buttons: a clicked button comes later in the form, so its value wins. ?>
+  <?php if ($f->type !== ''): ?><input type="hidden" name="type" value="<?= e($f->type) ?>"><?php endif; ?>
+  <div class="div d-none d-md-block"></div>
+
+  <div class="seg" role="radiogroup" aria-label="<?= e(t('movements.dialog.amount')) ?>">
+    <?php foreach (['' => '', 'expense' => 'expense', 'income' => 'income', 'moves' => 'moves'] as $value): ?>
+      <button type="submit" name="type" value="<?= e($value) ?>" class="<?= $f->type === $value ? 'on' : '' ?>"
+              role="radio" aria-checked="<?= $f->type === $value ? 'true' : 'false' ?>"><?= e(t('transactions.filter_types.' . $value)) ?></button>
+    <?php endforeach; ?>
+  </div>
+
+  <!-- Category -->
+  <div class="drop">
+    <button class="chip<?= $f->categories !== [] ? ' on' : '' ?>" type="button" data-drop>
+      <?= e($countLabel($f->categories, t('transactions.category'))) ?> <i class="bi bi-chevron-down t-micro"></i>
+    </button>
+    <div class="drop-menu left" data-keep-open style="min-width:240px;max-height:360px;overflow-y:auto">
+      <?php foreach (['expense', 'income'] as $kind): ?>
+        <div class="drop-lbl"><?= e(t('transactions.' . $kind . '_kind')) ?></div>
+        <?php foreach ($categories as $c): if ($c['kind'] !== $kind) continue; ?>
+          <label class="drop-i">
+            <input class="chk" type="checkbox" name="category[]" value="<?= (int) $c['id'] ?>"<?= in_array((int) $c['id'], $f->categories, true) ? ' checked' : '' ?>>
+            <span class="swatch" style="background:<?= e($c['color']) ?>"></span>
+            <span><?= e($c['name']) ?><?= $c['archived_at'] !== null ? ' <span class="t-fine ink-3">· ' . e(t('transactions.archived')) . '</span>' : '' ?></span>
+          </label>
+        <?php endforeach; ?>
+      <?php endforeach; ?>
+      <div class="drop-sep"></div>
+      <button class="btn btn-primary btn-sm w-100" type="submit"><?= e(t('transactions.apply')) ?></button>
+    </div>
+  </div>
+
+  <!-- Account -->
+  <div class="drop">
+    <button class="chip<?= $f->accounts !== [] ? ' on' : '' ?>" type="button" data-drop>
+      <?= e($countLabel($f->accounts, t('transactions.account'))) ?> <i class="bi bi-chevron-down t-micro"></i>
+    </button>
+    <div class="drop-menu left" data-keep-open style="min-width:240px;max-height:360px;overflow-y:auto">
+      <?php foreach ($accounts as $a): ?>
+        <label class="drop-i">
+          <input class="chk" type="checkbox" name="account[]" value="<?= (int) $a['id'] ?>"<?= in_array((int) $a['id'], $f->accounts, true) ? ' checked' : '' ?>>
+          <span><?= e($a['name']) ?> <span class="t-fine ink-3">· <?= e($a['currency_code']) ?><?= $a['archived_at'] !== null ? ' · ' . e(t('transactions.archived')) : '' ?></span></span>
+        </label>
+      <?php endforeach; ?>
+      <div class="drop-sep"></div>
+      <button class="btn btn-primary btn-sm w-100" type="submit"><?= e(t('transactions.apply')) ?></button>
+    </div>
+  </div>
+
+  <!-- Currency -->
+  <div class="drop">
+    <button class="chip<?= $f->currencies !== [] ? ' on' : '' ?>" type="button" data-drop>
+      <?= e($countLabel($f->currencies, t('transactions.currency'))) ?> <i class="bi bi-chevron-down t-micro"></i>
+    </button>
+    <div class="drop-menu left" data-keep-open style="min-width:180px;max-height:360px;overflow-y:auto">
+      <?php foreach ($currencies as $c): ?>
+        <label class="drop-i">
+          <input class="chk" type="checkbox" name="currency[]" value="<?= e($c['code']) ?>"<?= in_array($c['code'], $f->currencies, true) ? ' checked' : '' ?>>
+          <span><?= e($c['code']) ?> <span class="t-fine ink-3"><?= e($c['name']) ?></span></span>
+        </label>
+      <?php endforeach; ?>
+      <div class="drop-sep"></div>
+      <button class="btn btn-primary btn-sm w-100" type="submit"><?= e(t('transactions.apply')) ?></button>
+    </div>
+  </div>
+
+  <!-- Period -->
+  <div class="drop">
+    <button class="chip<?= $f->period !== '' ? ' on' : '' ?>" type="button" data-drop>
+      <?= e($f->period !== '' ? t('transactions.periods.' . $f->period) : t('transactions.period')) ?> <i class="bi bi-chevron-down t-micro"></i>
+    </button>
+    <div class="drop-menu left" data-keep-open style="min-width:230px">
+      <div class="drop-lbl"><?= e(t('transactions.period')) ?></div>
+      <?php foreach (array_merge([''], TransactionFilters::PERIODS) as $p): ?>
+        <label class="drop-i">
+          <input type="radio" name="period" value="<?= e($p) ?>"<?= $f->period === $p ? ' checked' : '' ?> data-period>
+          <span><?= e($p === '' ? t('transactions.any_time') : t('transactions.periods.' . $p)) ?></span>
+        </label>
+      <?php endforeach; ?>
+      <div class="g g-2 g-tight px-2 pt-2" id="customRange"<?= $f->period === 'custom' ? '' : ' hidden' ?>>
+        <div><label class="lbl" for="fFrom"><?= e(t('transactions.from')) ?></label><input class="inp" id="fFrom" type="date" name="from" value="<?= e($f->from) ?>"></div>
+        <div><label class="lbl" for="fTo"><?= e(t('transactions.to')) ?></label><input class="inp" id="fTo" type="date" name="to" value="<?= e($f->to) ?>"></div>
+      </div>
+      <div class="drop-sep"></div>
+      <button class="btn btn-primary btn-sm w-100" type="submit"><?= e(t('transactions.apply')) ?></button>
+    </div>
+  </div>
+
+  <?php if ($f->tag !== ''): ?><input type="hidden" name="tag" value="<?= e($f->tag) ?>"><?php endif; ?>
+  <?php if ($f->group === 'none'): ?><input type="hidden" name="group" value="none"><?php endif; ?>
+
+  <?php if ($f->isActive()): ?>
+    <a class="chip ms-auto" href="<?= e(url('/transactions') . ($f->group === 'none' ? '?group=none' : '')) ?>"><?= e(t('transactions.clear')) ?></a>
+  <?php endif; ?>
+</form>
+
+<?php if ($chips !== []): ?>
+  <div class="d-flex gap-2 flex-wrap mb-3" aria-label="<?= e(t('transactions.clear')) ?>">
+    <?php foreach ($chips as [$label, $href]): ?>
+      <a class="chip on" href="<?= e($href) ?>" aria-label="<?= e(t('transactions.remove', ['name' => $label])) ?>">
+        <?= e($label) ?> <i class="bi bi-x x" aria-hidden="true"></i>
+      </a>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
+<div class="sheet">
+  <div class="sheet-hd">
+    <span class="t-fine ink-3"><?= e(t('transactions.page', ['page' => $page, 'pages' => $pages])) ?></span>
+    <div class="d-flex align-items-center gap-2">
+      <span class="t-fine ink-3 d-none d-md-inline"><?= e(t('transactions.group')) ?></span>
+      <div class="seg">
+        <a class="<?= $f->group === 'day' ? 'on' : '' ?>" href="<?= e($f->url(['group' => null, 'page' => $page > 1 ? $page : null])) ?>"><?= e(t('transactions.group_day')) ?></a>
+        <a class="<?= $f->group === 'none' ? 'on' : '' ?>" href="<?= e($f->url(['group' => 'none', 'page' => $page > 1 ? $page : null])) ?>"><?= e(t('transactions.group_none')) ?></a>
+      </div>
+    </div>
+  </div>
+
+  <?php if ($rows === []): ?>
+    <div class="empty">
+      <h4><?= e(t('transactions.no_match_title')) ?></h4>
+      <p><?= e(t('transactions.no_match_body')) ?></p>
+      <a class="btn btn-outline btn-sm mt-3" href="<?= e(url('/transactions')) ?>"><?= e(t('transactions.clear')) ?></a>
+    </div>
+  <?php else: ?>
     <div class="ledger-wrap">
       <table class="ledger">
         <thead>
@@ -42,17 +220,22 @@ use App\Services\MovementInput;
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($days as $day => $rows): ?>
-            <tr class="band">
-              <td colspan="4"><span class="d"><?= e($labels[$day]) ?></span></td>
-              <td colspan="2" class="num t-fine ink-3"><?= e(count($rows) === 1 ? t('transactions.day_one') : t('transactions.day_count', ['count' => count($rows)])) ?></td>
-            </tr>
-            <?php foreach ($rows as $r):
+          <?php
+          $groups = $f->group === 'day' ? $days : ['' => $rows];
+          foreach ($groups as $day => $dayRows): ?>
+            <?php if ($day !== ''): ?>
+              <tr class="band">
+                <td colspan="4"><span class="d"><?= e($labels[$day]) ?></span></td>
+                <td colspan="2" class="num t-fine ink-3"><?= e(count($dayRows) === 1 ? t('transactions.day_one') : t('transactions.day_count', ['count' => count($dayRows)])) ?></td>
+              </tr>
+            <?php endif; ?>
+            <?php foreach ($dayRows as $r):
                 $paired = in_array($r['type'], MovementInput::PAIRED, true);
                 $typeLabel = t('movements.types.' . $r['type']);
                 $title = $r['description'] !== '' ? $r['description']
                     : ($paired ? $r['currency_code'] . ' → ' . $r['to_currency_code'] : (string) $r['category_name']);
                 $meta = array_filter([
+                    $f->group === 'none' ? fmt_date((string) $r['occurred_on']) : null,
                     $r['merchant'] !== '' ? $r['merchant'] : null,
                     $r['adjustment'] !== null ? t('movements.adjustments.' . $r['adjustment']) : null,
                     (int) $r['exclude_from_stats'] === 1 ? t('transactions.excluded') : null,
@@ -75,7 +258,10 @@ use App\Services\MovementInput;
                   <?php if ($meta !== [] || $tags !== []): ?>
                     <div class="t-fine ink-3">
                       <?= e(implode(' · ', $meta)) ?>
-                      <?php foreach ($tags as $tag): ?><span class="ms-1">#<?= e($tag) ?></span><?php endforeach; ?>
+                      <?php foreach ($tags as $tag): ?>
+                        <a class="ms-1 ink-3 tag-link" href="<?= e($f->url(['tag' => $tag, 'page' => null])) ?>"
+                           title="<?= e(t('transactions.filter_by_tag', ['tag' => $tag])) ?>">#<?= e($tag) ?></a>
+                      <?php endforeach; ?>
                     </div>
                   <?php endif; ?>
                 </td>
@@ -102,20 +288,22 @@ use App\Services\MovementInput;
         </tbody>
       </table>
     </div>
-    <?php if ($pages > 1): ?>
-      <div class="sheet-ft d-flex align-items-center justify-content-between">
-        <span class="t-fine ink-3"><?= e(t('transactions.page', ['page' => $page, 'pages' => $pages])) ?></span>
-        <div class="d-flex gap-2">
-          <?php if ($page > 1): ?>
-            <a class="btn btn-outline btn-sm" href="<?= e(url('/transactions?page=' . ($page - 1))) ?>"><?= e(t('transactions.newer')) ?></a>
-          <?php endif; ?>
-          <?php if ($page < $pages): ?>
-            <a class="btn btn-outline btn-sm" href="<?= e(url('/transactions?page=' . ($page + 1))) ?>"><?= e(t('transactions.older')) ?></a>
-          <?php endif; ?>
-        </div>
-      </div>
-    <?php endif; ?>
-  </div>
-<?php endif; ?>
+  <?php endif; ?>
 
+  <?php if ($pages > 1): ?>
+    <div class="sheet-ft d-flex align-items-center justify-content-between">
+      <span class="t-fine ink-3"><?= e(t('transactions.page', ['page' => $page, 'pages' => $pages])) ?></span>
+      <div class="d-flex gap-2">
+        <?php if ($page > 1): ?>
+          <a class="btn btn-outline btn-sm" href="<?= e($f->url(['page' => $page - 1 > 1 ? $page - 1 : null])) ?>"><?= e(t('transactions.newer')) ?></a>
+        <?php endif; ?>
+        <?php if ($page < $pages): ?>
+          <a class="btn btn-outline btn-sm" href="<?= e($f->url(['page' => $page + 1])) ?>"><?= e(t('transactions.older')) ?></a>
+        <?php endif; ?>
+      </div>
+    </div>
+  <?php endif; ?>
+</div>
+
+<?php endif; ?>
 </div>

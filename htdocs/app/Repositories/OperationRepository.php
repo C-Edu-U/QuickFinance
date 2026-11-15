@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Core\Database;
+use App\Services\TransactionFilters;
 use PDO;
 
 /**
@@ -14,17 +15,8 @@ use PDO;
  */
 final class OperationRepository
 {
-    /** One row per operation, ready for a list: main side, counter side, fee, category, tags. */
-    private const LIST_SELECT = <<<'SQL'
-        SELECT o.id, o.type, o.occurred_on, o.description, o.merchant, o.adjustment, o.card_id, o.exclude_from_stats,
-               m.account_id, ma.name AS account_name, m.amount, m.currency_code, mc.decimals,
-               c.id AS category_id, c.name AS category_name, c.color AS category_color, c.icon AS category_icon,
-               x.account_id AS to_account_id, xa.name AS to_account_name, x.amount AS to_amount,
-               x.currency_code AS to_currency_code, xc.decimals AS to_decimals,
-               f.amount AS fee_amount,
-               (SELECT GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ',')
-                  FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id
-                 WHERE ot.operation_id = o.id) AS tags
+    /** Joins shared by the list and its count: main side, counter side, fee, category. */
+    private const LIST_FROM = <<<'SQL'
           FROM operations o
           JOIN entries m     ON m.operation_id = o.id AND m.role = 'main'
           JOIN accounts ma   ON ma.id = m.account_id
@@ -35,6 +27,20 @@ final class OperationRepository
           LEFT JOIN currencies xc ON xc.code = x.currency_code
           LEFT JOIN entries f    ON f.operation_id = o.id AND f.role = 'fee'
         SQL;
+
+    /** One row per operation, ready for a list. */
+    private const LIST_SELECT = <<<'SQL'
+        SELECT o.id, o.type, o.occurred_on, o.description, o.merchant, o.note, o.adjustment, o.card_id, o.exclude_from_stats,
+               o.created_at, o.updated_at,
+               m.account_id, ma.name AS account_name, m.amount, m.currency_code, mc.decimals,
+               c.id AS category_id, c.name AS category_name, c.color AS category_color, c.icon AS category_icon,
+               x.account_id AS to_account_id, xa.name AS to_account_name, x.amount AS to_amount,
+               x.currency_code AS to_currency_code, xc.decimals AS to_decimals,
+               f.amount AS fee_amount,
+               (SELECT GROUP_CONCAT(t.name ORDER BY t.name SEPARATOR ',')
+                  FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id
+                 WHERE ot.operation_id = o.id) AS tags
+        SQL . "\n" . self::LIST_FROM;
 
     private PDO $db;
 
@@ -64,6 +70,84 @@ final class OperationRepository
         $stmt = $this->db->prepare('SELECT COUNT(*) FROM operations WHERE user_id = ?');
         $stmt->execute([$userId]);
         return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Filtered page, newest first. The user filter always comes first, so ids
+     * of another user's accounts or categories simply match nothing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function search(int $userId, TransactionFilters $f, string $today, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->where($userId, $f, $today);
+        $stmt = $this->db->prepare(self::LIST_SELECT . " WHERE {$where} ORDER BY o.occurred_on DESC, o.id DESC LIMIT ? OFFSET ?");
+        $i = 1;
+        foreach ($params as $p) {
+            $stmt->bindValue($i++, $p, is_int($p) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue($i++, $limit, PDO::PARAM_INT);
+        $stmt->bindValue($i, $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function countFiltered(int $userId, TransactionFilters $f, string $today): int
+    {
+        [$where, $params] = $this->where($userId, $f, $today);
+        $stmt = $this->db->prepare('SELECT COUNT(*) ' . self::LIST_FROM . " WHERE {$where}");
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array{0: string, 1: list<int|string>} */
+    private function where(int $userId, TransactionFilters $f, string $today): array
+    {
+        $sql = ['o.user_id = ?'];
+        $params = [$userId];
+        $in = static fn (array $values): string => implode(',', array_fill(0, count($values), '?'));
+
+        if ($f->q !== '') {
+            // Escape LIKE wildcards so "%" and "_" are searched literally.
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $f->q) . '%';
+            $sql[] = '(o.description LIKE ? OR o.merchant LIKE ? OR o.note LIKE ? OR c.name LIKE ? OR ma.name LIKE ? OR xa.name LIKE ?
+                       OR EXISTS (SELECT 1 FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id
+                                  WHERE ot.operation_id = o.id AND t.name LIKE ?))';
+            array_push($params, $like, $like, $like, $like, $like, $like, $like);
+        }
+        if ($f->type === 'moves') {
+            $sql[] = "o.type IN ('transfer','conversion','trade')";
+        } elseif ($f->type !== '') {
+            $sql[] = 'o.type = ?';
+            $params[] = $f->type;
+        }
+        if ($f->accounts !== []) {
+            $sql[] = '(m.account_id IN (' . $in($f->accounts) . ') OR x.account_id IN (' . $in($f->accounts) . '))';
+            array_push($params, ...$f->accounts, ...$f->accounts);
+        }
+        if ($f->categories !== []) {
+            $sql[] = 'm.category_id IN (' . $in($f->categories) . ')';
+            array_push($params, ...$f->categories);
+        }
+        if ($f->currencies !== []) {
+            $sql[] = '(m.currency_code IN (' . $in($f->currencies) . ') OR x.currency_code IN (' . $in($f->currencies) . '))';
+            array_push($params, ...$f->currencies, ...$f->currencies);
+        }
+        if ($f->tag !== '') {
+            $sql[] = 'EXISTS (SELECT 1 FROM operation_tags ot JOIN tags t ON t.id = ot.tag_id
+                              WHERE ot.operation_id = o.id AND t.user_id = o.user_id AND t.name = ?)';
+            $params[] = $f->tag;
+        }
+        [$from, $to] = $f->range($today);
+        if ($from !== null) {
+            $sql[] = 'o.occurred_on >= ?';
+            $params[] = $from;
+        }
+        if ($to !== null) {
+            $sql[] = 'o.occurred_on <= ?';
+            $params[] = $to;
+        }
+        return [implode(' AND ', $sql), $params];
     }
 
     /** @return array<string, mixed>|null the list row for one operation */
