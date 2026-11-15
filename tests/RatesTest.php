@@ -70,7 +70,7 @@ test('rates: backfill stores missing days, newest first, within the limit', func
     clearTestRates();
     try {
         $source = new FakeRateSource([
-            '2001-03-03' => ['USD' => '1', 'COP' => '2300', 'DOGE' => '7'],
+            '2001-03-03' => ['USD' => '1', 'COP' => '2300', 'ZZZ' => '7'],
             '2001-03-02' => ['USD' => '1', 'COP' => '2290'],
             '2001-03-01' => ['USD' => '1', 'COP' => '2280'],
         ]);
@@ -84,8 +84,8 @@ test('rates: backfill stores missing days, newest first, within the limit', func
 
         assertSame(1, $service->backfill('2001-03-01', '2001-03-03', 5), 'only the missing day');
         assertSame(3, $source->calls);
-        $doge = Database::connection()->query("SELECT COUNT(*) FROM exchange_rates WHERE currency_code = 'DOGE'");
-        assertSame(0, (int) ($doge ? $doge->fetchColumn() : 0), 'unknown currencies are not stored');
+        $unknown = Database::connection()->query("SELECT COUNT(*) FROM exchange_rates WHERE currency_code = 'ZZZ'");
+        assertSame(0, (int) ($unknown ? $unknown->fetchColumn() : 0), 'unknown currencies are not stored');
     } finally {
         clearTestRates();
     }

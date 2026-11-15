@@ -46,34 +46,47 @@ test('the email cannot be changed from preferences', function () {
     assertSame('pref.email@tests.example', (new UserRepository())->find((int) $user['id'])['email']);
 });
 
-test('currencies: choose base and active set; base is always on', function () {
-    [$user, $c] = Fixtures::signedIn('Pref Currencies');
-    $res = $c->postJson('/settings/currencies', ['base_currency' => 'EUR', 'currencies' => ['USD', 'COP']]);
+test('currencies: add any catalog currency, such as BOB, and use it', function () {
+    [$user, $c] = Fixtures::signedIn('Pref Add');
+    assertSame(false, in_array('BOB', userCodes((int) $user['id']), true), 'not a default');
+    $page = $c->get('/settings?tab=currencies')->body;
+    assertContains('<option value="BOB — Bolivian Boliviano">', $page, 'offered in the picker');
+
+    $res = $c->postJson('/settings/currencies/add', ['code' => 'BOB — Bolivian Boliviano']);
     assertSame(200, $res->status, $res->body);
-    assertSame(['USD', 'EUR', 'COP'], userCodes((int) $user['id']), 'base added, global order kept');
-    assertSame('EUR', (new UserRepository())->find((int) $user['id'])['base_currency']);
+    $codes = userCodes((int) $user['id']);
+    assertSame('BOB', $codes[count($codes) - 1], 'added at the end');
+    assertContains('value="BOB"', $c->get('/accounts')->body, 'account editor offers it');
+    assertSame(200, $c->postJson('/accounts', newAccount(['name' => 'BCP', 'currency_code' => 'BOB', 'opening_balance' => '1500.50']))->status);
 
-    $accounts = $c->get('/accounts')->body;
-    assertContains('value="COP"', $accounts, 'account editor offers enabled currencies');
-    assertNotContains('value="BTC"', $accounts, 'and only those');
-    assertSame(422, $c->postJson('/accounts', newAccount(['currency_code' => 'BTC']))->status, 'disabled currency refused');
+    assertSame(422, $c->postJson('/settings/currencies/add', ['code' => 'bob'])->status, 'already added');
+    assertSame(422, $c->postJson('/settings/currencies/add', ['code' => 'XXX'])->status, 'not in the catalog');
+    assertSame(422, $c->postJson('/settings/currencies/add', ['code' => ''])->status);
 });
 
-test('a currency used by an account must stay on', function () {
-    [$user, $c] = Fixtures::signedIn('Pref Locked');
+test('currencies: remove one; never the base or one an account uses', function () {
+    [$user, $c] = Fixtures::signedIn('Pref Remove');
     $c->postJson('/accounts', newAccount(['currency_code' => 'BRL', 'opening_balance' => '10']));
-    $res = $c->postJson('/settings/currencies', ['base_currency' => 'USD', 'currencies' => ['USD']]);
-    assertSame(422, $res->status);
-    assertContains('BRL', $res->json()['errors']['currencies']);
-    assertTrue(in_array('BRL', userCodes((int) $user['id']), true), 'unchanged');
-    assertContains('data-locked', $c->get('/settings?tab=currencies')->body);
+
+    assertSame(200, $c->postJson('/settings/currencies/remove', ['code' => 'THB'])->status);
+    assertSame(false, in_array('THB', userCodes((int) $user['id']), true));
+    assertNotContains('value="THB"', $c->get('/accounts')->body, 'gone from the account editor');
+    assertSame(422, $c->postJson('/accounts', newAccount(['name' => 'Bangkok', 'currency_code' => 'THB']))->status, 'removed currency refused');
+
+    $used = $c->postJson('/settings/currencies/remove', ['code' => 'BRL']);
+    assertSame(422, $used->status);
+    assertContains('BRL', $used->json()['error']);
+    assertSame(422, $c->postJson('/settings/currencies/remove', ['code' => 'USD'])->status, 'the base');
+    assertContains('used by an account', $c->get('/settings?tab=currencies')->body);
+    assertNotContains('data-remove-currency="USD"', $c->get('/settings?tab=currencies')->body, 'no remove button for the base');
 });
 
-test('currencies reject unknown codes and a missing base', function () {
-    [, $c] = Fixtures::signedIn('Pref Unknown');
-    assertSame(422, $c->postJson('/settings/currencies', ['base_currency' => 'USD', 'currencies' => ['USD', 'DOGE']])->status);
-    assertSame(422, $c->postJson('/settings/currencies', ['base_currency' => 'XXX', 'currencies' => ['USD']])->status);
-    assertSame(422, $c->postJson('/settings/currencies', ['currencies' => 'USD'])->status, 'not a list, no base');
+test('currencies: the base must be one of your currencies', function () {
+    [$user, $c] = Fixtures::signedIn('Pref Base');
+    assertSame(200, $c->postJson('/settings/currencies/base', ['base_currency' => 'EUR'])->status);
+    assertSame('EUR', (new UserRepository())->find((int) $user['id'])['base_currency']);
+    assertSame(422, $c->postJson('/settings/currencies/base', ['base_currency' => 'BOB'])->status, 'not added yet');
+    assertSame(422, $c->postJson('/settings/currencies/base', ['base_currency' => 'XXX'])->status);
 });
 
 test('appearance changes how numbers are shown everywhere', function () {
@@ -102,7 +115,9 @@ test('the theme is saved per user and applied before paint', function () {
 test("one user's preferences never touch another's", function () {
     [$ana, $a] = Fixtures::signedIn('Pref Ana');
     [$ben] = Fixtures::signedIn('Pref Ben');
-    $a->postJson('/settings/currencies', ['base_currency' => 'BRL', 'currencies' => ['BRL']]);
+    $a->postJson('/settings/currencies/base', ['base_currency' => 'BRL']);
+    $a->postJson('/settings/currencies/add', ['code' => 'BOB']);
+    $a->postJson('/settings/currencies/remove', ['code' => 'THB']);
     $a->postJson('/settings/theme', ['theme' => 'dark']);
     $benNow = (new UserRepository())->find((int) $ben['id']);
     assertSame(['USD', 'system'], [$benNow['base_currency'], $benNow['theme']]);

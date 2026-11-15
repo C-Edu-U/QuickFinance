@@ -56,6 +56,31 @@ final class CurrencyRepository
         return $stmt->fetchAll();
     }
 
+    /** @return list<array<string, mixed>> active catalog currencies the user has not added yet */
+    public function notForUser(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.* FROM currencies c LEFT JOIN user_currencies uc ON uc.currency_code = c.code AND uc.user_id = ?
+             WHERE c.is_active = 1 AND uc.user_id IS NULL ORDER BY c.code'
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Adds one currency at the end of the user's list. */
+    public function addForUser(int $userId, string $code): void
+    {
+        $this->db->prepare(
+            'INSERT IGNORE INTO user_currencies (user_id, currency_code, position)
+             SELECT ?, ?, COALESCE(MAX(position), 0) + 1 FROM user_currencies WHERE user_id = ?'
+        )->execute([$userId, $code, $userId]);
+    }
+
+    public function removeForUser(int $userId, string $code): void
+    {
+        $this->db->prepare('DELETE FROM user_currencies WHERE user_id = ? AND currency_code = ?')->execute([$userId, $code]);
+    }
+
     /** Replaces the user's selection, keeping the global order. @param list<string> $codes */
     public function setForUser(int $userId, array $codes): void
     {
