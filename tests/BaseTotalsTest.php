@@ -42,11 +42,11 @@ test('transactions: money in, out and kept, each day at its own rate', function 
         $rates->store('2001-02-01', ['COP' => '4000', 'USDT' => '1']);
         $rates->store('2001-02-15', ['COP' => '5000', 'USDT' => '1']);
         $l = new Ledger();
-        $l->save($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '2400', 'category_id' => categoryId($uid, 'income', 'Salário'), 'occurred_on' => '2001-02-01']);
-        $l->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '400000', 'category_id' => categoryId($uid, 'expense', 'Fazer compra'), 'occurred_on' => '2001-02-01']);
-        $l->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '500000', 'category_id' => categoryId($uid, 'expense', 'Fazer compra'), 'occurred_on' => '2001-02-15']);
+        $l->save($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '2400', 'category_id' => categoryId($uid, 'income', 'Salary'), 'occurred_on' => '2001-02-01']);
+        $l->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '400000', 'category_id' => categoryId($uid, 'expense', 'Groceries'), 'occurred_on' => '2001-02-01']);
+        $l->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '500000', 'category_id' => categoryId($uid, 'expense', 'Groceries'), 'occurred_on' => '2001-02-15']);
         $l->save($uid, ['type' => 'conversion', 'from_account_id' => $a['usd'], 'to_account_id' => $a['cop'], 'amount' => '100', 'to_amount' => '400000', 'fee' => '1', 'occurred_on' => '2001-02-01']);
-        $l->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '999', 'category_id' => categoryId($uid, 'expense', 'Viagem'), 'occurred_on' => '2001-02-10', 'exclude_from_stats' => true]);
+        $l->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '999', 'category_id' => categoryId($uid, 'expense', 'Travel'), 'occurred_on' => '2001-02-10', 'exclude_from_stats' => true]);
 
         $body = $c->get('/transactions?period=custom&from=2001-02-01&to=2001-02-28')->body;
         // in 2400; out 100 (400,000 at 4,000) + 100 (500,000 at 5,000) + 1 fee = 201; kept 2199; moved 100. The 999 is left out.

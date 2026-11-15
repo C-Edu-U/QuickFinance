@@ -36,7 +36,7 @@ test('dialog options list only the user\'s active accounts, categories and cards
 
 test('recording, reading back, editing and deleting a movement over JSON', function () {
     [$uid, $a, $c] = ledgerUser('Mov Crud');
-    $cat = categoryId($uid, 'expense', 'Comida e bebida');
+    $cat = categoryId($uid, 'expense', 'Food & drink');
     $res = $c->postJson('/movements', ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => $cat,
         'occurred_on' => '2026-09-14', 'description' => 'Almuerzo', 'tags' => 'nomad', 'merchant' => 'Café Quindío']);
     assertSame(200, $res->status, $res->body);
@@ -67,12 +67,12 @@ test('a paired movement reads back with both sides and the fee', function () {
 
 test('editing a movement whose account was archived sends that account along', function () {
     [$uid, $a, $c] = ledgerUser('Mov Refs');
-    $id = $c->postJson('/movements', ['type' => 'income', 'account_id' => $a['eur'], 'amount' => '450', 'category_id' => categoryId($uid, 'income', 'Venda')])->json()['id'];
+    $id = $c->postJson('/movements', ['type' => 'income', 'account_id' => $a['eur'], 'amount' => '450', 'category_id' => categoryId($uid, 'income', 'Sales')])->json()['id'];
     (new AccountRepository())->archive($uid, $a['eur']);
     $m = $c->get("/movements/{$id}", ['Accept' => 'application/json'])->json();
     assertSame([$a['eur']], array_column($m['refs']['accounts'], 'id'));
     assertSame(true, $m['refs']['accounts'][0]['archived']);
-    assertSame('Venda', $m['refs']['category']['name']);
+    assertSame('Sales', $m['refs']['category']['name']);
 });
 
 test('validation errors come back per field with 422', function () {
@@ -87,7 +87,7 @@ test('validation errors come back per field with 422', function () {
 test("another user's movements are not found, whatever the action", function () {
     [$owner, $a, $o] = ledgerUser('Mov Owner');
     [, , $intruder] = ledgerUser('Mov Intruder');
-    $id = $o->postJson('/movements', ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($owner, 'expense', 'Gasolina')])->json()['id'];
+    $id = $o->postJson('/movements', ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($owner, 'expense', 'Fuel')])->json()['id'];
 
     assertSame(404, $intruder->get("/movements/{$id}", ['Accept' => 'application/json'])->status);
     assertSame(404, $intruder->postJson("/movements/{$id}", ['type' => 'expense'])->status);

@@ -21,8 +21,8 @@ test('bulk: set category only on movements of the matching kind', function () {
     assertSame([2, 3], [$res->json()['changed'], $res->json()['skipped']], 'two expenses changed; income and moves skipped');
     assertContains('2 movements updated. 3 skipped.', $res->json()['message']);
     $ops = new OperationRepository();
-    assertSame('Gasolina', $ops->row($uid, (int) $ids['lunch'])['category_name']);
-    assertSame('Salário', $ops->row($uid, (int) $ids['salary'])['category_name'], 'income untouched');
+    assertSame('Fuel', $ops->row($uid, (int) $ids['lunch'])['category_name']);
+    assertSame('Salary', $ops->row($uid, (int) $ids['salary'])['category_name'], 'income untouched');
     assertSame(422, bulk($c, 'category', [$ids['lunch']], ['category_id' => 999999])->status, 'unknown category');
 });
 

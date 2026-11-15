@@ -250,7 +250,7 @@ test('first login creates the 53 categories and the currencies, once', function 
     assertSame(53, $categories->countForUser($id));
     assertSame(40, count($categories->forUser($id, 'expense')));
     assertSame(13, count($categories->forUser($id, 'income')));
-    assertSame('Habitação', array_values(array_filter($categories->forUser($id, 'expense'), fn ($c) => $c['name'] === 'Habitação'))[0]['name'] ?? null, 'original names kept');
+    assertSame('Housing', array_values(array_filter($categories->forUser($id, 'expense'), fn ($c) => $c['name'] === 'Housing'))[0]['name'] ?? null, 'English names');
     assertSame(12, count((new CurrencyRepository())->forUser($id)));
 });
 
