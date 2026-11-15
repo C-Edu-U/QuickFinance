@@ -164,10 +164,16 @@ final class RateService
         return (new CurrencyRepository($this->db))->activeCodes();
     }
 
-    /** @return list<string> */
+    /**
+     * Days already fetched successfully. Based on the fetch log, not on the
+     * rate rows: a day fetched before a currency was added to the catalog
+     * must be fetched again to get that currency too.
+     *
+     * @return list<string>
+     */
     private function datesWithRates(string $from, string $to): array
     {
-        $stmt = $this->db->prepare('SELECT DISTINCT rate_date FROM exchange_rates WHERE rate_date BETWEEN ? AND ?');
+        $stmt = $this->db->prepare('SELECT rate_date FROM rate_fetches WHERE succeeded = 1 AND rate_date BETWEEN ? AND ?');
         $stmt->execute([$from, $to]);
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }

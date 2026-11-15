@@ -1,7 +1,8 @@
 <?php
 /** @var string $tab */
 /** @var array<string, mixed> $profile  the users row */
-/** @var list<array<string, mixed>> $currencies  every active currency, with `enabled` */
+/** @var list<array<string, mixed>> $mine  the user's currencies */
+/** @var list<array<string, mixed>> $others  catalog currencies not added yet */
 /** @var list<string> $inUse  currency codes used by accounts */
 /** @var list<string> $timezones */
 /** @var string $today */
@@ -9,7 +10,6 @@
 use App\Support\Format;
 
 $base = (string) $profile['base_currency'];
-$enabled = array_values(array_filter($currencies, static fn ($c) => (int) $c['enabled'] === 1));
 $numberExample = static fn (array $s): string => '1' . $s[0] . '234' . $s[1] . '56';
 $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFormat('!Y-m-d', $today)->format($f);
 ?>
@@ -86,73 +86,83 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
 
 <!-- Currencies -->
 <section id="tab-currencies" role="tabpanel" data-panel="currencies"<?= $tab === 'currencies' ? '' : ' hidden' ?>>
-  <form id="currencyForm" novalidate>
-    <div class="sheet mb-4">
-      <div class="sheet-hd">
-        <div>
-          <h2 class="sheet-title"><?= e(t('settings.base')) ?></h2>
-          <div class="note"><?= e(t('settings.base_note')) ?></div>
-        </div>
+  <form class="sheet mb-4" id="baseForm" novalidate>
+    <div class="sheet-hd">
+      <div>
+        <h2 class="sheet-title"><?= e(t('settings.base')) ?></h2>
+        <div class="note"><?= e(t('settings.base_note')) ?></div>
       </div>
-      <div class="sheet-bd">
-        <div class="field" style="margin-bottom:0">
-          <label class="lbl" for="sBase"><?= e(t('settings.base')) ?></label>
+    </div>
+    <div class="sheet-bd">
+      <div class="field" style="margin-bottom:0">
+        <label class="lbl" for="sBase"><?= e(t('settings.base')) ?></label>
+        <div class="d-flex gap-2 flex-wrap">
           <select class="sel" id="sBase" name="base_currency" style="max-width:330px">
-            <?php foreach ($currencies as $c): ?>
+            <?php foreach ($mine as $c): ?>
               <option value="<?= e($c['code']) ?>"<?= $c['code'] === $base ? ' selected' : '' ?>><?= e($c['code'] . ' — ' . $c['name']) ?></option>
             <?php endforeach; ?>
           </select>
-          <span class="hint" style="max-width:62ch"><?= e(t('settings.base_hint')) ?></span>
+          <button class="btn btn-primary" type="submit"><?= e(t('common.save')) ?></button>
         </div>
-      </div>
-    </div>
-
-    <div class="sheet" data-field="currencies">
-      <div class="sheet-hd">
-        <div>
-          <h2 class="sheet-title"><?= e(t('settings.active')) ?></h2>
-          <div class="note"><?= e(t('settings.active_note')) ?></div>
-        </div>
-      </div>
-      <div class="ledger-wrap">
-        <table class="ledger">
-          <thead>
-            <tr>
-              <th><?= e(t('settings.col_currency')) ?></th>
-              <th class="d-none d-sm-table-cell"><?= e(t('settings.col_type')) ?></th>
-              <th class="num" style="width:70px"><?= e(t('settings.col_on')) ?></th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php foreach ($currencies as $c): $used = in_array($c['code'], $inUse, true); ?>
-              <tr>
-                <td>
-                  <span class="w-500"><?= e($c['code']) ?></span>
-                  <span class="t-fine ink-3 ms-2"><?= e($c['name']) ?></span>
-                  <span class="tag tag-accent ms-2" data-base-tag<?= $c['code'] === $base ? '' : ' hidden' ?>><?= e(t('settings.is_base')) ?></span>
-                  <?php if ($used): ?><span class="t-fine ink-3 ms-2"><?= e(t('settings.used')) ?></span><?php endif; ?>
-                </td>
-                <td class="d-none d-sm-table-cell ink-2"><?= e(t('settings.types.' . $c['type'])) ?></td>
-                <td class="num">
-                  <label class="switch">
-                    <input type="checkbox" name="currencies[]" value="<?= e($c['code']) ?>"
-                           <?= (int) $c['enabled'] === 1 || $c['code'] === $base ? 'checked' : '' ?>
-                           <?= $c['code'] === $base || $used ? 'disabled' : '' ?>
-                           <?= $used ? 'data-locked' : '' ?>
-                           aria-label="<?= e($c['code']) ?>">
-                    <span class="tr"></span>
-                  </label>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-      <div class="sheet-ft d-flex justify-content-end">
-        <button class="btn btn-primary" type="submit"><?= e(t('common.save')) ?></button>
+        <span class="hint" style="max-width:62ch"><?= e(t('settings.base_hint')) ?></span>
       </div>
     </div>
   </form>
+
+  <div class="sheet">
+    <div class="sheet-hd">
+      <div>
+        <h2 class="sheet-title"><?= e(t('settings.active')) ?> <span class="fig ink-3"><?= count($mine) ?></span></h2>
+        <div class="note"><?= e(t('settings.active_note')) ?></div>
+      </div>
+    </div>
+    <div class="ledger-wrap">
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th><?= e(t('settings.col_currency')) ?></th>
+            <th class="d-none d-sm-table-cell"><?= e(t('settings.col_type')) ?></th>
+            <th class="num" style="width:110px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($mine as $c): $used = in_array($c['code'], $inUse, true); $isBase = $c['code'] === $base; ?>
+            <tr>
+              <td>
+                <span class="w-500"><?= e($c['code']) ?></span>
+                <span class="t-fine ink-3 ms-2"><?= e($c['name']) ?></span>
+                <?php if ($isBase): ?><span class="tag tag-accent ms-2"><?= e(t('settings.is_base')) ?></span><?php endif; ?>
+              </td>
+              <td class="d-none d-sm-table-cell ink-2"><?= e(t('settings.types.' . $c['type'])) ?></td>
+              <td class="num">
+                <?php if ($isBase): ?>
+                  <span class="t-fine ink-3"><?= e(t('settings.cannot_remove_base')) ?></span>
+                <?php elseif ($used): ?>
+                  <span class="t-fine ink-3"><?= e(t('settings.used')) ?></span>
+                <?php else: ?>
+                  <button class="btn btn-quiet btn-sm" type="button" data-remove-currency="<?= e($c['code']) ?>"
+                          aria-label="<?= e(t('settings.remove_label', ['code' => $c['code']])) ?>"><?= e(t('settings.remove')) ?></button>
+                <?php endif; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+    <form class="sheet-ft" id="addCurrencyForm" novalidate>
+      <div class="field" style="margin:0">
+        <label class="lbl" for="addCurrency"><?= e(t('settings.add')) ?></label>
+        <div class="d-flex gap-2" style="max-width:420px">
+          <input class="inp" id="addCurrency" name="code" list="currencyCatalog" autocomplete="off" placeholder="<?= e(t('settings.add_placeholder')) ?>">
+          <button class="btn btn-outline" type="submit"><?= e(t('settings.add_button')) ?></button>
+        </div>
+        <datalist id="currencyCatalog">
+          <?php foreach ($others as $c): ?><option value="<?= e($c['code'] . ' — ' . $c['name']) ?>"><?php endforeach; ?>
+        </datalist>
+        <span class="hint"><?= e(t('settings.add_hint', ['count' => count($others) + count($mine)])) ?></span>
+      </div>
+    </form>
+  </div>
 </section>
 
 <!-- Appearance -->
