@@ -61,6 +61,7 @@ $router->group(['auth'], static function (Router $r): void {
 
     // Transactions page (Sprint 3a; search and filters in 3b)
     $r->get('/transactions', [TransactionController::class, 'index']);
+    $r->get('/transactions/{id}/detail', [TransactionController::class, 'detail']);
 
     // Movements: the dialog's JSON endpoints (Sprint 3a)
     $r->get('/movements/options', [MovementController::class, 'options']);

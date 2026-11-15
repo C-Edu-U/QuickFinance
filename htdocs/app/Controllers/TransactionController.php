@@ -68,6 +68,25 @@ final class TransactionController
         ]);
     }
 
+    /**
+     * The detail panel's contents for one movement, as an HTML fragment
+     * (server-formatted like the list). Another user's id is 404.
+     */
+    public function detail(Request $request, string $id): Response
+    {
+        $userId = (int) Auth::id();
+        $row = ctype_digit($id) ? (new OperationRepository())->row($userId, (int) $id) : null;
+        if ($row === null) {
+            return Response::html('', 404);
+        }
+        $card = $row['card_id'] !== null ? (new \App\Repositories\CardRepository())->find($userId, (int) $row['card_id']) : null;
+        return Response::view('partials/movement-detail', [
+            'r'       => $row,
+            'card'    => $card,
+            'filters' => new TransactionFilters(),
+        ], null);
+    }
+
     /** 'Today', 'Yesterday', or 'Monday · 14/09/2026' in the user's date style. */
     public static function dayLabel(string $ymd): string
     {
