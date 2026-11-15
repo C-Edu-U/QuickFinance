@@ -23,8 +23,10 @@ docker compose up -d --build                                  # first time, or a
 
 Every start of the `app` container applies pending migrations and makes sure
 the **preset admin** from `.env` exists, so you can always sign in with
-`QF_ADMIN_EMAIL` / `QF_ADMIN_PASSWORD`. An existing account is never changed,
-password included. See what happened with `docker compose logs app`.
+`QF_ADMIN_EMAIL` / `QF_ADMIN_PASSWORD`. `.env` wins: if that account's password
+was changed, it is set back to the `.env` one, and any failed-login lockout is
+cleared. To change it, edit `.env` and run `docker compose restart app`.
+See what happened with `docker compose logs app`.
 
 | URL | What |
 |---|---|
