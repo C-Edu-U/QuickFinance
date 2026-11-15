@@ -128,3 +128,24 @@ and Data tabs wait for their sprints. Each module ships with its own tests.
 | `feature/2-categories` | Categories page: expense/income tabs, search, group filter; editor with icon, colour and group; archive, restore, delete | Merged into `sprint/2` |
 | `feature/2-accounts-cards` | Accounts page with per-currency totals; account editor (kind, currency, opening balance); cards tied to accounts | Merged into `sprint/2` |
 | `feature/2-preferences` | Preferences: profile (name, time zone), base and active currencies, appearance (theme saved per user, number and date format, week start) | Merged into `sprint/2` |
+
+- [x] Whole sprint tested together on a fresh database (58 tests + 54 page-script checks)
+- [x] Approved and merged into `develop`
+
+## Sprint 3a status
+
+Scope notes: a movement's amount is always in its account's currency (a card
+purchase in a foreign currency is recorded as charged; keeping the original
+foreign amount is a later option). Fees on paired movements are charged to
+the source account. Market rates and spreads wait for Sprint 4; recurring
+movements stay in the backlog. Search, filters, the detail drawer, bulk
+actions and saved views are Sprint 3b.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/3a-ledger-schema` | Migration: operations, entries, tags | Merged into `sprint/3a` |
+| `feature/3a-ledger-core` | Ledger service: the five types, fees, adjustment roles, tags, edit and delete in one transaction; balances from entries; in-use checks | Merged into `sprint/3a` |
+| `feature/3a-movement-dialog` | Movement dialog on every page (Record button, `N`), "Save and add another", edit, delete | Merged into `sprint/3a` |
+| `feature/3a-transactions-list` | Transactions page: movements by day, paginated, opening the dialog to edit | Merged into `sprint/3a` |
+| `feature/3a-dev-admin` | Local start-up: migrations and a preset admin from `.env` on every `docker compose up`; clearer error when creating an existing user | Merged into `sprint/3a` |
+| `feature/3a-dev-admin-sync` | The `.env` password always works for the preset admin (synced on start, lockout cleared); CLI errors printed where every terminal shows them | Merged into `sprint/3a` |

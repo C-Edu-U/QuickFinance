@@ -99,7 +99,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
                 <?php if ($a['currency_type'] !== 'fiat'): ?><span class="ccy-code ms-1"><?= e(t('accounts.types.' . $a['currency_type'])) ?></span><?php endif; ?>
               </td>
               <td class="num">
-                <span class="fig w-600"><?= fmt_figure((string) $a['opening_balance'], $dec) ?></span>
+                <span class="fig w-600"><?= fmt_figure((string) $a['balance'], $dec) ?></span>
                 <?php if (!(int) $a['include_in_net_worth']): ?><div class="t-fine ink-3"><?= e(t('accounts.excluded')) ?></div><?php endif; ?>
               </td>
               <td>
@@ -138,7 +138,7 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
           <?php foreach ($archived as $a): ?>
             <tr>
               <td><span class="ink-2"><?= e($a['name']) ?></span> <span class="t-fine ink-3"><?= e($a['currency_code']) ?></span></td>
-              <td class="num fig ink-3"><?= fmt_figure((string) $a['opening_balance'], (int) $a['decimals']) ?></td>
+              <td class="num fig ink-3"><?= fmt_figure((string) $a['balance'], (int) $a['decimals']) ?></td>
               <td class="num" style="white-space:nowrap">
                 <button class="btn btn-quiet btn-sm" type="button" data-action="/accounts/<?= (int) $a['id'] ?>/restore"><?= e(t('common.restore')) ?></button>
                 <button class="btn btn-danger-quiet btn-sm" type="button" data-action="/accounts/<?= (int) $a['id'] ?>/delete"

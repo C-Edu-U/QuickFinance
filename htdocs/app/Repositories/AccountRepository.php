@@ -14,8 +14,13 @@ use PDO;
  */
 final class AccountRepository
 {
-    private const SELECT = 'SELECT a.*, c.decimals, c.type AS currency_type, c.symbol
-                            FROM accounts a JOIN currencies c ON c.code = a.currency_code';
+    /** balance = opening balance + the account's entries, summed exactly by the database. */
+    private const SELECT = 'SELECT a.*, c.decimals, c.type AS currency_type, c.symbol,
+                                   a.opening_balance + COALESCE(s.total, 0) AS balance, COALESCE(s.movements, 0) AS movements
+                            FROM accounts a
+                            JOIN currencies c ON c.code = a.currency_code
+                            LEFT JOIN (SELECT account_id, SUM(amount) AS total, COUNT(DISTINCT operation_id) AS movements
+                                         FROM entries WHERE user_id = ? GROUP BY account_id) s ON s.account_id = a.id';
 
     private PDO $db;
 
@@ -29,7 +34,7 @@ final class AccountRepository
     {
         $stmt = $this->db->prepare(self::SELECT . ' WHERE a.user_id = ? AND a.archived_at IS ' . ($archived ? 'NOT NULL' : 'NULL')
             . ' ORDER BY a.position, a.name');
-        $stmt->execute([$userId]);
+        $stmt->execute([$userId, $userId]);
         return $stmt->fetchAll();
     }
 
@@ -37,26 +42,30 @@ final class AccountRepository
     public function find(int $userId, int $id): ?array
     {
         $stmt = $this->db->prepare(self::SELECT . ' WHERE a.user_id = ? AND a.id = ?');
-        $stmt->execute([$userId, $id]);
+        $stmt->execute([$userId, $userId, $id]);
         return $stmt->fetch() ?: null;
     }
 
     /**
-     * Sum per currency of the active accounts. Exact: the database adds the
-     * DECIMAL values, PHP only receives the strings.
+     * Balance per currency of the active accounts. Exact: the database adds
+     * the DECIMAL values, PHP only receives the strings.
      *
      * @return list<array{currency_code: string, decimals: int, symbol: string, total: string, accounts: int}>
      */
     public function totalsByCurrency(int $userId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT a.currency_code, c.decimals, c.symbol, SUM(a.opening_balance) AS total, COUNT(*) AS accounts
-             FROM accounts a JOIN currencies c ON c.code = a.currency_code
+            'SELECT a.currency_code, c.decimals, c.symbol,
+                    SUM(a.opening_balance + COALESCE(s.total, 0)) AS total, COUNT(*) AS accounts
+             FROM accounts a
+             JOIN currencies c ON c.code = a.currency_code
+             LEFT JOIN (SELECT account_id, SUM(amount) AS total FROM entries WHERE user_id = ? GROUP BY account_id) s
+                    ON s.account_id = a.id
              WHERE a.user_id = ? AND a.archived_at IS NULL
              GROUP BY a.currency_code, c.decimals, c.symbol, c.position
              ORDER BY c.position'
         );
-        $stmt->execute([$userId]);
+        $stmt->execute([$userId, $userId]);
         return $stmt->fetchAll();
     }
 
@@ -126,12 +135,11 @@ final class AccountRepository
         return (int) $stmt->fetchColumn();
     }
 
-    /**
-     * Whether any movement uses the account; used ones can only be archived
-     * and keep their currency. Movements arrive in Sprint 3, which extends this.
-     */
+    /** Whether any movement uses the account; used ones can only be archived and keep their currency. */
     public function isInUse(int $userId, int $id): bool
     {
-        return false;
+        $stmt = $this->db->prepare('SELECT 1 FROM entries WHERE user_id = ? AND account_id = ? LIMIT 1');
+        $stmt->execute([$userId, $id]);
+        return $stmt->fetchColumn() !== false;
     }
 }

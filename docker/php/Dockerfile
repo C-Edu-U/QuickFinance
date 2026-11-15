@@ -12,3 +12,9 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 
 COPY apache.conf /etc/apache2/conf-enabled/quickfinance.conf
 COPY php.ini /usr/local/etc/php/conf.d/zz-quickfinance.ini
+
+# On start: migrations + preset admin, then Apache (see entrypoint.sh).
+COPY entrypoint.sh /usr/local/bin/qf-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/qf-entrypoint && chmod +x /usr/local/bin/qf-entrypoint
+ENTRYPOINT ["qf-entrypoint"]
+CMD ["apache2-foreground"]

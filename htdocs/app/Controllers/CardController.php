@@ -73,6 +73,9 @@ final class CardController
         if ($card === null) {
             return Router::error(404, $request);
         }
+        if ($this->cards->isInUse($this->userId, (int) $card['id'])) {
+            return Response::json(['error' => t('cards.errors.in_use')], 409);
+        }
         $this->cards->delete($this->userId, (int) $card['id']);
         return AccountController::done(t('cards.deleted', ['name' => $card['name']]));
     }

@@ -79,3 +79,22 @@ test('Format dates follow the user style and time zone', function () {
     assertSame('2026-09-14', Format::date('2026-09-14'));
     Format::configure([]);
 });
+
+test('Decimal::negate, equals and isPositive', function () {
+    assertSame('-12.5', Decimal::negate('12.5'));
+    assertSame('3', Decimal::negate('-3'));
+    assertSame('0', Decimal::negate('0'));
+    assertSame('0.00', Decimal::negate('-0.00'));
+    assertSame(true, Decimal::equals('1.50', '1.5'));
+    assertSame(true, Decimal::equals('10', '10.00000000'));
+    assertSame(false, Decimal::equals('0.00000001', '0'));
+    assertSame(true, Decimal::isPositive('0.00000001'));
+    assertSame(false, Decimal::isPositive('0.000'));
+    assertSame(false, Decimal::isPositive('-1'));
+});
+
+test('translation placeholders that share a prefix are filled correctly', function () {
+    assertSame('Page 2 of 7', t('transactions.page', ['page' => 2, 'pages' => 7]));
+    assertSame('Page 2 of 7', t('transactions.page', ['pages' => 7, 'page' => 2]), 'order does not matter');
+    assertSame('missing.key', t('missing.key', ['x' => 1]));
+});

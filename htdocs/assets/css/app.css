@@ -766,3 +766,32 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
 .swatch-theme.on{ border-color:var(--ink); border-width:1.5px }
 .swatch-theme .pv{ display:block; height:38px; border-radius:var(--r-1); border:1px solid var(--rule-hair) }
 .swatch-theme span:last-child{ display:block; font-size:var(--t-fine); color:var(--ink-2); padding-top:var(--s-1) }
+
+/* ---------- 16. Movement dialog ----------
+   Paired movements read as the ledger's two ruled columns, with the
+   applied rate as their footing. */
+.pair{ border:1px solid var(--rule); border-radius:var(--r-3); overflow:hidden }
+.pair-cols{ display:grid; grid-template-columns:1fr 1fr }
+.pair-side{ padding:var(--s-4) }
+.pair-side + .pair-side{ border-left:1px solid var(--rule) }
+.pair-side .inp-amount{ font-size:var(--t-lead) }
+.pair-foot{
+  display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-3);
+  border-top:1px solid var(--rule); background:var(--paper-2);
+  padding:var(--s-3) var(--s-4);
+}
+@media (max-width:520px){
+  .pair-cols{ grid-template-columns:1fr }
+  .pair-side + .pair-side{ border-left:0; border-top:1px solid var(--rule) }
+}
+
+/* Folded optional fields. */
+.more{ border-top:1px solid var(--rule-hair); padding-top:var(--s-4) }
+.more > summary{
+  cursor:pointer; list-style:none;
+  display:flex; align-items:center; gap:var(--s-2);
+  font-size:var(--t-fine); color:var(--ink-2);
+}
+.more > summary::-webkit-details-marker{ display:none }
+.more > summary .bi{ font-size:10px; transition:transform var(--t-fast) ease }
+.more[open] > summary .bi{ transform:rotate(90deg) }
