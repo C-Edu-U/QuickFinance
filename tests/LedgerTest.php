@@ -69,9 +69,9 @@ function saveErrors(int $uid, array $input, ?int $id = null): array
 
 test('ledger: an expense lowers the balance and an income raises it, exactly', function () {
     [$uid, $a] = ledgerUser('Led Basic');
-    saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '15.99', 'category_id' => categoryId($uid, 'expense', 'Digital'), 'occurred_on' => '2026-09-14']);
+    saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '15.99', 'category_id' => categoryId($uid, 'expense', 'Digital services'), 'occurred_on' => '2026-09-14']);
     assertSame('484.01000000', balance($uid, $a['usd']));
-    saveOk($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '0.01', 'category_id' => categoryId($uid, 'income', 'Salário')]);
+    saveOk($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '0.01', 'category_id' => categoryId($uid, 'income', 'Salary')]);
     assertSame('484.02000000', balance($uid, $a['usd']));
     $totals = array_column((new AccountRepository())->totalsByCurrency($uid), 'total', 'currency_code');
     assertSame('484.02000000', $totals['USD'], 'currency total includes movements (cash USD at 0)');
@@ -87,7 +87,7 @@ test('ledger: a transfer moves money between same-currency accounts, fee from th
     $op = (new OperationRepository())->find($uid, $id);
     assertSame(['main', 'counter', 'fee'], array_column($op['entries'], 'role'));
     $fee = $op['entries'][2];
-    assertSame(categoryId($uid, 'expense', 'Comisiones'), (int) $fee['category_id'], 'fee filed under Comisiones');
+    assertSame(categoryId($uid, 'expense', 'Fees'), (int) $fee['category_id'], 'fee filed under Fees');
     $usdBefore = array_column($before, 'total', 'currency_code')['USD'];
     $usdAfter = array_column((new AccountRepository())->totalsByCurrency($uid), 'total', 'currency_code')['USD'];
     assertSame('500.00000000', $usdBefore);
@@ -121,7 +121,7 @@ test('ledger: a crypto trade needs crypto on one side and keeps satoshis', funct
 
 test('ledger: amounts must be positive and fit the currency', function () {
     [$uid, $a] = ledgerUser('Led Amounts');
-    $cat = categoryId($uid, 'expense', 'Gasolina');
+    $cat = categoryId($uid, 'expense', 'Fuel');
     foreach (['0', '-5', '', 'abc', '1,5', '12.345'] as $bad) {
         assertTrue(isset(saveErrors($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => $bad, 'category_id' => $cat])['amount']), "amount {$bad}");
     }
@@ -131,8 +131,8 @@ test('ledger: amounts must be positive and fit the currency', function () {
 
 test('ledger: categories, cards and roles must fit the movement', function () {
     [$uid, $a] = ledgerUser('Led Fit');
-    $expense = categoryId($uid, 'expense', 'Gasolina');
-    $income = categoryId($uid, 'income', 'Salário');
+    $expense = categoryId($uid, 'expense', 'Fuel');
+    $income = categoryId($uid, 'income', 'Salary');
     $base = ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => $expense];
 
     assertTrue(isset(saveErrors($uid, ['category_id' => $income] + $base)['category_id']), 'income category on an expense');
@@ -154,14 +154,14 @@ test("ledger: another user's accounts, categories and cards are not found", func
     [$uid, $a] = ledgerUser('Led Mine');
     [$other, $b] = ledgerUser('Led Theirs');
     $theirCard = (new CardRepository())->create($other, ['account_id' => $b['usd'], 'name' => 'Theirs', 'kind' => 'debit', 'last4' => null]);
-    $mineCat = categoryId($uid, 'expense', 'Gasolina');
+    $mineCat = categoryId($uid, 'expense', 'Fuel');
 
     assertTrue(isset(saveErrors($uid, ['type' => 'expense', 'account_id' => $b['usd'], 'amount' => '5', 'category_id' => $mineCat])['account_id']), 'their account');
-    assertTrue(isset(saveErrors($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Gasolina')])['category_id']), 'their category');
+    assertTrue(isset(saveErrors($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Fuel')])['category_id']), 'their category');
     assertTrue(isset(saveErrors($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => $mineCat, 'card_id' => $theirCard])['card_id']), 'their card');
     assertTrue(isset(saveErrors($uid, ['type' => 'transfer', 'from_account_id' => $a['usd'], 'to_account_id' => $b['usd2'], 'amount' => '5'])['to_account_id']), 'transfer into their account');
 
-    $theirOp = saveOk($other, ['type' => 'expense', 'account_id' => $b['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Gasolina')]);
+    $theirOp = saveOk($other, ['type' => 'expense', 'account_id' => $b['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Fuel')]);
     assertSame(['_' => 'not_found'], (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '1', 'category_id' => $mineCat], $theirOp)[1]);
     assertSame(false, (new Ledger())->delete($uid, $theirOp));
     assertSame('495.00000000', balance($other, $b['usd']), 'their balance untouched');
@@ -169,10 +169,10 @@ test("ledger: another user's accounts, categories and cards are not found", func
 
 test('ledger: editing replaces the movement; deleting restores the balance', function () {
     [$uid, $a] = ledgerUser('Led Edit');
-    $id = saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '100', 'category_id' => categoryId($uid, 'expense', 'Gasolina'), 'tags' => 'trip, Work']);
+    $id = saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '100', 'category_id' => categoryId($uid, 'expense', 'Fuel'), 'tags' => 'trip, Work']);
     assertSame('400.00000000', balance($uid, $a['usd']));
 
-    saveOk($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '30', 'category_id' => categoryId($uid, 'income', 'Venda'), 'tags' => ['trip']], $id);
+    saveOk($uid, ['type' => 'income', 'account_id' => $a['usd'], 'amount' => '30', 'category_id' => categoryId($uid, 'income', 'Sales'), 'tags' => ['trip']], $id);
     assertSame('530.00000000', balance($uid, $a['usd']), 'old entry gone, new one in');
     $op = (new OperationRepository())->find($uid, $id);
     assertSame('income', $op['type']);
@@ -191,7 +191,7 @@ test('ledger: editing replaces the movement; deleting restores the balance', fun
 
 test('ledger: an archived account stays valid for movements that already use it', function () {
     [$uid, $a] = ledgerUser('Led Archived');
-    $cat = categoryId($uid, 'expense', 'Gasolina');
+    $cat = categoryId($uid, 'expense', 'Fuel');
     $id = saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '10', 'category_id' => $cat]);
     (new AccountRepository())->archive($uid, $a['usd']);
     (new CategoryRepository())->archive($uid, $cat);
@@ -203,7 +203,7 @@ test('ledger: an archived account stays valid for movements that already use it'
 
 test('ledger: tags are reused ignoring case, limited in number and length', function () {
     [$uid, $a] = ledgerUser('Led Tags');
-    $base = ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '1', 'category_id' => categoryId($uid, 'expense', 'Gasolina')];
+    $base = ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '1', 'category_id' => categoryId($uid, 'expense', 'Fuel')];
     saveOk($uid, ['tags' => '#Nomad, trip , nomad,,'] + $base);
     saveOk($uid, ['tags' => 'NOMAD'] + $base);
     assertSame(['Nomad', 'trip'], (new TagRepository())->names($uid));
@@ -213,7 +213,7 @@ test('ledger: tags are reused ignoring case, limited in number and length', func
 
 test('accounts, categories and cards in use can only be archived', function () {
     [$uid, $a, $c] = ledgerUser('Led In Use');
-    $cat = categoryId($uid, 'expense', 'Gasolina');
+    $cat = categoryId($uid, 'expense', 'Fuel');
     $card = (new CardRepository())->create($uid, ['account_id' => $a['usd'], 'name' => 'Visa', 'kind' => 'debit', 'last4' => null]);
     saveOk($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '1', 'category_id' => $cat, 'card_id' => $card]);
 

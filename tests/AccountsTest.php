@@ -188,3 +188,29 @@ test("another user's accounts and cards are not found", function () {
     assertNotContains('Owner card', $page);
     assertSame('Owner Vault', (new AccountRepository())->find((int) $owner['id'], (int) $a['id'])['name']);
 });
+
+test('a credit card account: debt is negative, purchases grow it, a payment from the bank shrinks it', function () {
+    [$user, $c] = Fixtures::signedIn('Acct Credit');
+    $uid = (int) $user['id'];
+    $bank = makeAccount($c, $uid, ['name' => 'Bank', 'currency_code' => 'USD', 'opening_balance' => '1000', 'last4' => '']);
+    $card = makeAccount($c, $uid, ['name' => 'Visa Credit', 'kind' => 'credit', 'currency_code' => 'USD', 'opening_balance' => '-250', 'last4' => '9876']);
+    assertSame('credit', $card['kind']);
+    assertSame(200, $c->postJson('/cards', ['name' => 'Visa', 'account_id' => $card['id'], 'kind' => 'credit', 'last4' => '9876'])->status, 'a card on it');
+
+    $food = 0;
+    foreach ((new App\Repositories\CategoryRepository())->forUser($uid, 'expense') as $cat) {
+        if ($cat['name'] === 'Groceries') {
+            $food = (int) $cat['id'];
+        }
+    }
+    $c->postJson('/movements', ['type' => 'expense', 'account_id' => $card['id'], 'amount' => '100', 'category_id' => $food]);
+    $c->postJson('/movements', ['type' => 'transfer', 'from_account_id' => $bank['id'], 'to_account_id' => $card['id'], 'amount' => '300']);
+    $repo = new AccountRepository();
+    assertSame('-50.00000000', $repo->find($uid, (int) $card['id'])['balance'], '−250 − 100 + 300');
+    assertSame('700.00000000', $repo->find($uid, (int) $bank['id'])['balance']);
+
+    $body = $c->get('/accounts')->body;
+    assertContains('Credit cards', $body, 'its own group');
+    assertContains('650<span class="fig-dec">.00</span> <span class="ccy-code">USD</span>', $body, 'net worth: 700 − 50');
+    assertContains('−50<span class="fig-dec">.00</span>', $body);
+});

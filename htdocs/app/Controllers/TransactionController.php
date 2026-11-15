@@ -12,7 +12,9 @@ use App\Repositories\AccountRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\CurrencyRepository;
 use App\Repositories\OperationRepository;
+use App\Services\PeriodTotals;
 use App\Services\TransactionFilters;
+use App\Services\Valuation;
 use App\Support\Format;
 use DateTimeImmutable;
 
@@ -50,9 +52,15 @@ final class TransactionController
         $accounts = array_merge($accountRepo->forUser($userId), $accountRepo->forUser($userId, archived: true));
         $categories = array_merge($categoryRepo->forUser($userId), $categoryRepo->archivedForUser($userId));
 
+        // Period totals and day nets in the base currency (derived, display only).
+        $valuation = Valuation::forUser(Auth::user() ?? []);
+        $totals = PeriodTotals::from($all > 0 ? $operations->sumsByDay($userId, $filters, $today) : [], $valuation);
+
         return Response::view('pages/transactions', [
             'title'      => t('nav.transactions'),
             'active'     => 'transactions',
+            'valuation'  => $valuation,
+            'totals'     => $totals,
             'all'        => $all,
             'total'      => $total,
             'page'       => $page,
@@ -82,10 +90,18 @@ final class TransactionController
             return Response::html('', 404);
         }
         $card = $row['card_id'] !== null ? (new \App\Repositories\CardRepository())->find($userId, (int) $row['card_id']) : null;
+        $valuation = Valuation::forUser(Auth::user() ?? []);
+        $date = (string) $row['occurred_on'];
         return Response::view('partials/movement-detail', [
-            'r'       => $row,
-            'card'    => $card,
-            'filters' => new TransactionFilters(),
+            'r'         => $row,
+            'card'      => $card,
+            'filters'   => new TransactionFilters(),
+            'valuation' => $valuation,
+            'inBase'    => $row['currency_code'] === $valuation->base ? null
+                : $valuation->toBase(ltrim((string) $row['amount'], '-'), (string) $row['currency_code'], $date),
+            // Market rate of that day, to compare with the applied rate of a conversion.
+            'market'    => $row['to_currency_code'] !== null
+                ? $valuation->rates->rate((string) $row['currency_code'], (string) $row['to_currency_code'], $date) : null,
         ], null);
     }
 

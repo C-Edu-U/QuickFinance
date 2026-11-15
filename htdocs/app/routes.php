@@ -6,6 +6,7 @@ use App\Controllers\AccountController;
 use App\Controllers\AuthController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
+use App\Controllers\CurrencyController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
@@ -66,6 +67,12 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/views', [SavedViewController::class, 'store']);
     $r->post('/views/{id}/delete', [SavedViewController::class, 'destroy']);
 
+    // Currencies and exchange rates (Sprint 4)
+    $r->get('/currencies', [CurrencyController::class, 'index']);
+    $r->post('/currencies/refresh', [CurrencyController::class, 'refresh']);
+    $r->post('/currencies/rates', [CurrencyController::class, 'setOverride']);
+    $r->post('/currencies/rates/delete', [CurrencyController::class, 'deleteOverride']);
+
     // Movements: the dialog's JSON endpoints (Sprint 3a)
     $r->get('/movements/options', [MovementController::class, 'options']);
     $r->get('/movements/{id}', [MovementController::class, 'show']);
@@ -77,7 +84,10 @@ $router->group(['auth'], static function (Router $r): void {
     // Preferences (Sprint 2)
     $r->get('/settings', [SettingsController::class, 'index']);
     $r->post('/settings/profile', [SettingsController::class, 'profile']);
-    $r->post('/settings/currencies', [SettingsController::class, 'currencies']);
+    $r->post('/settings/currencies/base', [SettingsController::class, 'base']);
+    $r->post('/settings/currencies/add', [SettingsController::class, 'addCurrency']);
+    $r->post('/settings/currencies/remove', [SettingsController::class, 'removeCurrency']);
+    $r->post('/settings/currencies/intraday', [SettingsController::class, 'intraday']);
     $r->post('/settings/appearance', [SettingsController::class, 'appearance']);
     $r->post('/settings/theme', [SettingsController::class, 'theme']);
 

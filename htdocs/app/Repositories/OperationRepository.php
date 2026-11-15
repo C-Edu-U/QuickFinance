@@ -100,6 +100,24 @@ final class OperationRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Signed sums of the filtered movements' entries, per day, type, role
+     * and currency (exact DECIMAL strings), for period totals and day nets.
+     *
+     * @return list<array{occurred_on: string, type: string, exclude_from_stats: int, role: string, currency_code: string, total: string}>
+     */
+    public function sumsByDay(int $userId, TransactionFilters $f, string $today): array
+    {
+        [$where, $params] = $this->where($userId, $f, $today);
+        $stmt = $this->db->prepare(
+            'SELECT o.occurred_on, o.type, o.exclude_from_stats, e.role, e.currency_code, SUM(e.amount) AS total '
+            . self::LIST_FROM . ' JOIN entries e ON e.operation_id = o.id AND e.user_id = o.user_id'
+            . " WHERE {$where} GROUP BY o.occurred_on, o.type, o.exclude_from_stats, e.role, e.currency_code"
+        );
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
     /** @return array{0: string, 1: list<int|string>} */
     private function where(int $userId, TransactionFilters $f, string $today): array
     {

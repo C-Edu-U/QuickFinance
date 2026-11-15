@@ -23,9 +23,9 @@ test('transactions page: grouped by day, newest first, with signs and currencies
     $ledger = new Ledger();
     $today = Format::today();
     $yesterday = (new DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d');
-    $ledger->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => categoryId($uid, 'expense', 'Comida e bebida'),
+    $ledger->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => categoryId($uid, 'expense', 'Food & drink'),
         'occurred_on' => '2026-09-10', 'description' => 'Almuerzo', 'merchant' => 'Café Quindío', 'tags' => 'nomad', 'adjustment' => 'fee']);
-    $ledger->save($uid, ['type' => 'income', 'account_id' => $a['usdt'], 'amount' => '2400', 'category_id' => categoryId($uid, 'income', 'Salário'), 'occurred_on' => $yesterday]);
+    $ledger->save($uid, ['type' => 'income', 'account_id' => $a['usdt'], 'amount' => '2400', 'category_id' => categoryId($uid, 'income', 'Salary'), 'occurred_on' => $yesterday]);
     $ledger->save($uid, ['type' => 'conversion', 'from_account_id' => $a['usdt'], 'to_account_id' => $a['cop'], 'amount' => '500', 'to_amount' => '1955000', 'fee' => '2.5', 'occurred_on' => $today]);
 
     $body = $c->get('/transactions')->body;
@@ -47,7 +47,7 @@ test('transactions page: grouped by day, newest first, with signs and currencies
 test('transactions page: 50 per page, newer and older links', function () {
     [$uid, $a, $c] = ledgerUser('Tx Pages');
     $ledger = new Ledger();
-    $cat = categoryId($uid, 'expense', 'Gasolina');
+    $cat = categoryId($uid, 'expense', 'Fuel');
     for ($i = 1; $i <= 51; $i++) {
         $ledger->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '1', 'category_id' => $cat,
             'occurred_on' => sprintf('2026-08-%02d', ($i % 28) + 1), 'description' => "Fuel {$i}"]);
@@ -66,8 +66,8 @@ test('transactions page: 50 per page, newer and older links', function () {
 test("transactions page shows only the user's own movements, escaped", function () {
     [$uid, $a, $c] = ledgerUser('Tx Mine');
     [$other, $b] = ledgerUser('Tx Theirs');
-    (new Ledger())->save($other, ['type' => 'expense', 'account_id' => $b['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Gasolina'), 'description' => 'Their secret']);
-    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => categoryId($uid, 'expense', 'Gasolina'), 'description' => '<script>alert(1)</script>']);
+    (new Ledger())->save($other, ['type' => 'expense', 'account_id' => $b['usd'], 'amount' => '5', 'category_id' => categoryId($other, 'expense', 'Fuel'), 'description' => 'Their secret']);
+    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '5', 'category_id' => categoryId($uid, 'expense', 'Fuel'), 'description' => '<script>alert(1)</script>']);
     $body = $c->get('/transactions')->body;
     assertNotContains('Their secret', $body);
     assertNotContains('<script>alert(1)</script>', $body);
@@ -76,7 +76,7 @@ test("transactions page shows only the user's own movements, escaped", function 
 
 test('balances on the accounts page include movements', function () {
     [$uid, $a, $c] = ledgerUser('Tx Balances');
-    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '120.75', 'category_id' => categoryId($uid, 'expense', 'Gasolina')]);
+    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '120.75', 'category_id' => categoryId($uid, 'expense', 'Fuel')]);
     $body = $c->get('/accounts')->body;
     assertContains('379<span class="fig-dec">.25</span>', $body, 'Revolut: 500 − 120.75');
 });

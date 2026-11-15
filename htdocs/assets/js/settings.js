@@ -31,29 +31,42 @@
   });
 
   /* ---------- Currencies ----------
-     The base currency is always on, and so is any currency an account
-     uses: those switches are locked. */
-  const currencies = document.getElementById('currencyForm');
-  const base = document.getElementById('sBase');
-  const boxes = [...currencies.querySelectorAll('input[name="currencies[]"]')];
-
-  base.addEventListener('change', () => {
-    boxes.forEach(box => {
-      const isBase = box.value === base.value;
-      if (isBase) box.checked = true;
-      box.disabled = isBase || box.hasAttribute('data-locked');
-      box.closest('tr').querySelector('[data-base-tag]').hidden = !isBase;
-    });
-  });
-
-  currencies.addEventListener('submit', e => {
+     Base currency, add any catalog currency, remove one (the server refuses
+     the base and currencies an account uses). */
+  const baseForm = document.getElementById('baseForm');
+  baseForm.addEventListener('submit', e => {
     e.preventDefault();
-    // Disabled switches are not submitted by a form, so collect them by hand.
-    save(currencies, '/settings/currencies', {
-      base_currency: base.value,
-      currencies: boxes.filter(b => b.checked).map(b => b.value),
+    save(baseForm, '/settings/currencies/base', { base_currency: baseForm.elements.namedItem('base_currency').value });
+  });
+
+  const addForm = document.getElementById('addCurrencyForm');
+  addForm.addEventListener('submit', e => {
+    e.preventDefault();
+    save(addForm, '/settings/currencies/add', {
+      code: addForm.elements.namedItem('code').value,
+      intraday: addForm.elements.namedItem('intraday').checked,
     });
   });
+
+  // Refresh during the day: saved at once, no reload.
+  document.querySelectorAll('[data-intraday]').forEach(box => box.addEventListener('change', async () => {
+    try {
+      const res = await api('/settings/currencies/intraday', { method: 'POST', data: { code: box.dataset.intraday, on: box.checked } });
+      toast(res.message);
+    } catch (err) {
+      box.checked = !box.checked;
+      toast(err.message, 'err');
+    }
+  }));
+
+  document.querySelectorAll('[data-remove-currency]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      const res = await api('/settings/currencies/remove', { method: 'POST', data: { code: b.dataset.removeCurrency } });
+      location.href = res.redirect;
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }));
 
   /* ---------- Appearance ---------- */
   const appearance = document.getElementById('appearanceForm');

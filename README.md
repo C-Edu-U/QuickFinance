@@ -28,6 +28,21 @@ was changed, it is set back to the `.env` one, and any failed-login lockout is
 cleared. To change it, edit `.env` and run `docker compose restart app`.
 See what happened with `docker compose logs app`.
 
+It also creates a **demo account**: a Bolivian digital nomad over last month and
+this month (BCP, Banco Ganadero, two credit cards, Wise, Takenos, Meru, Nubank,
+Binance; BOB, USD, USDC, USDT, BRL; a trip, tags, saved views). Sign in with `QF_DEMO_EMAIL` / `QF_DEMO_PASSWORD` from `.env`
+(`demo@quickfinance.local` / `quickfinance-demo` by default). Dates are
+relative to today; rebuild it any time with
+`docker compose exec app php /var/www/bin/demo.php --reset`.
+
+Exchange rates (all currencies, about 200 days of history) are fetched in the
+background on start. With no cron on the host, pages keep them current on
+their own: the first page of the day fetches the latest rates; currencies
+marked "Refresh during the day" (Preferences → Currencies) are refreshed every
+3 hours; and each page fills a few missing past days that the user's
+movements need, so a long history completes itself in production.
+`docker compose exec app php /var/www/bin/rates.php status` shows what is stored.
+
 | URL | What |
 |---|---|
 | http://localhost:8080 | The app |
@@ -97,6 +112,16 @@ No dependencies: the runner drives the real app over HTTP from inside the
 container and uses the local database. Test users live under `@tests.example`
 and are removed before and after each test. Run the suite before merging a
 sprint into `develop`.
+
+### Browser checks (local only)
+
+`tests/browser/` runs the pages' own JavaScript against real pages from the
+local app, in jsdom. It is git-ignored: keep it on your machine. Needs Node.
+
+```bash
+sh tests/browser/run.sh             # all checks
+sh tests/browser/run.sh movements   # one page
+```
 
 ## Branches
 

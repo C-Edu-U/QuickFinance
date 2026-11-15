@@ -23,6 +23,12 @@ if ($paired) {
         $rate = (float) $r['to_amount'] / max((float) $amount, 1e-12);
         $rateDec = $rate >= 100 ? 0 : ($rate >= 1 ? 4 : 8);
         $rows[] = [t('transactions.detail.rate'), '<span class="fig">1 ' . e($r['currency_code']) . ' = ' . e(fmt_number(number_format($rate, $rateDec, '.', ''), $rateDec)) . ' ' . e((string) $r['to_currency_code']) . '</span>'];
+        if ($market !== null && $market > 0) {
+            // What the market paid that day, and how far the applied rate was from it.
+            $spread = ($rate - $market) / $market * 100;
+            $rows[] = [t('transactions.detail.market'), '<span class="fig ink-2">1 ' . e($r['currency_code']) . ' = ' . e(fmt_number(number_format($market, $rateDec, '.', ''), $rateDec)) . ' ' . e((string) $r['to_currency_code']) . '</span>'];
+            $rows[] = [t('transactions.detail.spread'), '<span class="fig ' . ($spread >= -0.5 ? 'credit' : 'debit') . '">' . e(fmt_number(number_format($spread, 2, '.', ''), 2, true)) . ' %</span>'];
+        }
     }
     if ($r['fee_amount'] !== null) {
         $rows[] = [t('transactions.detail.fee'), '<span class="fig debit">' . fmt_figure(ltrim((string) $r['fee_amount'], '-'), (int) $r['decimals']) . ' ' . e($r['currency_code']) . '</span>'];
@@ -50,7 +56,12 @@ $rows[] = [t('transactions.detail.statistics'), e(t((int) $r['exclude_from_stats
   <div class="t-fine ink-3 mb-1"><?= e($paired ? t('movements.types.' . $r['type']) : (string) $r['category_name']) ?></div>
   <div class="t-lead w-500 mb-3" id="txDetailTitle"><?= e($title) ?></div>
   <div class="t-total fig <?= $tone ?>"><?= $sign ?><?= fmt_figure($amount, (int) $r['decimals']) ?></div>
-  <div class="t-fine ink-3 mt-1"><span class="ccy-code"><?= e($r['currency_code']) ?></span></div>
+  <div class="t-fine ink-3 mt-1">
+    <span class="ccy-code"><?= e($r['currency_code']) ?></span>
+    <?php if ($inBase !== null): ?>
+      <span class="ms-2 fig">≈ <?= $valuation->figure($inBase) ?> <?= e($valuation->base) ?></span>
+    <?php endif; ?>
+  </div>
   <?php if ($paired): ?>
     <div class="fig t-fine mt-3" style="padding:var(--s-2) var(--s-3);background:var(--paper-2);border:1px solid var(--rule-hair);border-radius:var(--r-2)">
       <?= e(fmt_number($amount, (int) $r['decimals'])) ?> <?= e($r['currency_code']) ?> →

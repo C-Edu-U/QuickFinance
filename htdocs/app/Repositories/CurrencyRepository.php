@@ -28,7 +28,7 @@ final class CurrencyRepository
     public function forUser(int $userId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT c.*, uc.position AS user_position
+            'SELECT c.*, uc.position AS user_position, uc.intraday
              FROM user_currencies uc JOIN currencies c ON c.code = uc.currency_code
              WHERE uc.user_id = ? ORDER BY uc.position, c.position'
         );
@@ -54,6 +54,37 @@ final class CurrencyRepository
         );
         $stmt->execute([$userId]);
         return $stmt->fetchAll();
+    }
+
+    /** @return list<array<string, mixed>> active catalog currencies the user has not added yet */
+    public function notForUser(int $userId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.* FROM currencies c LEFT JOIN user_currencies uc ON uc.currency_code = c.code AND uc.user_id = ?
+             WHERE c.is_active = 1 AND uc.user_id IS NULL ORDER BY c.code'
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
+    /** Adds one currency at the end of the user's list; $intraday: refresh its rate during the day. */
+    public function addForUser(int $userId, string $code, bool $intraday = false): void
+    {
+        $this->db->prepare(
+            'INSERT IGNORE INTO user_currencies (user_id, currency_code, position, intraday)
+             SELECT ?, ?, COALESCE(MAX(position), 0) + 1, ? FROM user_currencies WHERE user_id = ?'
+        )->execute([$userId, $code, $intraday ? 1 : 0, $userId]);
+    }
+
+    public function setIntraday(int $userId, string $code, bool $on): void
+    {
+        $this->db->prepare('UPDATE user_currencies SET intraday = ? WHERE user_id = ? AND currency_code = ?')
+            ->execute([$on ? 1 : 0, $userId, $code]);
+    }
+
+    public function removeForUser(int $userId, string $code): void
+    {
+        $this->db->prepare('DELETE FROM user_currencies WHERE user_id = ? AND currency_code = ?')->execute([$userId, $code]);
     }
 
     /** Replaces the user's selection, keeping the global order. @param list<string> $codes */

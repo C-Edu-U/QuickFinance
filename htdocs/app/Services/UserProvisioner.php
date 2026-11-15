@@ -19,6 +19,9 @@ use Throwable;
  */
 final class UserProvisioner
 {
+    /** Currencies a new user starts with; any other one in the catalog can be added in Preferences. */
+    public const DEFAULT_CURRENCIES = ['USD', 'EUR', 'COP', 'MXN', 'BRL', 'ARS', 'GBP', 'THB', 'USDT', 'USDC', 'BTC', 'ETH'];
+
     private PDO $db;
 
     public function __construct(?PDO $db = null)
@@ -43,7 +46,7 @@ final class UserProvisioner
         $this->db->beginTransaction();
         try {
             (new CategoryRepository($this->db))->seedDefaults($userId, $defaults);
-            $currencies->seedForUser($userId, $currencies->activeCodes());
+            $currencies->seedForUser($userId, array_values(array_intersect(self::DEFAULT_CURRENCIES, $currencies->activeCodes())));
             (new UserRepository($this->db))->markProvisioned($userId);
             $this->db->commit();
         } catch (Throwable $e) {

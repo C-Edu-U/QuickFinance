@@ -45,7 +45,8 @@ final class SettingsController
             'active'     => 'settings',
             'tab'        => $tab,
             'profile'    => $user,
-            'currencies' => (new CurrencyRepository())->allWithUserState($this->userId),
+            'mine'       => (new CurrencyRepository())->forUser($this->userId),
+            'others'     => (new CurrencyRepository())->notForUser($this->userId),
             'inUse'      => $inUse,
             'timezones'  => DateTimeZone::listIdentifiers(),
             'today'      => Format::today(),
@@ -73,36 +74,68 @@ final class SettingsController
         return self::done(t('settings.saved'), 'profile');
     }
 
-    public function currencies(Request $request): Response
+    /** Base currency: one of the user's own currencies. */
+    public function base(Request $request): Response
     {
-        $repo = new CurrencyRepository();
-        $known = array_column($repo->allWithUserState($this->userId), 'code');
-        $chosen = $request->input('currencies', []);
-        $chosen = is_array($chosen) ? array_values(array_unique(array_map('strval', $chosen))) : [];
         $base = strtoupper((string) $request->input('base_currency', ''));
-
-        $errors = [];
-        if (array_diff($chosen, $known) !== []) {
-            $errors['currencies'] = t('settings.errors.unknown_currency');
+        if (!in_array($base, $this->myCodes(), true)) {
+            return Response::json(['errors' => ['base_currency' => t('settings.errors.base')]], 422);
         }
-        if (!in_array($base, $known, true)) {
-            $errors['base_currency'] = t('settings.errors.base');
-        } elseif (!in_array($base, $chosen, true)) {
-            $chosen[] = $base;   // the base currency is always on
-        }
-        $missing = array_diff((new AccountRepository())->currenciesInUse($this->userId), $chosen);
-        if ($missing !== []) {
-            $errors['currencies'] = t('settings.errors.in_use', ['codes' => implode(', ', $missing)]);
-        }
-        if ($errors !== []) {
-            return Response::json(['errors' => $errors], 422);
-        }
-
-        // Keep the global display order.
-        $ordered = array_values(array_filter($known, static fn (string $c) => in_array($c, $chosen, true)));
-        $repo->setForUser($this->userId, $ordered);
         $this->users->updateBaseCurrency($this->userId, $base);
         return self::done(t('settings.saved'), 'currencies');
+    }
+
+    /** Adds any currency of the catalog to the user's list. */
+    public function addCurrency(Request $request): Response
+    {
+        // Accepts "BOB" or "BOB — Bolivian Boliviano" as typed in the picker.
+        $code = strtoupper(trim(explode(' ', trim((string) $request->input('code', '')))[0]));
+        $repo = new CurrencyRepository();
+        $available = array_column($repo->notForUser($this->userId), 'code');
+        if (in_array($code, $this->myCodes(), true)) {
+            return Response::json(['errors' => ['code' => t('settings.errors.already_added', ['code' => $code])]], 422);
+        }
+        if (!in_array($code, $available, true)) {
+            return Response::json(['errors' => ['code' => t('settings.errors.unknown_currency')]], 422);
+        }
+        $repo->addForUser($this->userId, $code, filter_var($request->input('intraday', false), FILTER_VALIDATE_BOOL));
+        return self::done(t('settings.currency_added', ['code' => $code]), 'currencies');
+    }
+
+    /** Refresh this currency's rate during the day (every few hours) or once a day. */
+    public function intraday(Request $request): Response
+    {
+        $code = strtoupper((string) $request->input('code', ''));
+        if (!in_array($code, $this->myCodes(), true)) {
+            return Response::json(['error' => t('settings.errors.unknown_currency')], 422);
+        }
+        $on = filter_var($request->input('on', false), FILTER_VALIDATE_BOOL);
+        (new CurrencyRepository())->setIntraday($this->userId, $code, $on);
+        return Response::json(['ok' => true, 'message' => t($on ? 'settings.intraday_on' : 'settings.intraday_off', ['code' => $code])]);
+    }
+
+    /** Removes a currency from the user's list; not the base, not one an account uses. */
+    public function removeCurrency(Request $request): Response
+    {
+        $code = strtoupper((string) $request->input('code', ''));
+        $user = Auth::user() ?? [];
+        if (!in_array($code, $this->myCodes(), true)) {
+            return Response::json(['error' => t('settings.errors.unknown_currency')], 422);
+        }
+        if ($code === ($user['base_currency'] ?? '')) {
+            return Response::json(['error' => t('settings.errors.remove_base')], 422);
+        }
+        if (in_array($code, (new AccountRepository())->currenciesInUse($this->userId), true)) {
+            return Response::json(['error' => t('settings.errors.in_use', ['codes' => $code])], 422);
+        }
+        (new CurrencyRepository())->removeForUser($this->userId, $code);
+        return self::done(t('settings.currency_removed', ['code' => $code]), 'currencies');
+    }
+
+    /** @return list<string> */
+    private function myCodes(): array
+    {
+        return array_column((new CurrencyRepository())->forUser($this->userId), 'code');
     }
 
     public function appearance(Request $request): Response

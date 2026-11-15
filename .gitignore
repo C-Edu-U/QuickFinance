@@ -12,3 +12,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Browser-script checks (jsdom): local development only, see tests/browser/run.sh
+tests/browser/
