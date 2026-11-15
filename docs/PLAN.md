@@ -17,7 +17,7 @@ to InfinityFree that works.
 | Email | **None.** InfinityFree does not support it: no invitations, verification or reset emails. The admin resets passwords with `bin/users.php` |
 | First login | Users get a temporary password and must change it; their default categories and currencies are created then |
 | Base currency | Per user, **USD by default** |
-| Default categories | The 53 categories keep their **original names** (from the owner's phone app) |
+| Default categories | The 53 categories from the owner's phone app, **named in English** (renamed from the Portuguese/Spanish originals in Sprint 4) |
 | Language | **English only** for now; every string in `app/lang/en.php` so languages can be added later |
 | Release | **One production release**, after every sprint is finished on `develop`. Until then everything runs in Docker |
 
@@ -180,3 +180,4 @@ rate for a date. Converted figures are derived for display, never stored.
 | `feature/4-base-totals` | Accounts: net worth, groups and a column in the base currency (latest rate). Transactions: period band (in, out, kept, between accounts) and day nets at each day's rate. Detail: base equivalent, market rate and spread | Merged into `sprint/4` |
 | `feature/4-currencies-page` | Currencies page per month: consolidated value, exchange-rate effect, converted volume and fees; holdings per currency with share; rates against the base with 30-day change; your own rates; recent conversions with spread and cost. Demo conversions use market rates | Merged into `sprint/4` |
 | `feature/4-currency-catalog` | 174 currencies (ISO fiat incl. BOB, main stablecoins and cryptos) in the catalog; Preferences: add any, remove one (not the base or one in use), set the base; rates stored for every catalog currency | Merged into `sprint/4` |
+| `feature/4-english-categories` | Default categories in English, for new users and (migration) for existing ones; fees filed under "Fees" | Merged into `sprint/4` |

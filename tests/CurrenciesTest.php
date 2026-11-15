@@ -35,7 +35,7 @@ test('currencies: holdings and the exchange-rate effect of a month', function ()
         [$uid, $c, $cop] = fxUser('Ccy Effect');
         // Spent 400,000 COP on the 15th (rate of the 31st of Jan applies: 4,000 → 100 USD).
         (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $cop, 'amount' => '400000',
-            'category_id' => categoryId($uid, 'expense', 'Fazer compra'), 'occurred_on' => '2001-02-15']);
+            'category_id' => categoryId($uid, 'expense', 'Groceries'), 'occurred_on' => '2001-02-15']);
 
         $body = $c->get('/currencies?month=2001-02')->body;
         assertContains('February 2001', $body);

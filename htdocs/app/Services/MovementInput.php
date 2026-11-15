@@ -43,7 +43,7 @@ final class MovementInput
     public const TAGS_MAX = 10;
 
     /** Category that paired-movement fees are filed under, when the user has it. */
-    private const FEE_CATEGORY = 'Comisiones';
+    private const FEE_CATEGORY = 'Fees';
 
     /**
      * @param array<string, mixed> $in

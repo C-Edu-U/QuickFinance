@@ -20,8 +20,8 @@ test('categories page lists the 53 defaults under their tabs', function () {
     [, $c] = Fixtures::signedIn('Cat Page');
     $page = $c->get('/categories');
     assertSame(200, $page->status);
-    assertContains('Habitação', $page->body);
-    assertContains('Salário', $page->body);
+    assertContains('Housing', $page->body);
+    assertContains('Salary', $page->body);
     assertContains('40 expense · 13 income', $page->body);
     assertContains('aria-current="page"', $page->body, 'sidebar marks Categories');
     assertSame(200, $c->get('/categories?kind=income')->status);
@@ -54,9 +54,9 @@ test('category validation returns errors per field', function () {
 
 test('names are unique per kind, ignoring case and accents', function () {
     [, $c] = Fixtures::signedIn('Cat Dupes');
-    assertSame(422, $c->postJson('/categories', newCategory(['name' => 'habitacao']))->status, 'Habitação exists');
-    assertSame(422, $c->postJson('/categories', newCategory(['name' => '  GASOLINA  ']))->status, 'Gasolina exists');
-    assertSame(200, $c->postJson('/categories', newCategory(['kind' => 'income', 'name' => 'Gasolina']))->status, 'other kind is fine');
+    assertSame(422, $c->postJson('/categories', newCategory(['name' => 'housing']))->status, 'Housing exists');
+    assertSame(422, $c->postJson('/categories', newCategory(['name' => '  FUEL  ']))->status, 'Fuel exists');
+    assertSame(200, $c->postJson('/categories', newCategory(['kind' => 'income', 'name' => 'Fuel']))->status, 'other kind is fine');
 });
 
 test('editing changes name, group, colour and icon but never the kind', function () {

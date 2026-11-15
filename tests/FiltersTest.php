@@ -17,9 +17,9 @@ function filterUser(string $name): array
 {
     [$uid, $a, $c] = ledgerUser($name);
     $l = new Ledger();
-    $fuel = categoryId($uid, 'expense', 'Gasolina');
-    $food = categoryId($uid, 'expense', 'Comida e bebida');
-    $salary = categoryId($uid, 'income', 'Salário');
+    $fuel = categoryId($uid, 'expense', 'Fuel');
+    $food = categoryId($uid, 'expense', 'Food & drink');
+    $salary = categoryId($uid, 'income', 'Salary');
     $ids = [];
     $ids['lunch'] = $l->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => $food, 'occurred_on' => '2026-09-14',
         'description' => 'Almuerzo', 'merchant' => 'Café Quindío', 'tags' => 'nomad'])[0];
@@ -46,7 +46,7 @@ test('filters: search looks in description, merchant, note, category, account an
     [$uid, , , $ids] = filterUser('Flt Search');
     assertSame([$ids['lunch']], matching($uid, ['q' => 'quindío']), 'merchant, any case');
     assertSame([$ids['fuel']], matching($uid, ['q' => 'ROAD']), 'note');
-    assertSame([$ids['fuel']], matching($uid, ['q' => 'gasol']), 'category name');
+    assertSame([$ids['fuel']], matching($uid, ['q' => 'fue']), 'category name');
     assertSame([$ids['lunch']], matching($uid, ['q' => 'noma']), 'tag');
     assertSame([$ids['salary'], $ids['conv']], array_values(array_intersect([$ids['salary'], $ids['conv']], matching($uid, ['q' => 'binance']))), 'account name, either side');
     assertSame([$ids['fuel']], matching($uid, ['q' => '100%']), '% is literal');
@@ -100,7 +100,7 @@ test('filters: URLs, chips, pagination and grouping keep the state', function ()
     assertNotContains('class="band"', $body, 'continuous: no day bands');
     assertContains('02/09/2026', $body, 'continuous: date in the row');
     assertContains('“octane”', $body, 'search chip');
-    assertContains('Gasolina <i class="bi bi-x x"', $body, 'category chip');
+    assertContains('Fuel <i class="bi bi-x x"', $body, 'category chip');
     assertContains('href="/transactions?q=octane&amp;type=expense&amp;group=none"', $body, 'removing the category keeps the rest');
     assertContains(e(t('transactions.clear')), $body);
 

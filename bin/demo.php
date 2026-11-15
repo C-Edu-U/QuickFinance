@@ -146,13 +146,13 @@ for ($m = 5; $m >= 0; $m--) {
 
     // Income: salary in USDT, rent from a flat in Medellín, the odd freelance job.
     if ($date = $d(1)) {
-        $record($income((string) $acc['binance'], 'Salário', '2400.00', $date, ['description' => 'Salary — Acme Corp', 'tags' => 'work']));
+        $record($income((string) $acc['binance'], 'Salary', '2400.00', $date, ['description' => 'Salary — Acme Corp', 'tags' => 'work']));
     }
     if ($date = $d(5)) {
-        $record($income((string) $acc['bancolombia'], 'Renda', '1800000', $date, ['description' => 'Apartment rent', 'tags' => 'passive']));
+        $record($income((string) $acc['bancolombia'], 'Rental income', '1800000', $date, ['description' => 'Apartment rent', 'tags' => 'passive']));
     }
     if ($m % 2 === 0 && ($date = $d(17))) {
-        $record($income((string) $acc['wise'], 'Venda', $amount(280, 650, 2), $date, ['description' => 'Freelance — logo design', 'tags' => 'work']));
+        $record($income((string) $acc['wise'], 'Sales', $amount(280, 650, 2), $date, ['description' => 'Freelance — logo design', 'tags' => 'work']));
     }
 
     // Monthly conversion USDT → COP for living costs, with the exchange fee.
@@ -175,39 +175,39 @@ for ($m = 5; $m >= 0; $m--) {
 
     // Housing and bills.
     if ($date = $d(2)) {
-        $record($expense((string) $acc['revolut'], 'Habitação', '620.00', $date, ['description' => 'Airbnb Medellín', 'card_id' => $card['revolut'], 'tags' => 'nomad, housing']));
+        $record($expense((string) $acc['revolut'], 'Housing', '620.00', $date, ['description' => 'Airbnb Medellín', 'card_id' => $card['revolut'], 'tags' => 'nomad, housing']));
     }
     if ($date = $d(8)) {
-        $record($expense((string) $acc['bancolombia'], 'Pago servicios', $amount(160000, 230000, 0), $date, ['description' => 'Utilities', 'tags' => 'recurring']));
+        $record($expense((string) $acc['bancolombia'], 'Bill payments', $amount(160000, 230000, 0), $date, ['description' => 'Utilities', 'tags' => 'recurring']));
     }
     if ($date = $d(9)) {
-        $record($expense((string) $acc['bancolombia'], 'Conta de telefone', '68000', $date, ['description' => 'Claro mobile plan', 'tags' => 'recurring']));
+        $record($expense((string) $acc['bancolombia'], 'Phone bill', '68000', $date, ['description' => 'Claro mobile plan', 'tags' => 'recurring']));
     }
     if ($date = $d(10)) {
-        $record($expense((string) $acc['revolut'], 'Digital', '15.00', $date, ['description' => 'Figma subscription', 'card_id' => $card['revolut'], 'tags' => 'work, recurring']));
-        $record($expense((string) $acc['revolut'], 'Entretenimento', '13.99', $date, ['description' => 'Netflix', 'card_id' => $card['revolut'], 'tags' => 'recurring']));
+        $record($expense((string) $acc['revolut'], 'Digital services', '15.00', $date, ['description' => 'Figma subscription', 'card_id' => $card['revolut'], 'tags' => 'work, recurring']));
+        $record($expense((string) $acc['revolut'], 'Entertainment', '13.99', $date, ['description' => 'Netflix', 'card_id' => $card['revolut'], 'tags' => 'recurring']));
     }
     if ($date = $d(4)) {
-        $record($expense((string) $acc['wise'], 'Escritório', '180.00', $date, ['description' => 'Coworking — monthly pass', 'tags' => 'work, nomad']));
+        $record($expense((string) $acc['wise'], 'Office', '180.00', $date, ['description' => 'Coworking — monthly pass', 'tags' => 'work, nomad']));
     }
 
     // Food, drinks, transport: several times a month.
     foreach ([3, 7, 11, 14, 18, 21, 25, 28] as $day) {
         if ($date = $d($day)) {
-            $record($expense((string) $acc['bancolombia'], 'Fazer compra', $amount(90000, 290000, 0), $date,
+            $record($expense((string) $acc['bancolombia'], 'Groceries', $amount(90000, 290000, 0), $date,
                 ['description' => 'Groceries', 'merchant' => mt_rand(0, 1) ? 'Éxito' : 'Carulla', 'card_id' => $card['bancolombia']]));
         }
     }
     foreach ([2, 5, 9, 12, 16, 19, 23, 26, 29] as $day) {
         if ($date = $d($day)) {
-            $record($expense((string) $acc['cash_cop'], 'Comida e bebida', $amount(18000, 65000, 0), $date,
+            $record($expense((string) $acc['cash_cop'], 'Food & drink', $amount(18000, 65000, 0), $date,
                 ['description' => 'Lunch', 'merchant' => ['Café Quindío', 'Crepes & Waffles', 'El Cielo Bistro', 'Mercado del Río'][mt_rand(0, 3)]]));
         }
     }
     foreach ([4, 13, 22, 27] as $day) {
         if ($date = $d($day)) {
-            $record($expense((string) $acc['cash_cop'], 'Bebidas', $amount(9000, 24000, 0), $date, ['description' => 'Specialty coffee']));
-            $record($expense((string) $acc['revolut'], 'Transporte', $amount(4, 22, 2), $date, ['description' => 'Uber', 'card_id' => $card['revolut']]));
+            $record($expense((string) $acc['cash_cop'], 'Drinks', $amount(9000, 24000, 0), $date, ['description' => 'Specialty coffee']));
+            $record($expense((string) $acc['revolut'], 'Transport', $amount(4, 22, 2), $date, ['description' => 'Uber', 'card_id' => $card['revolut']]));
         }
     }
     if ($date = $d(20)) {
@@ -216,10 +216,10 @@ for ($m = 5; $m >= 0; $m--) {
 
     // Small adjustments: they count in balances but not in spending averages.
     if ($date = $d(12)) {
-        $record($income((string) $acc['revolut'], 'Outro', $amount(2, 9, 2), $date, ['description' => 'Revolut cashback', 'adjustment' => 'cashback']));
+        $record($income((string) $acc['revolut'], 'Other income', $amount(2, 9, 2), $date, ['description' => 'Revolut cashback', 'adjustment' => 'cashback']));
     }
     if ($date = $d(28)) {
-        $record($income((string) $acc['binance'], 'Outro', $amount(8, 16, 2), $date, ['description' => 'Simple Earn interest', 'adjustment' => 'interest']));
+        $record($income((string) $acc['binance'], 'Other income', $amount(8, 16, 2), $date, ['description' => 'Simple Earn interest', 'adjustment' => 'interest']));
     }
 }
 
@@ -231,20 +231,20 @@ $record(['type' => 'trade', 'from_account_id' => $acc['binance'], 'to_account_id
     'to_amount' => $convert('500', 'USDT', 'BTC', $back(20), 0.001, 8), 'fee' => '0.50', 'occurred_on' => $back(20), 'description' => 'Buy BTC (dip)', 'tags' => 'crypto']);
 $record(['type' => 'conversion', 'from_account_id' => $acc['wise'], 'to_account_id' => $acc['nubank'], 'amount' => '300.00',
     'to_amount' => $convert('300', 'EUR', 'BRL', $back(110), 0.012, 2), 'fee' => '1.80', 'occurred_on' => $back(110), 'description' => 'EUR → BRL for São Paulo', 'tags' => 'trip']);
-$record($expense((string) $acc['revolut'], 'Viagem', '312.00', $back(108), ['description' => 'Flight BOG → GRU', 'tags' => 'trip', 'card_id' => $card['revolut']]));
-$record($expense((string) $acc['nubank'], 'Habitação', '1250.00', $back(104), ['description' => 'Hotel São Paulo — 5 nights', 'tags' => 'trip', 'card_id' => $card['nubank']]));
-$record($expense((string) $acc['nubank'], 'Comida e bebida', '186.40', $back(103), ['description' => 'Dinner in Vila Madalena', 'tags' => 'trip', 'card_id' => $card['nubank']]));
-$record($expense((string) $acc['nubank'], 'Saúde', '320.00', $back(101), ['description' => 'Medical consultation', 'tags' => 'trip, health',
+$record($expense((string) $acc['revolut'], 'Travel', '312.00', $back(108), ['description' => 'Flight BOG → GRU', 'tags' => 'trip', 'card_id' => $card['revolut']]));
+$record($expense((string) $acc['nubank'], 'Housing', '1250.00', $back(104), ['description' => 'Hotel São Paulo — 5 nights', 'tags' => 'trip', 'card_id' => $card['nubank']]));
+$record($expense((string) $acc['nubank'], 'Food & drink', '186.40', $back(103), ['description' => 'Dinner in Vila Madalena', 'tags' => 'trip', 'card_id' => $card['nubank']]));
+$record($expense((string) $acc['nubank'], 'Health', '320.00', $back(101), ['description' => 'Medical consultation', 'tags' => 'trip, health',
     'note' => "Travel insurance should reimburse this.\nClaim number pending."]));
-$record($income((string) $acc['nubank'], 'Restituição', '320.00', $back(60), ['description' => 'Insurance reimbursement', 'adjustment' => 'refund', 'tags' => 'health']));
-$record($expense((string) $acc['revolut'], 'Seguro', '240.00', $back(150), ['description' => 'Travel insurance — yearly', 'card_id' => $card['revolut']]));
-$record($expense((string) $acc['revolut'], 'Roupas', '89.90', $back(45), ['description' => 'Running shoes', 'card_id' => $card['revolut']]));
-$record($expense((string) $acc['revolut'], 'Educação', '49.00', $back(33), ['description' => 'Online course', 'tags' => 'work']));
-$record($income((string) $acc['revolut'], 'Dividendos', '86.20', $back(25), ['description' => 'VOO dividends', 'tags' => 'investment']));
-$record($expense((string) $acc['binance'], 'Comisiones', '3.10', $back(15), ['description' => 'Network withdrawal fee', 'adjustment' => 'fee']));
+$record($income((string) $acc['nubank'], 'Reimbursement', '320.00', $back(60), ['description' => 'Insurance reimbursement', 'adjustment' => 'refund', 'tags' => 'health']));
+$record($expense((string) $acc['revolut'], 'Insurance', '240.00', $back(150), ['description' => 'Travel insurance — yearly', 'card_id' => $card['revolut']]));
+$record($expense((string) $acc['revolut'], 'Clothing', '89.90', $back(45), ['description' => 'Running shoes', 'card_id' => $card['revolut']]));
+$record($expense((string) $acc['revolut'], 'Education', '49.00', $back(33), ['description' => 'Online course', 'tags' => 'work']));
+$record($income((string) $acc['revolut'], 'Dividends', '86.20', $back(25), ['description' => 'VOO dividends', 'tags' => 'investment']));
+$record($expense((string) $acc['binance'], 'Fees', '3.10', $back(15), ['description' => 'Network withdrawal fee', 'adjustment' => 'fee']));
 $record(['type' => 'transfer', 'from_account_id' => $acc['revolut'], 'to_account_id' => $acc['cash_usd'], 'amount' => '200.00',
     'occurred_on' => $back(9), 'description' => 'Cash for the trip to Cartagena', 'tags' => 'trip']);
-$record($expense((string) $acc['cash_usd'], 'Viagem', '146.00', $back(7), ['description' => 'Boat tour, Rosario islands', 'tags' => 'trip',
+$record($expense((string) $acc['cash_usd'], 'Travel', '146.00', $back(7), ['description' => 'Boat tour, Rosario islands', 'tags' => 'trip',
     'exclude_from_stats' => true]));
 
 /* ---------- Saved views ---------- */

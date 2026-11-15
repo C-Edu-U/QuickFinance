@@ -13,7 +13,7 @@ use function Tests\Support\test;
 test('detail panel: an expense with every optional field', function () {
     [$uid, $a, $c] = ledgerUser('Det Expense');
     $card = (new CardRepository())->create($uid, ['account_id' => $a['cop'], 'name' => 'Visa', 'kind' => 'debit', 'last4' => '4471']);
-    [$id] = (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => categoryId($uid, 'expense', 'Comida e bebida'),
+    [$id] = (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['cop'], 'amount' => '38000', 'category_id' => categoryId($uid, 'expense', 'Food & drink'),
         'occurred_on' => '2026-09-14', 'description' => 'Almuerzo', 'merchant' => 'Café Quindío', 'card_id' => $card, 'adjustment' => 'fee',
         'tags' => 'nomad, work', 'note' => "Line one\n<b>not bold</b>", 'exclude_from_stats' => true]);
 
@@ -21,7 +21,7 @@ test('detail panel: an expense with every optional field', function () {
     assertSame(200, $res->status);
     $html = $res->body;
     assertNotContains('<html', $html, 'a fragment, not a page');
-    foreach (['Almuerzo', '−38,000', 'Comida e bebida', 'Bancolombia', 'Visa ···4471', 'Café Quindío', '>Fee<', '14/09/2026', 'Left out', 'Line one'] as $needle) {
+    foreach (['Almuerzo', '−38,000', 'Food &amp; drink', 'Bancolombia', 'Visa ···4471', 'Café Quindío', '>Fee<', '14/09/2026', 'Left out', 'Line one'] as $needle) {
         assertContains($needle, $html, $needle);
     }
     assertContains('href="/transactions?tag=nomad">#nomad</a>', $html, 'tags link to the filter');
@@ -46,7 +46,7 @@ test('detail panel: a conversion shows both sides, the applied rate and the fee'
 test("detail panel: another user's movement or a bad id is 404", function () {
     [$owner, $a] = ledgerUser('Det Owner');
     [, , $intruder] = ledgerUser('Det Intruder');
-    [$id] = (new Ledger())->save($owner, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($owner, 'expense', 'Gasolina'), 'description' => 'Owner secret']);
+    [$id] = (new Ledger())->save($owner, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($owner, 'expense', 'Fuel'), 'description' => 'Owner secret']);
     $res = $intruder->get("/transactions/{$id}/detail");
     assertSame(404, $res->status);
     assertNotContains('Owner secret', $res->body);
@@ -55,7 +55,7 @@ test("detail panel: another user's movement or a bad id is 404", function () {
 
 test('the transactions page carries the detail panel', function () {
     [$uid, $a, $c] = ledgerUser('Det Page');
-    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($uid, 'expense', 'Gasolina')]);
+    (new Ledger())->save($uid, ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '9', 'category_id' => categoryId($uid, 'expense', 'Fuel')]);
     $body = $c->get('/transactions')->body;
     assertContains('id="txDrawer"', $body);
     assertContains('id="txDrawerEdit"', $body);

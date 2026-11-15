@@ -75,7 +75,7 @@ Confirmed, present in the prototype:
 
 - Five movement types: expense, income, transfer, conversion, crypto trade.
   The last three are paired movements between two accounts.
-- 53 categories carried over verbatim from the user's current phone app
+- 53 default categories based on the user's current phone app, named in English
   (40 expense, 13 income), plus user-created categories with custom icon,
   colour, group and monthly budget.
 - Adjustment roles — fee, cashback, interest earned, interest paid, refund,
