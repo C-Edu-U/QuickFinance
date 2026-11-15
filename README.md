@@ -17,9 +17,14 @@ private ledger per user.
 Requires Docker Desktop.
 
 ```bash
+cp .env.example .env        # first time: set QF_ADMIN_EMAIL / QF_ADMIN_PASSWORD
 docker compose up -d --build                                  # first time, or after Dockerfile changes
-docker compose exec app php /var/www/database/migrate.php     # apply pending migrations
 ```
+
+Every start of the `app` container applies pending migrations and makes sure
+the **preset admin** from `.env` exists, so you can always sign in with
+`QF_ADMIN_EMAIL` / `QF_ADMIN_PASSWORD`. An existing account is never changed,
+password included. See what happened with `docker compose logs app`.
 
 | URL | What |
 |---|---|
@@ -37,10 +42,10 @@ To change versions or ports, copy `.env.example` to `.env` and edit it.
 
 ## Users
 
-There is no signup and no email. The admin manages accounts with `bin/users.php`:
+There is no signup and no email. Your own admin account is the preset one
+(see above). Other accounts are managed with `bin/users.php`:
 
 ```bash
-docker compose exec app php /var/www/bin/users.php create --email=you@example.com --name="Your Name" --admin
 docker compose exec app php /var/www/bin/users.php create --email=ana@example.com --name="Ana"
 docker compose exec app php /var/www/bin/users.php reset-password --email=ana@example.com
 docker compose exec app php /var/www/bin/users.php list          # also: deactivate, activate
