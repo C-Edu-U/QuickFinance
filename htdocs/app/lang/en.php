@@ -112,6 +112,15 @@ return [
         'budgets'       => 'Budgets',
         'budgets_empty' => 'Monthly limits per category, with progress and a month-end projection, will show here.',
         'to_budgets'    => 'Budgets',
+        'cashflow'      => 'Money in and out',
+        'cashflow_note' => 'The last :count :kind, in :code; the line is what was kept',
+        'kinds_plural'  => ['week' => 'weeks', 'month' => 'months', 'quarter' => 'quarters', 'year' => 'years'],
+        'period'        => 'Period',
+        'where'         => 'Where it went',
+        'where_note'    => 'Spending per category in the period, fees included, in :code',
+        'no_spending'   => 'No spending in this period.',
+        'other_categories' => 'Everything else',
+        'uncategorised' => 'No category',
     ],
 
     'transactions' => [
