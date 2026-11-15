@@ -19,6 +19,14 @@ $signed = static fn (float $v): string => ($v >= 0 ? '+' : '') . $valuation->fig
 $pct = static fn (float $v, bool $sign = false): string => ($sign && $v >= 0 ? '+' : '')
     . e(fmt_number(number_format($v, 1, '.', ''), 1)) . ' %';
 
+// Short axis figures: 950, 3.9k, 1.2M (locale decimal mark).
+$compact = static function (float $v): string {
+    $a = abs($v);
+    [$div, $unit] = $a >= 1e6 ? [1e6, 'M'] : ($a >= 1e3 ? [1e3, 'k'] : [1, '']);
+    $dec = $div > 1 && $a / $div < 10 ? 1 : 0;
+    return fmt_number(number_format($v / $div, $dec, '.', ''), $dec) . $unit;
+};
+
 $count = $o->counts['all'] === 1 ? t('transactions.sub_one') : t('transactions.sub', ['count' => $o->counts['all']]);
 $sub = t('overview.sub', ['from' => fmt_date($period->from), 'to' => fmt_date($period->to), 'count' => $count]);
 if ($left !== null) {
@@ -134,7 +142,7 @@ if ($left !== null) {
           <?php endforeach; ?>
         </tbody>
         <tfoot>
-          <tr>
+          <tr class="d-none d-sm-table-row">
             <td class="colhead"><?= e(t('overview.total')) ?></td>
             <td class="d-none d-md-table-cell"></td>
             <td class="d-none d-md-table-cell"></td>
@@ -212,6 +220,82 @@ if ($left !== null) {
   </div>
 
   <div class="col-xl-5">
+    <!-- Cash flow: in and out per period; the line is what was kept -->
+    <div class="sheet mb-4" id="cashflowCard">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title"><?= e(t('overview.cashflow')) ?></h2>
+          <div class="note"><?= e(t('overview.cashflow_note', ['count' => count($o->cashflow), 'kind' => t('overview.kinds_plural.' . $period->kind), 'code' => $base])) ?></div>
+        </div>
+      </div>
+      <div class="sheet-bd">
+        <?php
+        $flow = $o->cashflow;
+        $top = max(1.0, ...array_map(static fn ($f) => max($f['in'], $f['out'], $f['net']), $flow));
+        $low = min(0.0, ...array_map(static fn ($f) => $f['net'], $flow));
+        // A round top for the scale (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times a power of ten), halved for the middle line.
+        $mag = 10 ** floor(log10($top));
+        foreach ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as $step) {
+            if ($step * $mag >= $top) {
+                $top = $step * $mag;
+                break;
+            }
+        }
+        $W = 600;
+        $H = 160;
+        $y = static fn (float $v): float => round($H * ($top - $v) / ($top - $low), 2);
+        $gw = $W / count($flow);
+        $bw = $gw * 0.28;
+        // The lowest kept value gets a tick only when it sits clearly below zero (labels would overlap).
+        $ticks = ($y($low) - $y(0)) / $H > 0.12 ? [$top, $top / 2, 0.0, $low] : [$top, $top / 2, 0.0];
+        $points = [];
+        ?>
+        <div class="cf" aria-hidden="true">
+          <div class="cf-plot">
+            <?php foreach ($ticks as $g): ?>
+              <span class="cf-tick fig" style="top:<?= number_format($y($g) / $H * 100, 2, '.', '') ?>%"><?= e($compact($g)) ?></span>
+            <?php endforeach; ?>
+            <svg viewBox="0 0 <?= $W ?> <?= $H ?>" preserveAspectRatio="none" focusable="false">
+              <?php foreach ([$top, $top / 2] as $g): ?>
+                <line class="cf-grid" x1="0" x2="<?= $W ?>" y1="<?= $y($g) ?>" y2="<?= $y($g) ?>" vector-effect="non-scaling-stroke"/>
+              <?php endforeach; ?>
+              <?php foreach ($flow as $i => $f):
+                  $x = $i * $gw + $gw * 0.18;
+                  $points[] = round($i * $gw + $gw / 2, 2) . ',' . $y($f['net']); ?>
+                <g>
+                  <title><?= e($f['period']->label() . ' · ' . t('overview.money_in') . ' ' . $valuation->number($f['in']) . ' · ' . t('overview.money_out') . ' ' . $valuation->number($f['out']) . ' · ' . t('overview.kept') . ' ' . $valuation->number($f['net'])) ?></title>
+                  <rect class="cf-hit" x="<?= round($i * $gw, 2) ?>" y="0" width="<?= round($gw, 2) ?>" height="<?= $H ?>"/>
+                  <rect class="cf-in" x="<?= round($x, 2) ?>" y="<?= $y($f['in']) ?>" width="<?= round($bw, 2) ?>" height="<?= max(0, $y(0) - $y($f['in'])) ?>"/>
+                  <rect class="cf-out" x="<?= round($x + $bw + $gw * 0.04, 2) ?>" y="<?= $y($f['out']) ?>" width="<?= round($bw, 2) ?>" height="<?= max(0, $y(0) - $y($f['out'])) ?>"/>
+                </g>
+              <?php endforeach; ?>
+              <line class="cf-zero" x1="0" x2="<?= $W ?>" y1="<?= $y(0) ?>" y2="<?= $y(0) ?>" vector-effect="non-scaling-stroke"/>
+              <polyline class="cf-net" points="<?= implode(' ', $points) ?>" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+          <div class="cf-axis">
+            <?php foreach ($flow as $f): ?>
+              <span class="<?= $f['period']->from === $period->from ? 'on' : '' ?>"><?= e($f['period']->shortLabel()) ?></span>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <div class="cf-legend t-fine ink-2" aria-hidden="true">
+          <span><i class="cf-key cf-key-in"></i><?= e(t('overview.money_in')) ?></span>
+          <span><i class="cf-key cf-key-out"></i><?= e(t('overview.money_out')) ?></span>
+          <span><i class="cf-key cf-key-net"></i><?= e(t('overview.kept')) ?></span>
+        </div>
+        <table class="visually-hidden" id="cashflowData">
+          <caption><?= e(t('overview.cashflow')) ?></caption>
+          <thead><tr><th><?= e(t('overview.period')) ?></th><th><?= e(t('overview.money_in')) ?></th><th><?= e(t('overview.money_out')) ?></th><th><?= e(t('overview.kept')) ?></th></tr></thead>
+          <tbody>
+            <?php foreach ($flow as $f): ?>
+              <tr><th><?= e($f['period']->label()) ?></th><td><?= e($valuation->number($f['in'])) ?></td><td><?= e($valuation->number($f['out'])) ?></td><td><?= e($valuation->number($f['net'])) ?></td></tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Budgets: filled once the Budgets module exists -->
     <div class="sheet" id="budgetsCard">
       <div class="sheet-hd">
@@ -223,6 +307,47 @@ if ($left !== null) {
       <div class="sheet-bd t-fine ink-3"><?= e(t('overview.budgets_empty')) ?></div>
     </div>
   </div>
+</div>
+
+<!-- Where it went: spending per category, fees included -->
+<div class="sheet mt-4" id="categoriesCard">
+  <div class="sheet-hd">
+    <div>
+      <h2 class="sheet-title"><?= e(t('overview.where')) ?></h2>
+      <div class="note"><?= e(t('overview.where_note', ['code' => $base])) ?></div>
+    </div>
+    <a class="btn btn-quiet btn-sm" href="<?= e($o->filters()->url(['type' => 'expense'])) ?>"><?= e(t('overview.to_ledger')) ?></a>
+  </div>
+  <?php if ($o->categories === []): ?>
+    <div class="sheet-bd t-fine ink-3"><?= e(t('overview.no_spending')) ?></div>
+  <?php else:
+      $largest = $o->categories[0]['value'];
+      $spentAll = array_sum(array_column($o->categories, 'value')) + $o->otherCategories;
+      $rows = $o->categories;
+      if ($o->otherCategories >= 0.005) {
+          $rows[] = ['id' => null, 'name' => t('overview.other_categories'), 'color' => 'var(--ink-3)', 'value' => $o->otherCategories, 'other' => true];
+      } ?>
+    <div class="sheet-bd">
+      <ul class="spend" id="categoryRows">
+        <?php foreach ($rows as $c):
+            $share = $spentAll > 0 ? $c['value'] / $spentAll * 100 : 0.0; ?>
+          <li>
+            <span class="spend-name">
+              <span class="swatch swatch-sm" style="background:<?= e($c['color']) ?>" aria-hidden="true"></span>
+              <?php if ($c['id'] !== null): ?>
+                <a href="<?= e($o->filters()->url(['category' => [$c['id']]])) ?>"><?= e($c['name']) ?></a>
+              <?php else: ?>
+                <span><?= e($c['name']) ?></span>
+              <?php endif; ?>
+            </span>
+            <span class="meter spend-bar" aria-hidden="true"><span style="width:<?= number_format(min(100, $c['value'] / $largest * 100), 1, '.', '') ?>%;background:<?= empty($c['other']) ? 'var(--accent)' : 'var(--ink-3)' ?>"></span></span>
+            <span class="spend-val fig"><?= $valuation->figure($c['value']) ?></span>
+            <span class="spend-share fig t-fine ink-3"><?= $pct($share) ?></span>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
 </div>
 
 </div>

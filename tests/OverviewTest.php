@@ -123,3 +123,69 @@ test("overview: only the signed-in user's money", function () {
         clearTestRates();
     }
 });
+
+test('overview: cash flow over the last six periods, this one highlighted', function () {
+    clearTestRates();
+    try {
+        [$uid, $c, $cop, $usd] = fxUser('Overview Flow');
+        $ledger = new Ledger();
+        $salary = categoryId($uid, 'income', 'Salary');
+        $ledger->save($uid, ['type' => 'income', 'account_id' => $usd, 'amount' => '300', 'category_id' => $salary, 'occurred_on' => '2001-01-05']);
+        $ledger->save($uid, ['type' => 'income', 'account_id' => $usd, 'amount' => '500', 'category_id' => $salary, 'occurred_on' => '2001-02-10']);
+        $ledger->save($uid, ['type' => 'expense', 'account_id' => $cop, 'amount' => '1000000',
+            'category_id' => categoryId($uid, 'expense', 'Groceries'), 'occurred_on' => '2001-02-15']);
+        $ledger->save($uid, ['type' => 'income', 'account_id' => $usd, 'amount' => '999', 'category_id' => $salary, 'occurred_on' => '2001-03-01']);
+
+        $body = $c->get('/dashboard?period=month&date=2001-02-01')->body;
+        assertContains('The last 6 months, in USD', $body);
+        preg_match('#<table class="visually-hidden" id="cashflowData">.*?<tbody>(.*?)</tbody>#s', $body, $m);
+        $rows = array_map(static fn (string $r) => trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</th>', '</td>'], [' ', ' | '], $r)))),
+            explode('</tr>', trim($m[1] ?? '')));
+        assertSame(['September 2000 0.00 | 0.00 | 0.00 |', 'October 2000 0.00 | 0.00 | 0.00 |', 'November 2000 0.00 | 0.00 | 0.00 |',
+            'December 2000 0.00 | 0.00 | 0.00 |', 'January 2001 300.00 | 0.00 | 300.00 |', 'February 2001 500.00 | 250.00 | 250.00 |'],
+            array_values(array_filter($rows)), 'six months, oldest first; March is after the period');
+        assertContains('<span class="on">Feb</span>', $body, 'the period is highlighted on the axis');
+        assertSame(6, substr_count($body, 'class="cf-in"'));
+
+        $quarters = $c->get('/dashboard?period=quarter&date=2001-02-01')->body;
+        assertContains('The last 6 quarters, in USD', $quarters);
+        assertContains('Q1 2001 1,799.00 | 250.00 | 1,549.00', preg_replace('/\s+/', ' ', strip_tags(str_replace(['</th>', '</td>'], [' ', ' | '], $quarters))));
+    } finally {
+        clearTestRates();
+    }
+});
+
+test('overview: where it went, by category, fees included, the rest grouped', function () {
+    clearTestRates();
+    try {
+        [$uid, $c, $cop, $usd] = fxUser('Overview Where');
+        $ledger = new Ledger();
+        // Nine categories other than "Fees", which the conversion fee below goes to.
+        $names = array_slice(array_filter(array_column((new App\Repositories\CategoryRepository())->forUser($uid, 'expense'), 'name', 'id'),
+            static fn (string $n) => $n !== 'Fees'), 0, 9, true);
+        $amount = 90;
+        foreach ($names as $id => $name) {
+            $ledger->save($uid, ['type' => 'expense', 'account_id' => $usd, 'amount' => (string) $amount, 'category_id' => $id,
+                'occurred_on' => '2001-02-05', 'description' => 'Spent on ' . $name]);
+            $amount -= 10;   // 90, 80 … 10
+        }
+        // A conversion fee lands under "Fees"; a movement left out of statistics does not count.
+        $ledger->save($uid, ['type' => 'conversion', 'from_account_id' => $usd, 'to_account_id' => $cop, 'amount' => '100',
+            'to_amount' => '480000', 'fee' => '5', 'occurred_on' => '2001-02-20']);
+        $ledger->save($uid, ['type' => 'expense', 'account_id' => $usd, 'amount' => '5000', 'category_id' => array_key_first($names),
+            'occurred_on' => '2001-02-21', 'exclude_from_stats' => true]);
+
+        $body = $c->get('/dashboard?period=month&date=2001-02-01')->body;
+        preg_match('#<ul class="spend" id="categoryRows">(.*?)</ul>#s', $body, $m);
+        $items = array_values(array_filter(array_map(static fn (string $li) => trim(preg_replace('/\s+/', ' ', strip_tags($li))), explode('</li>', $m[1] ?? ''))));
+        assertSame(8, count($items), 'seven categories and "Everything else"');
+        // Spent: 90 + 80 + … + 10 = 450, plus the 5 fee = 455.
+        assertContains('id="sumOut">455<span class="fig-dec">.00</span>', $body, 'the band counts the same spending');
+        assertSame(reset($names) . ' 90.00 19.8 %', $items[0], 'largest first, with its share');
+        assertSame('Everything else 35.00 7.7 %', $items[7], '20 + 10 + the 5 fee');
+        assertContains('category%5B%5D=' . array_key_first($names), $body, 'a category opens its movements of the period');
+        assertNotContains('5,000', $m[1], 'left out of statistics');
+    } finally {
+        clearTestRates();
+    }
+});

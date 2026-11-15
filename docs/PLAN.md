@@ -196,3 +196,4 @@ Sprint 6 builds them.
 | Module branch | Contents | State |
 |---|---|---|
 | `feature/5-overview` | Overview page: period selector with previous/next, net worth at the end of the period and its change, money in, out and kept with savings rate, balance by currency, the latest movements of the period (a row opens it), budgets card | Merged into `sprint/5` |
+| `feature/5-overview-charts` | Cash flow for the last six periods of the chosen length (in and out bars, kept line, accessible data table) and "Where it went": spending per category with fees, largest seven plus the rest, each linking to its movements | Merged into `sprint/5` |
