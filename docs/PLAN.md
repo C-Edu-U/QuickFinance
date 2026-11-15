@@ -175,10 +175,11 @@ rate for a date. Converted figures are derived for display, never stored.
 | Module branch | Contents | State |
 |---|---|---|
 | `feature/4-browser-checks` | Page-script checks kept in the git-ignored `tests/browser/`, with a runner | Merged into `sprint/4` |
-| `feature/4-demo-data` | `bin/demo.php`: a demo account with six months of sample activity, created on start, `--reset` to rebuild | Merged into `sprint/4` |
+| `feature/4-demo-data` | `bin/demo.php`: a demo account with sample activity, created on start, `--reset` to rebuild | Merged into `sprint/4` |
 | `feature/4-rates` | Rates table (currency-api, fiat + stablecoins + crypto, with history; two mirrors), fetch on demand with retry throttling, `bin/rates.php`, per-user overrides, in-memory conversion table | Merged into `sprint/4` |
 | `feature/4-base-totals` | Accounts: net worth, groups and a column in the base currency (latest rate). Transactions: period band (in, out, kept, between accounts) and day nets at each day's rate. Detail: base equivalent, market rate and spread | Merged into `sprint/4` |
 | `feature/4-currencies-page` | Currencies page per month: consolidated value, exchange-rate effect, converted volume and fees; holdings per currency with share; rates against the base with 30-day change; your own rates; recent conversions with spread and cost. Demo conversions use market rates | Merged into `sprint/4` |
 | `feature/4-currency-catalog` | 174 currencies (ISO fiat incl. BOB, main stablecoins and cryptos) in the catalog; Preferences: add any, remove one (not the base or one in use), set the base; rates stored for every catalog currency | Merged into `sprint/4` |
 | `feature/4-english-categories` | Default categories in English, for new users and (migration) for existing ones; fees filed under "Fees" | Merged into `sprint/4` |
 | `feature/4-credit-accounts` | Account kind "Credit card": debt as a negative balance, purchases grow it, paying it is a transfer; its own group in net worth | Merged into `sprint/4` |
+| `feature/4-demo-bolivia` | Demo rebuilt as a Bolivian digital nomad, last month and this month: BCP, Banco Ganadero, Ganadero Visa and Presto credit cards (BOB), Wise and Takenos (USD), Meru (USDC), Nubank (BRL), Binance (USDT) | Merged into `sprint/4` |
