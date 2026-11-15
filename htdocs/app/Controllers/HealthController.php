@@ -112,8 +112,9 @@ final class HealthController
     {
         $g = t('health.groups.network');
         $targets = [
-            'Rates API (open.er-api.com)' => ['https://open.er-api.com/v6/latest/USD', '"COP"'],
-            'Crypto API (CoinGecko)'      => ['https://api.coingecko.com/api/v3/ping', 'gecko_says'],
+            // The exchange-rate source (two mirrors; either one is enough).
+            'Rates (jsDelivr mirror)'   => ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json', '"cop"'],
+            'Rates (pages.dev mirror)'  => ['https://latest.currency-api.pages.dev/v1/currencies/usd.min.json', '"cop"'],
         ];
 
         $checks = [];
