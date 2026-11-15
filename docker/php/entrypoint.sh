@@ -8,5 +8,6 @@ cd /var/www || exit 1
 
 php database/migrate.php || echo "Start-up: migrations failed, see above."
 php bin/users.php ensure-admin || echo "Start-up: preset admin failed, see above."
+php bin/demo.php || echo "Start-up: demo data failed, see above."
 
 exec docker-php-entrypoint "$@"
