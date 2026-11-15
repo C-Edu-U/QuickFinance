@@ -395,6 +395,28 @@ return [
         ],
     ],
 
+    'views' => [
+        'menu'        => 'Views',
+        'saved_label' => 'Saved views',
+        'none'        => 'No saved views yet.',
+        'save'        => 'Save current filters',
+        'save_hint'   => 'Filter the list first, then save it here.',
+        'title'       => 'Save view',
+        'name'        => 'Name',
+        'name_hint'   => 'For example: Nomad spending',
+        'delete'      => 'Delete view :name',
+        'confirm_delete' => 'Delete the view “:name”? The movements are not affected.',
+        'saved'       => 'View “:name” saved.',
+        'deleted'     => 'View “:name” deleted.',
+        'errors' => [
+            'name_required' => 'Give the view a name.',
+            'name_long'     => 'Use at most :max characters.',
+            'name_taken'    => 'You already have a view with this name.',
+            'no_filters'    => 'Choose at least one filter before saving a view.',
+            'too_many'      => 'You can keep up to :max views. Delete one first.',
+        ],
+    ],
+
     'bulk' => [
         'selected'      => 'selected',
         'select_all'    => 'Select all on this page',

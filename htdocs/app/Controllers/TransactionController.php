@@ -65,6 +65,7 @@ final class TransactionController
             'categories' => $categories,
             'currencies' => (new CurrencyRepository())->forUser($userId),
             'tagNames'   => (new \App\Repositories\TagRepository())->names($userId),
+            'views'      => (new \App\Repositories\SavedViewRepository())->forUser($userId),
             'scripts'    => ['js/transactions.js'],
         ]);
     }

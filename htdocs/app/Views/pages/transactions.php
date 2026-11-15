@@ -173,6 +173,36 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
   <?php if ($f->tag !== ''): ?><input type="hidden" name="tag" value="<?= e($f->tag) ?>"><?php endif; ?>
   <?php if ($f->group === 'none'): ?><input type="hidden" name="group" value="none"><?php endif; ?>
 
+  <div class="div d-none d-lg-block"></div>
+
+  <!-- Saved views -->
+  <?php $currentQuery = $f->canonical(); ?>
+  <div class="drop" id="viewsMenu">
+    <button class="chip" type="button" data-drop><?= e(t('views.menu')) ?><?= $views !== [] ? ' · ' . count($views) : '' ?> <i class="bi bi-chevron-down t-micro"></i></button>
+    <div class="drop-menu left" style="min-width:240px">
+      <div class="drop-lbl"><?= e(t('views.saved_label')) ?></div>
+      <?php if ($views === []): ?>
+        <div class="drop-i t-fine ink-3" style="cursor:default"><?= e(t('views.none')) ?></div>
+      <?php endif; ?>
+      <?php foreach ($views as $v): $isCurrent = $v['query'] === $currentQuery; ?>
+        <div class="d-flex align-items-center">
+          <a class="drop-i" href="<?= e(url('/transactions') . '?' . $v['query'] . ($f->group === 'none' ? '&group=none' : '')) ?>"<?= $isCurrent ? ' aria-current="true"' : '' ?>>
+            <?= e($v['name']) ?><?php if ($isCurrent): ?> <i class="bi bi-check2 tick"></i><?php endif; ?>
+          </a>
+          <button class="btn btn-quiet btn-icon btn-sm" type="button" data-view-delete="<?= (int) $v['id'] ?>"
+                  data-confirm="<?= e(t('views.confirm_delete', ['name' => $v['name']])) ?>"
+                  aria-label="<?= e(t('views.delete', ['name' => $v['name']])) ?>"><i class="bi bi-x"></i></button>
+        </div>
+      <?php endforeach; ?>
+      <div class="drop-sep"></div>
+      <?php if ($f->isActive()): ?>
+        <button class="drop-i" type="button" id="viewSave"><?= e(t('views.save')) ?></button>
+      <?php else: ?>
+        <div class="drop-i t-fine ink-3" style="cursor:default"><?= e(t('views.save_hint')) ?></div>
+      <?php endif; ?>
+    </div>
+  </div>
+
   <?php if ($f->isActive()): ?>
     <a class="chip ms-auto" href="<?= e(url('/transactions') . ($f->group === 'none' ? '?group=none' : '')) ?>"><?= e(t('transactions.clear')) ?></a>
   <?php endif; ?>
@@ -377,6 +407,26 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
     <div class="dlg-ft">
       <button class="btn btn-quiet" type="button" onclick="closeModal('bulkModal')"><?= e(t('common.cancel')) ?></button>
       <button class="btn btn-primary" type="submit"><?= e(t('bulk.apply')) ?></button>
+    </div>
+  </form>
+</div>
+
+<!-- Name a saved view -->
+<div class="veil" id="viewModal" role="dialog" aria-modal="true" aria-labelledby="viewTitle">
+  <form class="dlg dlg-sm" id="viewForm" novalidate onclick="event.stopPropagation()">
+    <div class="dlg-hd">
+      <h2 class="sheet-title" id="viewTitle"><?= e(t('views.title')) ?></h2>
+      <button class="btn btn-quiet btn-icon" type="button" onclick="closeModal('viewModal')" aria-label="<?= e(t('common.close')) ?>"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="dlg-bd">
+      <div class="field" style="margin:0">
+        <label class="lbl" for="viewName"><?= e(t('views.name')) ?></label>
+        <input class="inp" id="viewName" name="name" type="text" maxlength="60" autocomplete="off" placeholder="<?= e(t('views.name_hint')) ?>" required>
+      </div>
+    </div>
+    <div class="dlg-ft">
+      <button class="btn btn-quiet" type="button" onclick="closeModal('viewModal')"><?= e(t('common.cancel')) ?></button>
+      <button class="btn btn-primary" type="submit"><?= e(t('common.save')) ?></button>
     </div>
   </form>
 </div>

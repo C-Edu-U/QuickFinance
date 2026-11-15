@@ -36,6 +36,29 @@
     });
   }
 
+  /* ---------- Saved views ---------- */
+  const viewForm = document.getElementById('viewForm');
+  document.getElementById('viewSave')?.addEventListener('click', () => {
+    clearFieldErrors(viewForm);
+    viewForm.elements.namedItem('name').value = '';
+    openModal('viewModal');
+  });
+  viewForm?.addEventListener('submit', async e => {
+    e.preventDefault();
+    // The server rebuilds the query from these filters; this is only the source.
+    const res = await submitJson(viewForm, '/views', { name: viewForm.elements.namedItem('name').value, query: location.search });
+    if (res) location.href = res.redirect;
+  });
+  page.querySelectorAll('[data-view-delete]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm(b.dataset.confirm)) return;
+    try {
+      const res = await api(`/views/${b.dataset.viewDelete}/delete`, { method: 'POST', data: {} });
+      reloadWithToast(res.message);
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }));
+
   /* ---------- Detail panel ---------- */
   const drawer = document.getElementById('txDrawer');
   const body = document.getElementById('txDrawerBody');
