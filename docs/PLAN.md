@@ -161,4 +161,4 @@ in the base currency) needs exchange rates and moves to Sprint 4.
 | `feature/3b-filters` | Server-side search, type, category, account, currency, tag and period filters in the URL; chips; grouping by day or continuous; pagination keeps the filters | Merged into `sprint/3b` |
 | `feature/3b-detail-drawer` | Detail panel for a movement: every field, then edit or delete | Merged into `sprint/3b` |
 | `feature/3b-bulk-actions` | Select movements on the page; set category (matching kind only), add or remove a tag, include or exclude from statistics, delete | Merged into `sprint/3b` |
-| `feature/3b-saved-views` | Name the current filters and reopen them with one click | Planned |
+| `feature/3b-saved-views` | Name the current filters (stored as a clean, rebuilt query) and reopen them from the Views menu; delete views | Merged into `sprint/3b` |
