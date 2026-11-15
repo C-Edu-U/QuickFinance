@@ -122,6 +122,7 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
           <tr>
             <th><?= e(t('settings.col_currency')) ?></th>
             <th class="d-none d-sm-table-cell"><?= e(t('settings.col_type')) ?></th>
+            <th class="d-none d-md-table-cell" title="<?= e(t('settings.intraday_hint', ['hours' => \App\Services\RateService::REFRESH_HOURS])) ?>"><?= e(t('settings.intraday')) ?></th>
             <th class="num" style="width:110px"></th>
           </tr>
         </thead>
@@ -134,6 +135,11 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
                 <?php if ($isBase): ?><span class="tag tag-accent ms-2"><?= e(t('settings.is_base')) ?></span><?php endif; ?>
               </td>
               <td class="d-none d-sm-table-cell ink-2"><?= e(t('settings.types.' . $c['type'])) ?></td>
+              <td class="d-none d-md-table-cell">
+                <?php if ($c['code'] !== 'USD'): ?>
+                  <label class="switch"><input type="checkbox" data-intraday="<?= e($c['code']) ?>"<?= (int) ($c['intraday'] ?? 0) === 1 ? ' checked' : '' ?> aria-label="<?= e(t('settings.intraday_label', ['code' => $c['code']])) ?>"><span class="tr"></span></label>
+                <?php endif; ?>
+              </td>
               <td class="num">
                 <?php if ($isBase): ?>
                   <span class="t-fine ink-3"><?= e(t('settings.cannot_remove_base')) ?></span>
@@ -160,6 +166,10 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
           <?php foreach ($others as $c): ?><option value="<?= e($c['code'] . ' — ' . $c['name']) ?>"><?php endforeach; ?>
         </datalist>
         <span class="hint"><?= e(t('settings.add_hint', ['count' => count($others) + count($mine)])) ?></span>
+        <label class="d-flex align-items-center gap-2 mt-2" style="cursor:pointer">
+          <input class="chk" type="checkbox" name="intraday" value="1">
+          <span class="t-fine ink-2"><?= e(t('settings.intraday_add')) ?> · <?= e(t('settings.intraday_hint', ['hours' => \App\Services\RateService::REFRESH_HOURS])) ?></span>
+        </label>
       </div>
     </form>
   </div>

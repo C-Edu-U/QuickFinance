@@ -16,17 +16,31 @@ use function Tests\Support\test;
 final class FakeRateSource extends RateSource
 {
     public int $calls = 0;
+    /** @var list<string> */
+    public array $asked = [];
+    public ?string $latestDate = null;
 
     /** @param array<string, array<string, string>|null> $days  date => rates (null = failure) */
-    public function __construct(private array $days)
+    public function __construct(private array $days, private string $first = '2001-01-01')
     {
+    }
+
+    public function firstDay(): string
+    {
+        return $this->first;
     }
 
     public function fetch(?string $date, array $codes): ?array
     {
         $this->calls++;
-        $rates = $this->days[$date ?? 'latest'] ?? null;
-        return $rates === null ? null : ['date' => $date ?? '2001-06-30', 'rates' => $rates];
+        $this->asked[] = $date ?? "latest";
+        $rates = $this->days[$date ?? "latest"] ?? null;
+        // "missing" plays a day the source does not have (both mirrors answer 404).
+        $this->notFound = $rates === "missing";
+        if ($rates === null || $rates === "missing") {
+            return null;
+        }
+        return ["date" => $date ?? ($this->latestDate ?? "2001-06-30"), "rates" => $rates];
     }
 }
 
@@ -122,6 +136,118 @@ test("rates: a user's override applies to that user only", function () {
         assertSame(2400.0, $service->table(['COP'], '2001-05-31', (int) $ana['id'])->perUsd('COP', '2001-05-10'));
         assertTrue($service->overrides((int) $ana['id']) === [], 'none left');
     } finally {
+        clearTestRates();
+    }
+});
+
+/** Pretends the last fetch of $date happened $minutes ago. */
+function ageFetch(string $date, int $minutes): void
+{
+    Database::connection()->prepare('UPDATE rate_fetches SET attempted_at = UTC_TIMESTAMP() - INTERVAL ? MINUTE WHERE rate_date = ?')
+        ->execute([$minutes, $date]);
+}
+
+test('rates: latest is fetched once a day, then every few hours while behind', function () {
+    clearTestRates();
+    try {
+        // The source has not published "today" (2001-06-30) yet: it answers the day before.
+        $source = new FakeRateSource(['latest' => ['USD' => '1', 'COP' => '2500']]);
+        $source->latestDate = '2001-06-29';
+        $service = new RateService(null, $source, '2001-06-30');
+        assertSame('first', $service->ensureLatest());
+        assertSame('', $service->ensureLatest(), 'nothing due right after');
+        assertSame(1, $source->calls);
+
+        ageFetch('2001-06-30', RateService::REFRESH_HOURS * 60 + 1);
+        $source->latestDate = '2001-06-30';
+        assertSame('behind', $service->ensureLatest(), 'stored rates still behind today');
+        assertSame('2001-06-30', $service->latestDate());
+    } finally {
+        clearTestRates();
+    }
+});
+
+test('rates: a failed latest fetch is retried after an hour', function () {
+    clearTestRates();
+    try {
+        $source = new FakeRateSource([]);
+        $service = new RateService(null, $source, '2001-06-30');
+        assertSame('first', $service->ensureLatest());
+        assertSame('', $service->ensureLatest(), 'not within the hour');
+        ageFetch('2001-06-30', 61);
+        assertSame('retry', $service->ensureLatest());
+        assertSame(2, $source->calls);
+    } finally {
+        clearTestRates();
+    }
+});
+
+test('rates: once current, only currencies marked for the day are refreshed', function () {
+    clearTestRates();
+    $db = Database::connection();
+    try {
+        $user = Fixtures::user('Rate Intraday');
+        $repo = new \App\Repositories\CurrencyRepository();
+        $repo->addForUser((int) $user['id'], 'COP', true);
+        $repo->addForUser((int) $user['id'], 'EUR');
+
+        $source = new FakeRateSource(['latest' => ['USD' => '1', 'COP' => '2500', 'EUR' => '1.10']]);
+        $service = new RateService(null, $source, '2001-06-30');
+        assertSame('first', $service->ensureLatest());
+        assertTrue(in_array('COP', $service->intradayCodes(), true), 'COP is marked');
+
+        $source = new FakeRateSource(['latest' => ['USD' => '1', 'COP' => '2600', 'EUR' => '1.20']]);
+        $service = new RateService(null, $source, '2001-06-30');
+        ageFetch('2001-06-30', RateService::REFRESH_HOURS * 60 + 1);
+        assertSame('intraday', $service->ensureLatest());
+        $table = $service->table(['COP', 'EUR'], '2001-06-30');
+        assertSame(2600.0, $table->perUsd('COP', '2001-06-30'), 'refreshed');
+        $eurIntraday = in_array('EUR', $service->intradayCodes(), true);   // another user may have marked it
+        assertSame($eurIntraday ? 1.2 : 1.1, $table->perUsd('EUR', '2001-06-30'), 'unmarked currencies keep the morning rate');
+        assertSame('', $service->ensureLatest(), 'next refresh in a few hours');
+
+        $repo->setIntraday((int) $user['id'], 'COP', false);
+        $row = $db->prepare('SELECT intraday FROM user_currencies WHERE user_id = ? AND currency_code = ?');
+        $row->execute([(int) $user['id'], 'COP']);
+        assertSame(0, (int) $row->fetchColumn(), 'switched off');
+    } finally {
+        clearTestRates();
+    }
+});
+
+test("rates: history fills the days a user's movements need, a few per page", function () {
+    clearTestRates();
+    $db = Database::connection();
+    try {
+        $user = Fixtures::user('Rate History');
+        $id = (int) $user['id'];
+        $db->prepare("INSERT INTO accounts (user_id, name, currency_code, opening_date) VALUES (?, 'Old', 'USD', '2001-02-01')")->execute([$id]);
+        $op = $db->prepare("INSERT INTO operations (user_id, type, occurred_on) VALUES (?, 'expense', ?)");
+        foreach (['2001-02-10', '2001-02-11', '2001-02-12', '2001-02-12', '2001-07-01'] as $day) {
+            $op->execute([$id, $day]);
+        }
+        $source = new FakeRateSource([
+            '2001-02-12' => ['USD' => '1', 'COP' => '2200'],
+            '2001-02-11' => ['USD' => '1', 'COP' => '2190'],
+            '2001-02-10' => ['USD' => '1', 'COP' => '2180'],
+            '2001-02-01' => 'missing',
+        ]);
+        $service = new RateService(null, $source, '2001-06-30');
+        assertSame(0, $service->fillHistory($id, 5, -1), 'out of time budget: nothing fetched');
+        assertSame(0, $source->calls);
+        assertSame(2, $service->fillHistory($id, 2));
+        assertSame(['2001-02-12', '2001-02-11'], $source->asked, 'newest first, within the limit, never today or later');
+        assertSame(1, $service->fillHistory($id, 5));
+        assertSame(['2001-02-12', '2001-02-11', '2001-02-10', '2001-02-01'], $source->asked);
+        assertSame(0, $service->fillHistory($id, 5), 'the source lacks 2001-02-01');
+        assertSame(4, $source->calls, 'an unavailable day is never asked again');
+
+        clearTestRates();
+        $late = new FakeRateSource([], '2001-02-11');
+        (new RateService(null, $late, '2001-06-30'))->fillHistory($id, 9);
+        assertSame(['2001-02-12', '2001-02-11'], $late->asked, "nothing before the source's first day");
+    } finally {
+        $db->exec("DELETE FROM operations WHERE occurred_on BETWEEN '2001-01-01' AND '2001-12-31'");
         clearTestRates();
     }
 });

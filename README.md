@@ -36,7 +36,11 @@ relative to today; rebuild it any time with
 `docker compose exec app php /var/www/bin/demo.php --reset`.
 
 Exchange rates (all currencies, about 200 days of history) are fetched in the
-background on start; pages fetch the latest day on their own when needed.
+background on start. With no cron on the host, pages keep them current on
+their own: the first page of the day fetches the latest rates; currencies
+marked "Refresh during the day" (Preferences → Currencies) are refreshed every
+3 hours; and each page fills a few missing past days that the user's
+movements need, so a long history completes itself in production.
 `docker compose exec app php /var/www/bin/rates.php status` shows what is stored.
 
 | URL | What |

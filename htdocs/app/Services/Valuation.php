@@ -27,6 +27,8 @@ final class Valuation
     {
         $service ??= new RateService();
         $service->ensureLatest();
+        // A few missing days this user's movements need, per page view (no cron on the host).
+        $service->fillHistory((int) $user['id']);
         $codes = array_column((new CurrencyRepository())->forUser((int) $user['id']), 'code');
         $table = $service->table(array_merge($codes, [(string) $user['base_currency']]), Format::today(), (int) $user['id']);
         return new self((string) $user['base_currency'], $table, $service->latestDate() ?: null);

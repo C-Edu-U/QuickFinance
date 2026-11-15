@@ -42,8 +42,22 @@
   const addForm = document.getElementById('addCurrencyForm');
   addForm.addEventListener('submit', e => {
     e.preventDefault();
-    save(addForm, '/settings/currencies/add', { code: addForm.elements.namedItem('code').value });
+    save(addForm, '/settings/currencies/add', {
+      code: addForm.elements.namedItem('code').value,
+      intraday: addForm.elements.namedItem('intraday').checked,
+    });
   });
+
+  // Refresh during the day: saved at once, no reload.
+  document.querySelectorAll('[data-intraday]').forEach(box => box.addEventListener('change', async () => {
+    try {
+      const res = await api('/settings/currencies/intraday', { method: 'POST', data: { code: box.dataset.intraday, on: box.checked } });
+      toast(res.message);
+    } catch (err) {
+      box.checked = !box.checked;
+      toast(err.message, 'err');
+    }
+  }));
 
   document.querySelectorAll('[data-remove-currency]').forEach(b => b.addEventListener('click', async () => {
     try {
