@@ -152,3 +152,27 @@ test('reconcile: refuses bad checks and other users’ accounts', function () {
     assertTrue((new ReconciliationRepository())->find((int) $other['id'], $theirCheck) !== null, 'theirs untouched');
     assertNotContains('Their bank', $c->get('/reconcile')->body);
 });
+
+test('reconcile: currencies and accounts that do not match are marked elsewhere', function () {
+    [$user, $c] = Fixtures::signedIn('Recon Markers');
+    $uid = (int) $user['id'];
+    $usd = reconAccount($uid, 'Checking');
+    $btc = reconAccount($uid, 'Cold wallet', 'BTC', '0.5');
+    $c->postJson('/reconcile', ['account_id' => $usd, 'checked_on' => '2001-01-31', 'actual' => '995.25']);
+    $c->postJson('/reconcile', ['account_id' => $btc, 'checked_on' => '2001-01-31', 'actual' => '0.5']);
+
+    $accounts = $c->get('/accounts')->body;
+    assertContains('Differs by −4.75', $accounts, 'the account that does not match');
+    assertContains('Matches as of 31/01/2001', $accounts, 'the one that does');
+    foreach (['/dashboard', '/currencies'] as $path) {
+        $body = $c->get($path)->body;
+        assertSame(1, substr_count($body, '>Not reconciled</a>'), "{$path}: only USD is marked");
+        assertContains('title="1 account does not match its last balance check"', $body);
+    }
+
+    // The missing card payment, recorded with its date, clears every marker.
+    saveOk($uid, ['type' => 'expense', 'account_id' => $usd, 'amount' => '4.75', 'category_id' => categoryId($uid, 'expense', 'Fees'), 'occurred_on' => '2001-01-20']);
+    assertNotContains('Not reconciled', $c->get('/dashboard')->body);
+    assertContains('Matches as of 31/01/2001', $c->get('/accounts')->body);
+    assertNotContains('Differs by', $c->get('/accounts')->body);
+});

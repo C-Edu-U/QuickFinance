@@ -90,6 +90,7 @@ $codes = array_column($rates, 'code');
               <td>
                 <span class="w-500"><?= e($c['code']) ?></span>
                 <span class="t-fine ink-3 ms-2 d-none d-sm-inline"><?= e($c['name']) ?></span>
+                <?= App\Core\View::partial('reconcile-tag', ['count' => $reconcile->openByCurrency[$c['code']] ?? 0]) ?>
               </td>
               <td class="num fig credit d-none d-md-table-cell"><?= $c['in'] !== '0' && !App\Support\Decimal::isZero($c['in']) ? '+' . fmt_figure($c['in'], $c['decimals']) : '<span class="ink-3">—</span>' ?></td>
               <td class="num fig debit d-none d-md-table-cell"><?= !App\Support\Decimal::isZero($c['out']) ? '−' . fmt_figure($c['out'], $c['decimals']) : '<span class="ink-3">—</span>' ?></td>

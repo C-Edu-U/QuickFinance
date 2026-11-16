@@ -82,4 +82,16 @@ final class ReconcileReport
     {
         return array_sum($this->openByCurrency);
     }
+
+    /** @return array<int, array<string, mixed>> account rows (with status, check and gap) by account id */
+    public function byAccount(): array
+    {
+        $out = [];
+        foreach ($this->groups as $g) {
+            foreach ($g['accounts'] as $a) {
+                $out[(int) $a['id']] = $a;
+            }
+        }
+        return $out;
+    }
 }

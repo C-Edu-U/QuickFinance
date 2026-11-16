@@ -218,3 +218,24 @@ in the backlog.
 | `feature/6-budgets-schema` | Migration: budgets (category, limit and its currency, rollover, first month); limits converted when the base currency changes; a currency a limit uses stays on the list | Merged into `sprint/6` |
 | `feature/6-budgets-page` | Budgets page: month navigation, left to spend, budgeted, spent and month-end projection; per category spent, limit (with what rolled over), left, progress against an even pace, projection; spending without a budget with its average and "Set a limit"; editor comparing the limit with this month and the average | Merged into `sprint/6` |
 | `feature/6-overview-budgets` | Overview budgets card for the month the period ends in, closest to the limit first; demo budgets | Merged into `sprint/6` |
+
+- [x] Whole sprint tested together on a fresh database (145 tests + 11 page-script checks)
+- [x] Approved and merged into `develop`
+
+## Sprint 7 status
+
+Scope notes: reconciliation is per account (each account has one currency, so
+it covers every currency); the Currencies page and the Overview mark a
+currency when one of its accounts does not match. A check records the real
+balance at the end of a day next to the ledger's balance for that day. The
+difference is recomputed from the ledger each time, so recording the missing
+movement with its real date closes it, just as a balance adjustment does. A
+balance adjustment is dated on the day checked, has no category and is left
+out of statistics. Only the latest check of an account can be adjusted;
+deleting a check keeps any adjustment it made.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/7-reconciliation-schema` | Migration: balance checks (account, day, real balance, the ledger's balance then, the adjustment that closed it); exact recorded balance at the end of a day; balance adjustments need no category | Merged into `sprint/7` |
+| `feature/7-reconcile-page` | Reconcile page: open differences in the base currency, matching and never-checked accounts; accounts by currency against their last check, movements since; check dialog with the ledger's balance and the difference as you type; balance adjustment; history of checks | Merged into `sprint/7` |
+| `feature/7-reconciliation-markers` | "Not reconciled" on currencies (Overview, Currencies) and "Differs by" or "Matches as of" on accounts; demo balance checks | Merged into `sprint/7` |

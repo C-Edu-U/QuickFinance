@@ -111,6 +111,12 @@ $kindCounts = array_count_values(array_column($accounts, 'kind'));
                   <div>
                     <div class="w-500"><?= e($a['name']) ?></div>
                     <?php if (!empty($a['last4'])): ?><div class="t-fine ink-3 fig">···<?= e($a['last4']) ?></div><?php endif; ?>
+                    <?php $chk = $checks[(int) $a['id']] ?? null; ?>
+                    <?php if ($chk !== null && $chk['status'] === 'gap'): ?>
+                      <a class="tag tag-flag mt-1" href="<?= e(url('/reconcile')) ?>" onclick="event.stopPropagation()"><?= e(t('reconcile.differs_by', ['amount' => (App\Support\Decimal::isNegative($chk['gap']) ? '−' : '+') . fmt_number(ltrim($chk['gap'], '-'), $dec)])) ?></a>
+                    <?php elseif ($chk !== null && $chk['status'] === 'ok'): ?>
+                      <div class="t-fine ink-3"><?= e(t('reconcile.checked_on', ['date' => fmt_date((string) $chk['check']['checked_on'])])) ?></div>
+                    <?php endif; ?>
                   </div>
                 </div>
               </td>
