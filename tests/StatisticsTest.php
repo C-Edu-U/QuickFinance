@@ -9,6 +9,8 @@ use App\Services\StatsFilters;
 use App\Services\Valuation;
 use Tests\Support\Fixtures;
 
+use function Tests\Support\assertContains;
+use function Tests\Support\assertNotContains;
 use function Tests\Support\assertSame;
 use function Tests\Support\test;
 
@@ -119,4 +121,37 @@ test('statistics: the exchange-rate effect, and one currency in its own units', 
     } finally {
         clearTestRates();
     }
+});
+
+test('statistics page: empty for a new user, then every chart with its numbers', function () {
+    [$user, $c] = Fixtures::signedIn('Stats Page');
+    $uid = (int) $user['id'];
+    assertContains('Nothing to show for this range', $c->get('/statistics')->body);
+
+    $usd = reconAccount($uid, 'USD bank');
+    saveOk($uid, ['type' => 'income', 'account_id' => $usd, 'amount' => '600', 'category_id' => categoryId($uid, 'income', 'Salary'), 'occurred_on' => '2001-04-10']);
+    saveOk($uid, ['type' => 'expense', 'account_id' => $usd, 'amount' => '120', 'category_id' => categoryId($uid, 'expense', 'Groceries'), 'occurred_on' => '2001-04-12']);
+    $body = $c->get('/statistics?range=custom&from=2001-04-01&to=2001-06-30')->body;
+    assertContains('01/04/2001 – 30/06/2001 · 91 days · by month', $body);
+    assertContains('id="savedFig">480<span class="fig-dec">.00</span>', $body);
+    foreach (['worthCard', 'flowCard', 'categoriesCard', 'currencyCard', 'dailyCard', 'weekdayCard', 'budgetCard', 'fxCard', 'compareCard'] as $id) {
+        assertContains('id="' . $id . '"', $body, $id);
+    }
+    assertSame(6, substr_count($body, 'class="cf-plot"'), 'six drawn charts; categories and budgets are bar lists');
+    assertContains('<tr><th>April 2001</th><td>600.00</td><td>120.00</td><td>480.00</td></tr>', $body, 'the money in and out data table');
+    assertContains('<tr><th>June 2001</th><td>1,480.00</td></tr>', $body, 'net worth at the end of June');
+    assertContains('href="/statistics?range=custom&amp;from=2001-04-01&amp;to=2001-06-30&amp;compare=income"', $body, 'the comparison switch keeps the range');
+    assertContains('category%5B%5D=' . categoryId($uid, 'expense', 'Groceries'), $body, 'a category opens its movements');
+
+    // One currency: in its own units, without budgets or exchange-rate effect.
+    $usdOnly = $c->get('/statistics?range=custom&from=2001-04-01&to=2001-06-30&currency=USD')->body;
+    assertContains('Only USD', $usdOnly);
+    assertContains('Within one currency, rates change nothing.', $usdOnly);
+    assertContains('Budgets are kept in USD', $usdOnly);
+
+    // Adjustments: the switch leads to the other view.
+    assertContains('data-off="/statistics?range=custom&amp;from=2001-04-01&amp;to=2001-06-30&amp;adjustments=1"', $body);
+
+    [, $other] = Fixtures::signedIn('Stats Other');
+    assertContains('Nothing to show for this range', $other->get('/statistics?range=custom&from=2001-04-01&to=2001-06-30')->body, 'another user sees none of it');
 });

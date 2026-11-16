@@ -16,6 +16,7 @@ use App\Controllers\PasswordController;
 use App\Controllers\ReconcileController;
 use App\Controllers\SavedViewController;
 use App\Controllers\SettingsController;
+use App\Controllers\StatisticsController;
 use App\Controllers\TransactionController;
 use App\Core\Response;
 use App\Core\Router;
@@ -84,6 +85,9 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/currencies/refresh', [CurrencyController::class, 'refresh']);
     $r->post('/currencies/rates', [CurrencyController::class, 'setOverride']);
     $r->post('/currencies/rates/delete', [CurrencyController::class, 'deleteOverride']);
+
+    // Statistics (Sprint 8)
+    $r->get('/statistics', [StatisticsController::class, 'index']);
 
     // Reconciliation (Sprint 7)
     $r->get('/reconcile', [ReconcileController::class, 'index']);
