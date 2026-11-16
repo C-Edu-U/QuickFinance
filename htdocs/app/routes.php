@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\AccountController;
 use App\Controllers\AuthController;
+use App\Controllers\BudgetController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\CurrencyController;
@@ -43,6 +44,12 @@ $router->group(['auth'], static function (Router $r): void {
 
     // Overview (Sprint 5)
     $r->get('/dashboard', [OverviewController::class, 'index']);
+
+    // Budgets (Sprint 6)
+    $r->get('/budgets', [BudgetController::class, 'index']);
+    $r->post('/budgets', [BudgetController::class, 'store']);
+    $r->post('/budgets/{id}', [BudgetController::class, 'update']);
+    $r->post('/budgets/{id}/delete', [BudgetController::class, 'destroy']);
 
     // Categories (Sprint 2)
     $r->get('/categories', [CategoryController::class, 'index']);

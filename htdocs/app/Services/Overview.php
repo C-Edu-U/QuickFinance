@@ -115,21 +115,9 @@ final class Overview
 
     private function categories(): void
     {
-        $stmt = $this->db->prepare(
-            "SELECT o.occurred_on, e.currency_code, e.category_id, SUM(e.amount) AS total
-             FROM entries e JOIN operations o ON o.id = e.operation_id AND o.user_id = e.user_id
-             WHERE e.user_id = ? AND o.occurred_on BETWEEN ? AND ? AND o.exclude_from_stats = 0
-               AND (e.role = 'fee' OR (e.role = 'main' AND o.type = 'expense'))
-             GROUP BY o.occurred_on, e.currency_code, e.category_id"
-        );
-        $stmt->execute([$this->userId, $this->period->from, $this->period->to]);
         $spent = [];
-        foreach ($stmt->fetchAll() as $r) {
-            $value = $this->valuation->toBase((string) $r['total'], (string) $r['currency_code'], (string) $r['occurred_on']);
-            if ($value !== null) {
-                $key = $r['category_id'] === null ? 0 : (int) $r['category_id'];
-                $spent[$key] = ($spent[$key] ?? 0.0) - $value;
-            }
+        foreach (CategorySpending::byDay($this->db, $this->userId, $this->valuation, $this->period->from, $this->period->to) as $r) {
+            $spent[$r['category']] = ($spent[$r['category']] ?? 0.0) + $r['value'];
         }
         $spent = array_filter($spent, static fn (float $v) => $v >= 0.005);
         arsort($spent);
