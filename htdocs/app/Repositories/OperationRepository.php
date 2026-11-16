@@ -28,9 +28,14 @@ final class OperationRepository
           LEFT JOIN entries f    ON f.operation_id = o.id AND f.role = 'fee'
         SQL;
 
-    /** One row per operation, ready for a list. */
+    /**
+     * One row per operation, ready for a list. STRAIGHT_JOIN keeps operations
+     * first: read newest first from (user_id, occurred_on, id), the page stops
+     * after LIMIT rows. Left to itself the optimizer may start from accounts
+     * and sort every movement of the user to keep fifty.
+     */
     private const LIST_SELECT = <<<'SQL'
-        SELECT o.id, o.type, o.occurred_on, o.description, o.merchant, o.note, o.adjustment, o.card_id, o.exclude_from_stats,
+        SELECT STRAIGHT_JOIN o.id, o.type, o.occurred_on, o.description, o.merchant, o.note, o.adjustment, o.card_id, o.exclude_from_stats,
                o.created_at, o.updated_at,
                m.account_id, ma.name AS account_name, m.amount, m.currency_code, mc.decimals,
                c.id AS category_id, c.name AS category_name, c.color AS category_color, c.icon AS category_icon,
