@@ -20,7 +20,8 @@ use PDO;
  *   recent        the latest movements of the period
  *   cash flow     in, out and kept for this period and the ones before it
  *   categories    where the money went: spending (fees included) per
- *                 category, largest first; refunds net out
+ *                 category, largest first (CategorySpending)
+ *   budgets       the budgets of the month the period ends in (BudgetReport)
  */
 final class Overview
 {
@@ -42,6 +43,8 @@ final class Overview
     public array $categories = [];
     /** Spending of the categories beyond the top ones. */
     public float $otherCategories = 0.0;
+    /** Budgets of the month the period ends in. */
+    public BudgetReport $budgets;
 
     private PDO $db;
 
@@ -64,6 +67,9 @@ final class Overview
         $this->counts();
         $this->cashflow($operations);
         $this->categories();
+        // Budgets are monthly: the month the period ends in (or this month, while it runs).
+        $month = Period::containing('month', min($p->to, $this->valuation->today), 1);
+        $this->budgets = (new BudgetReport($this->userId, $this->valuation, $month, $this->db))->build();
         return $this;
     }
 

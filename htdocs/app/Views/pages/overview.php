@@ -296,15 +296,49 @@ if ($left !== null) {
       </div>
     </div>
 
-    <!-- Budgets: filled once the Budgets module exists -->
+    <!-- Budgets of the month the period ends in, the closest to their limit first -->
+    <?php
+    $bud = $o->budgets;
+    $budRows = $bud->rows;
+    usort($budRows, static fn (array $a, array $b) => ($b['percent'] ?? -1) <=> ($a['percent'] ?? -1));
+    $overCount = count(array_filter($budRows, static fn (array $b) => $b['status'] === 'over'));
+    $budMonth = ['month' => $bud->month->label(), 'count' => count($budRows), 'over' => $overCount];
+    ?>
     <div class="sheet" id="budgetsCard">
       <div class="sheet-hd">
         <div>
           <h2 class="sheet-title"><?= e(t('overview.budgets')) ?></h2>
+          <?php if ($budRows !== []): ?>
+            <div class="note"><?= e(t($overCount > 0 ? 'overview.budgets_over' : (count($budRows) === 1 ? 'overview.budgets_note_one' : 'overview.budgets_note'), $budMonth)) ?></div>
+          <?php endif; ?>
         </div>
-        <a class="btn btn-quiet btn-sm" href="<?= e(url('/budgets')) ?>"><?= e(t('overview.to_budgets')) ?></a>
+        <a class="btn btn-quiet btn-sm" href="<?= e(url('/budgets?month=' . substr($bud->month->from, 0, 7))) ?>"><?= e(t('overview.to_budgets')) ?></a>
       </div>
-      <div class="sheet-bd t-fine ink-3"><?= e(t('overview.budgets_empty')) ?></div>
+      <?php if ($budRows === []): ?>
+        <div class="sheet-bd t-fine ink-3"><?= e(t('overview.budgets_empty')) ?></div>
+      <?php else: ?>
+        <div class="sheet-bd" id="budgetRows">
+          <?php foreach (array_slice($budRows, 0, 6) as $i => $b):
+              $color = ['over' => 'var(--debit)', 'near' => 'var(--flag)'][$b['status']] ?? 'var(--accent)'; ?>
+            <div class="bud-row" data-budget="<?= (int) $b['category_id'] ?>">
+              <div class="d-flex align-items-baseline justify-content-between gap-3 mb-2">
+                <span class="d-flex align-items-center gap-2" style="min-width:0">
+                  <span class="swatch swatch-sm" style="background:<?= e($b['color']) ?>" aria-hidden="true"></span>
+                  <span class="t-body" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= e($b['name']) ?></span>
+                </span>
+                <span class="fig t-fine" style="white-space:nowrap">
+                  <span class="w-600 <?= $b['status'] === 'over' ? 'debit' : '' ?>"><?= $valuation->figure($b['spent']) ?></span>
+                  <span class="ink-3"> / <?= e($b['available'] === null ? '—' : fmt_number(number_format($b['available'], 0, '.', ''), 0)) ?></span>
+                </span>
+              </div>
+              <div class="meter"><span style="width:<?= number_format(min(100, $b['percent'] ?? 0), 1, '.', '') ?>%;background:<?= $color ?>"></span></div>
+            </div>
+          <?php endforeach; ?>
+          <?php if (count($budRows) > 6): ?>
+            <div class="t-fine ink-3 pt-3"><?= e(t('overview.budgets_more', ['count' => count($budRows) - 6])) ?></div>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
     </div>
   </div>
 </div>

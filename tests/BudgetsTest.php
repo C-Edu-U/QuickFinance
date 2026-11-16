@@ -204,3 +204,23 @@ test('budgets: this month projects from what the category usually spends after t
     assertSame(round(30 / $day * $days, 6), round(budgetRow($r, 'Transport')['projected'], 6), 'no history: the current pace');
     assertSame(round($day / $days * 100, 6), round($r->pace(), 6));
 });
+
+test('overview: the budgets of the month the period ends in, closest to the limit first', function () {
+    [$user, $c] = Fixtures::signedIn('Budget Overview');
+    $uid = (int) $user['id'];
+    $acc = budgetAccount($uid);
+    makeBudget($uid, 'Groceries', '100');
+    makeBudget($uid, 'Transport', '50');
+    spend($uid, $acc, 'Groceries', '40', '2001-02-10');
+    spend($uid, $acc, 'Transport', '60', '2001-02-11');
+
+    $body = $c->get('/dashboard?period=month&date=2001-02-01')->body;
+    assertContains('February 2001 · 1 of 2 over their limit', $body);
+    preg_match_all('/class="bud-row" data-budget="(\d+)"/', $body, $m);
+    assertSame([categoryId($uid, 'expense', 'Transport'), categoryId($uid, 'expense', 'Groceries')], array_map('intval', $m[1]), 'over the limit first');
+    assertContains('href="/budgets?month=2001-02"', $body);
+
+    $year = $c->get('/dashboard?period=year&date=2001-01-01')->body;
+    assertContains('December 2001 · 2 budgets, all within their limit', $year, 'a year shows its last month');
+    assertContains('No budgets yet', $c->get('/dashboard?period=month&date=2000-12-01')->body, 'before the budgets start');
+});
