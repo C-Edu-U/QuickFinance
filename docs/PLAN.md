@@ -184,3 +184,16 @@ rate for a date. Converted figures are derived for display, never stored.
 | `feature/4-credit-accounts` | Account kind "Credit card": debt as a negative balance, purchases grow it, paying it is a transfer; its own group in net worth | Merged into `sprint/4` |
 | `feature/4-demo-bolivia` | Demo rebuilt as a Bolivian digital nomad, last month and this month: BCP, Banco Ganadero, Ganadero Visa and Presto credit cards (BOB), Wise and Takenos (USD), Meru (USDC), Nubank (BRL), Binance (USDT) | Merged into `sprint/4` |
 | `feature/4-rate-freshness` | Latest rates fetched on the first page of the day, retried every 3 hours while the source is behind; per-currency "Refresh during the day" (chosen when adding or later) refreshes those every 3 hours; pages fill a few missing past days of the user's movements (production history); days the source lacks are never retried | Merged into `sprint/4` |
+
+## Sprint 5 status
+
+Scope notes: the Overview reads one period (week, month, quarter or year;
+weeks start on the user's chosen day), in the base currency, each movement at
+its own day's rate. Charts are drawn on the server (SVG and bars), so they need
+no chart library and follow the theme. Budgets show an empty card until
+Sprint 6 builds them.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/5-overview` | Overview page: period selector with previous/next, net worth at the end of the period and its change, money in, out and kept with savings rate, balance by currency, the latest movements of the period (a row opens it), budgets card | Merged into `sprint/5` |
+| `feature/5-overview-charts` | Cash flow for the last six periods of the chosen length (in and out bars, kept line, accessible data table) and "Where it went": spending per category with fees, largest seven plus the rest, each linking to its movements | Merged into `sprint/5` |
