@@ -72,6 +72,12 @@ final class BudgetRepository
             ->execute([$amount, $currency, (int) $rollover, $userId, $id]);
     }
 
+    /** Moves the first month earlier (a limit set while looking at a past month). */
+    public function startFrom(int $userId, int $id, string $firstDay): void
+    {
+        $this->db->prepare('UPDATE budgets SET starts_on = ? WHERE user_id = ? AND id = ?')->execute([$firstDay, $userId, $id]);
+    }
+
     public function delete(int $userId, int $id): void
     {
         $this->db->prepare('DELETE FROM budgets WHERE user_id = ? AND id = ?')->execute([$userId, $id]);
