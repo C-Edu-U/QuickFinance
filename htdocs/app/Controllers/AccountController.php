@@ -13,6 +13,7 @@ use App\Repositories\AccountRepository;
 use App\Repositories\CardRepository;
 use App\Repositories\CurrencyRepository;
 use App\Services\AccountInput;
+use App\Services\ReconcileReport;
 use App\Services\Valuation;
 use App\Support\Format;
 
@@ -55,6 +56,7 @@ final class AccountController
             'netWorth'   => $netWorth,
             'groups'     => $groups,
             'accounts'   => $accounts,
+            'checks'     => (new ReconcileReport($this->userId, $valuation))->build(1)->byAccount(),
             'archived'   => $this->accounts->forUser($this->userId, archived: true),
             'totals'     => $this->accounts->totalsByCurrency($this->userId),
             'cards'      => $cards->forUser($this->userId),

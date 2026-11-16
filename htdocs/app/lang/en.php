@@ -242,6 +242,11 @@ return [
         'differs'          => ':account differs from the ledger by :amount :code',
         'adjusted'         => 'Balance adjustment of :amount :code recorded on :account, :date',
         'deleted'          => 'Check deleted',
+        'tag'              => 'Not reconciled',
+        'tag_title_one'    => '1 account does not match its last balance check',
+        'tag_title'        => ':count accounts do not match their last balance check',
+        'differs_by'       => 'Differs by :amount',
+        'checked_on'       => 'Matches as of :date',
         'dialog' => [
             'sub'            => 'Enter what the account really held at the end of a day',
             'date'           => 'At the end of',

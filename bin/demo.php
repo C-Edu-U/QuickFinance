@@ -26,6 +26,7 @@ use App\Repositories\BudgetRepository;
 use App\Repositories\CardRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\CurrencyRepository;
+use App\Repositories\ReconciliationRepository;
 use App\Repositories\SavedViewRepository;
 use App\Repositories\UserRepository;
 use App\Services\Ledger;
@@ -296,5 +297,19 @@ foreach ([
     $budgetCount++;
 }
 
-echo "Demo data: " . ($reset ? 'rebuilt' : 'created') . " {$email} with " . count($acc) . " accounts, " . count($card) . " cards, {$count} movements and {$budgetCount} budgets.\n";
+/* ---------- Balance checks: two accounts match, Wise is missing a small fee ---------- */
+$checks = new ReconciliationRepository();
+$checkDays = [
+    'binance' => $today->modify('last day of last month')->format('Y-m-d'),
+    'bcp'     => $back(1),
+    'wise'    => $back(1),
+];
+foreach ($checkDays as $key => $day) {
+    $recorded = (string) $checks->recordedOn($uid, $acc[$key], $day);
+    // The bank app shows 3.40 less on Wise: a card fee nobody recorded.
+    $actual = $key === 'wise' ? number_format((float) $recorded - 3.40, 2, '.', '') : $recorded;
+    $checks->create($uid, ['account_id' => $acc[$key], 'checked_on' => $day, 'actual' => $actual, 'recorded' => $recorded]);
+}
+
+echo "Demo data: " . ($reset ? 'rebuilt' : 'created') . " {$email} with " . count($acc) . " accounts, " . count($card) . " cards, {$count} movements, {$budgetCount} budgets and " . count($checkDays) . " balance checks.\n";
 echo "Sign in with {$email} / the QF_DEMO_PASSWORD from .env.\n";

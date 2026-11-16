@@ -45,6 +45,8 @@ final class Overview
     public float $otherCategories = 0.0;
     /** Budgets of the month the period ends in. */
     public BudgetReport $budgets;
+    /** Accounts against their last balance check (for the not-reconciled markers). */
+    public ReconcileReport $reconcile;
 
     private PDO $db;
 
@@ -70,6 +72,7 @@ final class Overview
         // Budgets are monthly: the month the period ends in (or this month, while it runs).
         $month = Period::containing('month', min($p->to, $this->valuation->today), 1);
         $this->budgets = (new BudgetReport($this->userId, $this->valuation, $month, $this->db))->build();
+        $this->reconcile = (new ReconcileReport($this->userId, $this->valuation, $this->db))->build(1);
         return $this;
     }
 

@@ -132,6 +132,7 @@ if ($left !== null) {
                 <span class="w-500"><?= e($c['code']) ?></span>
                 <span class="t-fine ink-3 ms-2 d-none d-sm-inline"><?= e($c['name']) ?></span>
                 <?php if ($c['type'] !== 'fiat'): ?><span class="ccy-code ms-2"><?= e($c['type']) ?></span><?php endif; ?>
+                <?= App\Core\View::partial('reconcile-tag', ['count' => $o->reconcile->openByCurrency[$c['code']] ?? 0]) ?>
               </td>
               <td class="num fig ink-2 d-none d-md-table-cell"><?= !Decimal::isZero($c['in']) ? fmt_figure($c['in'], $c['decimals']) : '<span class="ink-3">—</span>' ?></td>
               <td class="num fig ink-2 d-none d-md-table-cell"><?= !Decimal::isZero($c['out']) ? fmt_figure($c['out'], $c['decimals']) : '<span class="ink-3">—</span>' ?></td>

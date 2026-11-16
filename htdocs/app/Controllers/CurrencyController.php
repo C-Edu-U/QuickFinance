@@ -11,6 +11,7 @@ use App\Core\Router;
 use App\Repositories\CurrencyRepository;
 use App\Services\CurrencyReport;
 use App\Services\RateService;
+use App\Services\ReconcileReport;
 use App\Services\Valuation;
 use App\Support\Decimal;
 use App\Support\Format;
@@ -62,6 +63,7 @@ final class CurrencyController
             'active'    => 'currencies',
             'valuation' => $valuation,
             'report'    => $report,
+            'reconcile' => (new ReconcileReport($userId, $valuation))->build(1),
             'rates'     => $rates,
             'overrides' => (new RateService())->overrides($userId),
             'month'     => $month,
