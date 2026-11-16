@@ -13,6 +13,7 @@ use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
 use App\Controllers\OverviewController;
 use App\Controllers\PasswordController;
+use App\Controllers\ReconcileController;
 use App\Controllers\SavedViewController;
 use App\Controllers\SettingsController;
 use App\Controllers\TransactionController;
@@ -83,6 +84,13 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/currencies/refresh', [CurrencyController::class, 'refresh']);
     $r->post('/currencies/rates', [CurrencyController::class, 'setOverride']);
     $r->post('/currencies/rates/delete', [CurrencyController::class, 'deleteOverride']);
+
+    // Reconciliation (Sprint 7)
+    $r->get('/reconcile', [ReconcileController::class, 'index']);
+    $r->get('/reconcile/balance', [ReconcileController::class, 'balance']);
+    $r->post('/reconcile', [ReconcileController::class, 'store']);
+    $r->post('/reconcile/{id}/adjust', [ReconcileController::class, 'adjust']);
+    $r->post('/reconcile/{id}/delete', [ReconcileController::class, 'destroy']);
 
     // Movements: the dialog's JSON endpoints (Sprint 3a)
     $r->get('/movements/options', [MovementController::class, 'options']);

@@ -12,6 +12,7 @@ return [
     ['id' => 'transactions', 'path' => '/transactions', 'icon' => 'bi-list-ul',           'sprint' => '3'],
     ['id' => 'accounts',     'path' => '/accounts',     'icon' => 'bi-wallet2',           'sprint' => '2'],
     ['id' => 'currencies',   'path' => '/currencies',   'icon' => 'bi-currency-exchange', 'sprint' => '4'],
+    ['id' => 'reconcile',    'path' => '/reconcile',    'icon' => 'bi-clipboard-check',   'sprint' => '7'],
 
     ['section' => 'nav.sections.analysis'],
     ['id' => 'statistics',   'path' => '/statistics',   'icon' => 'bi-graph-up',          'sprint' => '8'],

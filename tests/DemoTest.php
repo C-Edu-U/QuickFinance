@@ -29,6 +29,9 @@ test('demo: creates a ready-to-use account with months of activity, once', funct
     $movements = (new OperationRepository())->count($uid);
     assertTrue($movements > 40, "plenty of movements ($movements)");
     assertSame(7, count((new App\Repositories\BudgetRepository())->forUser($uid)), 'budgets to follow');
+    $checks = (new App\Repositories\ReconciliationRepository())->latestByAccount($uid);
+    assertSame(3, count($checks), 'three accounts checked');
+    assertSame(1, count(array_filter($checks, static fn (array $r) => abs((float) $r['gap']) >= 0.005)), 'one of them with a difference to find');
     foreach ((new AccountRepository())->forUser($uid) as $a) {
         assertTrue($a['kind'] === 'credit' || !str_starts_with((string) $a['balance'], '-'), "{$a['name']} is not negative (credit cards may be)");
     }
