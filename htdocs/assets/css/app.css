@@ -854,3 +854,6 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
   border:1px solid var(--rule); border-radius:var(--r-2); background:var(--paper-2);
   padding:var(--s-3) var(--s-4); margin-bottom:var(--s-4);
 }
+.bud-row{ padding:var(--s-3) 0 }
+.bud-row:first-child{ padding-top:0 }
+.bud-row + .bud-row{ border-top:1px solid var(--rule-hair) }

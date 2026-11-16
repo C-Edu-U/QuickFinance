@@ -28,6 +28,7 @@ test('demo: creates a ready-to-use account with months of activity, once', funct
     assertSame(9, count((new AccountRepository())->forUser($uid)), 'BCP, Ganadero, two credit cards, Wise, Takenos, Meru, Nubank, Binance');
     $movements = (new OperationRepository())->count($uid);
     assertTrue($movements > 40, "plenty of movements ($movements)");
+    assertSame(7, count((new App\Repositories\BudgetRepository())->forUser($uid)), 'budgets to follow');
     foreach ((new AccountRepository())->forUser($uid) as $a) {
         assertTrue($a['kind'] === 'credit' || !str_starts_with((string) $a['balance'], '-'), "{$a['name']} is not negative (credit cards may be)");
     }
