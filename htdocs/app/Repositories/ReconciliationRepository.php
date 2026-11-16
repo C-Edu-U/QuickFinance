@@ -74,7 +74,7 @@ final class ReconciliationRepository
     public function history(int $userId, int $limit = 50, ?int $accountId = null): array
     {
         $stmt = $this->db->prepare(
-            'SELECT r.*, a.name AS account_name, a.currency_code, c.decimals
+            'SELECT r.*, r.actual - r.recorded AS difference, a.name AS account_name, a.currency_code, c.decimals
              FROM reconciliations r
              JOIN accounts a ON a.id = r.account_id AND a.user_id = r.user_id
              JOIN currencies c ON c.code = a.currency_code
