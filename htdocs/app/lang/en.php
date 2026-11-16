@@ -652,7 +652,7 @@ return [
             'unknown_currency' => 'Choose a currency from the list.',
             'already_added'    => ':code is already one of your currencies.',
             'remove_base'      => 'This is your base currency. Choose another base first.',
-            'in_use'           => 'Still used by your accounts, so it must stay on: :codes.',
+            'in_use'           => 'Still used by your accounts or budgets, so it must stay on: :codes.',
             'choice'           => 'Choose one of the options.',
         ],
     ],

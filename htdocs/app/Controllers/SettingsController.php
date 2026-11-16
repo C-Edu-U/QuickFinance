@@ -9,8 +9,11 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Repositories\AccountRepository;
+use App\Repositories\BudgetRepository;
 use App\Repositories\CurrencyRepository;
 use App\Repositories\UserRepository;
+use App\Services\RateService;
+use App\Support\Decimal;
 use App\Support\Format;
 use App\Support\Text;
 use DateTimeZone;
@@ -82,7 +85,25 @@ final class SettingsController
             return Response::json(['errors' => ['base_currency' => t('settings.errors.base')]], 422);
         }
         $this->users->updateBaseCurrency($this->userId, $base);
+        $this->rebaseBudgets($base);
         return self::done(t('settings.saved'), 'currencies');
+    }
+
+    /** Budget limits follow the base currency, converted at today's rate. */
+    private function rebaseBudgets(string $base): void
+    {
+        $budgets = new BudgetRepository();
+        $codes = $budgets->currenciesInUse($this->userId);
+        if (array_diff($codes, [$base]) === []) {
+            return;
+        }
+        $today = Format::today();
+        $rates = (new RateService())->table([...$codes, $base], $today, $this->userId);
+        $decimals = (int) ((new CurrencyRepository())->find($base)['decimals'] ?? 2);
+        $budgets->rebase($this->userId, $base, static function (string $amount, string $from) use ($rates, $base, $today, $decimals): ?string {
+            $value = $rates->convert($amount, $from, $base, $today);
+            return $value === null ? null : Decimal::round(number_format($value, $decimals + 2, '.', ''), $decimals);
+        });
     }
 
     /** Adds any currency of the catalog to the user's list. */
@@ -125,7 +146,9 @@ final class SettingsController
         if ($code === ($user['base_currency'] ?? '')) {
             return Response::json(['error' => t('settings.errors.remove_base')], 422);
         }
-        if (in_array($code, (new AccountRepository())->currenciesInUse($this->userId), true)) {
+        // Budget limits normally follow the base; one left in an old currency (no rate then) keeps it.
+        $inUse = array_merge((new AccountRepository())->currenciesInUse($this->userId), (new BudgetRepository())->currenciesInUse($this->userId));
+        if (in_array($code, $inUse, true)) {
             return Response::json(['error' => t('settings.errors.in_use', ['codes' => $code])], 422);
         }
         (new CurrencyRepository())->removeForUser($this->userId, $code);
