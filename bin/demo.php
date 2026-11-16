@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 use App\Core\Database;
 use App\Repositories\AccountRepository;
+use App\Repositories\BudgetRepository;
 use App\Repositories\CardRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\CurrencyRepository;
@@ -278,5 +279,22 @@ $views->create($uid, 'Work income', TransactionFilters::fromQuery(['type' => 'in
 $views->create($uid, 'Credit cards', TransactionFilters::fromQuery(['account' => [$acc['gan_visa'], $acc['presto']]])->canonical());
 $views->create($uid, 'Spending in bolivianos', TransactionFilters::fromQuery(['type' => 'expense', 'currency' => ['BOB']])->canonical());
 
-echo "Demo data: " . ($reset ? 'rebuilt' : 'created') . " {$email} with " . count($acc) . " accounts, " . count($card) . " cards and {$count} movements.\n";
+/* ---------- Budgets, in USD, since last month ---------- */
+$budgets = new BudgetRepository();
+$budgetCount = 0;
+foreach ([
+    'Housing'          => ['400', false],
+    'Groceries'        => ['120', false],
+    'Food & drink'     => ['70', false],
+    'Transport'        => ['25', true],
+    'Drinks'           => ['8', true],
+    'Social'           => ['30', false],
+    'Office'           => ['100', false],
+] as $name => [$limit, $rollover]) {
+    $budgets->create($uid, ['category_id' => $categories['expense'][$name], 'amount' => $limit, 'currency_code' => 'USD',
+        'rollover' => $rollover, 'starts_on' => $start]);
+    $budgetCount++;
+}
+
+echo "Demo data: " . ($reset ? 'rebuilt' : 'created') . " {$email} with " . count($acc) . " accounts, " . count($card) . " cards, {$count} movements and {$budgetCount} budgets.\n";
 echo "Sign in with {$email} / the QF_DEMO_PASSWORD from .env.\n";

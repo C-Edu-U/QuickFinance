@@ -197,3 +197,24 @@ Sprint 6 builds them.
 |---|---|---|
 | `feature/5-overview` | Overview page: period selector with previous/next, net worth at the end of the period and its change, money in, out and kept with savings rate, balance by currency, the latest movements of the period (a row opens it), budgets card | Merged into `sprint/5` |
 | `feature/5-overview-charts` | Cash flow for the last six periods of the chosen length (in and out bars, kept line, accessible data table) and "Where it went": spending per category with fees, largest seven plus the rest, each linking to its movements | Merged into `sprint/5` |
+
+- [x] Whole sprint tested together on a fresh database (139 tests + 10 page-script checks)
+- [x] Approved and merged into `develop`
+
+## Sprint 6 status
+
+Scope notes: budgets are monthly, one limit per expense category, entered in
+the base currency (limits are converted if the base changes). Spending is the
+same as the Overview's "Where it went": expenses and fees, each at its own
+day's rate, movements left out of statistics skipped. The month-end projection
+is what was spent so far plus what the category usually spends in the rest of
+the month (average of up to six earlier months), or the current daily pace
+when it has no history, so a rent paid on the 1st is not projected twice.
+Warnings at 85 % and over the limit are shown on the page; in-app notices stay
+in the backlog.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/6-budgets-schema` | Migration: budgets (category, limit and its currency, rollover, first month); limits converted when the base currency changes; a currency a limit uses stays on the list | Merged into `sprint/6` |
+| `feature/6-budgets-page` | Budgets page: month navigation, left to spend, budgeted, spent and month-end projection; per category spent, limit (with what rolled over), left, progress against an even pace, projection; spending without a budget with its average and "Set a limit"; editor comparing the limit with this month and the average | Merged into `sprint/6` |
+| `feature/6-overview-budgets` | Overview budgets card for the month the period ends in, closest to the limit first; demo budgets | Merged into `sprint/6` |

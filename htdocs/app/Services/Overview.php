@@ -20,7 +20,8 @@ use PDO;
  *   recent        the latest movements of the period
  *   cash flow     in, out and kept for this period and the ones before it
  *   categories    where the money went: spending (fees included) per
- *                 category, largest first; refunds net out
+ *                 category, largest first (CategorySpending)
+ *   budgets       the budgets of the month the period ends in (BudgetReport)
  */
 final class Overview
 {
@@ -42,6 +43,8 @@ final class Overview
     public array $categories = [];
     /** Spending of the categories beyond the top ones. */
     public float $otherCategories = 0.0;
+    /** Budgets of the month the period ends in. */
+    public BudgetReport $budgets;
 
     private PDO $db;
 
@@ -64,6 +67,9 @@ final class Overview
         $this->counts();
         $this->cashflow($operations);
         $this->categories();
+        // Budgets are monthly: the month the period ends in (or this month, while it runs).
+        $month = Period::containing('month', min($p->to, $this->valuation->today), 1);
+        $this->budgets = (new BudgetReport($this->userId, $this->valuation, $month, $this->db))->build();
         return $this;
     }
 
@@ -115,21 +121,9 @@ final class Overview
 
     private function categories(): void
     {
-        $stmt = $this->db->prepare(
-            "SELECT o.occurred_on, e.currency_code, e.category_id, SUM(e.amount) AS total
-             FROM entries e JOIN operations o ON o.id = e.operation_id AND o.user_id = e.user_id
-             WHERE e.user_id = ? AND o.occurred_on BETWEEN ? AND ? AND o.exclude_from_stats = 0
-               AND (e.role = 'fee' OR (e.role = 'main' AND o.type = 'expense'))
-             GROUP BY o.occurred_on, e.currency_code, e.category_id"
-        );
-        $stmt->execute([$this->userId, $this->period->from, $this->period->to]);
         $spent = [];
-        foreach ($stmt->fetchAll() as $r) {
-            $value = $this->valuation->toBase((string) $r['total'], (string) $r['currency_code'], (string) $r['occurred_on']);
-            if ($value !== null) {
-                $key = $r['category_id'] === null ? 0 : (int) $r['category_id'];
-                $spent[$key] = ($spent[$key] ?? 0.0) - $value;
-            }
+        foreach (CategorySpending::byDay($this->db, $this->userId, $this->valuation, $this->period->from, $this->period->to) as $r) {
+            $spent[$r['category']] = ($spent[$r['category']] ?? 0.0) + $r['value'];
         }
         $spent = array_filter($spent, static fn (float $v) => $v >= 0.005);
         arsort($spent);
