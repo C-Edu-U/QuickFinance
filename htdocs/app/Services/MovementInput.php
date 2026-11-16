@@ -139,8 +139,11 @@ final class MovementInput
             }
             $amount = $account === null ? null : self::amount($in['amount'] ?? '', $account, 'amount', $errors);
 
-            $category = self::category($userId, $in['category_id'] ?? null, $type, $keep['category']);
-            if ($category === null) {
+            // A balance adjustment is not spending or income of any kind: its category is optional.
+            $categoryId = $in['category_id'] ?? null;
+            $uncategorised = ($in['adjustment'] ?? '') === 'rounding' && ($categoryId === null || $categoryId === '' || $categoryId === 0);
+            $category = $uncategorised ? null : self::category($userId, $categoryId, $type, $keep['category']);
+            if ($category === null && !$uncategorised) {
                 $errors['category_id'] = t('movements.errors.category');
             }
 
@@ -179,7 +182,7 @@ final class MovementInput
 
             if ($errors === [] && $amount !== null) {
                 $signed = $type === 'expense' ? Decimal::negate($amount) : $amount;
-                $entries[] = self::entry($account, $signed, (int) $category['id'], 'main');
+                $entries[] = self::entry($account, $signed, $category === null ? null : (int) $category['id'], 'main');
             }
         }
 

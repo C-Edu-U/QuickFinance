@@ -477,7 +477,7 @@ return [
             'interest' => 'Yield on savings or staking',
             'charge'   => 'Interest on a card or loan',
             'refund'   => 'Full or partial refund',
-            'rounding' => 'Brings the recorded balance in line with reality',
+            'rounding' => 'Brings the recorded balance in line with reality; no category needed',
         ],
         'dialog' => [
             'title_new'       => 'Record :type',
