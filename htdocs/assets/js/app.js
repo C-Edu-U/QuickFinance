@@ -42,6 +42,7 @@ function setTheme(choice) {
   const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   const applied = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', applied);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14161a' : '#faf9f6');
   if (choice === 'system') store.remove('qf-theme');
   else store.set('qf-theme', choice);
   syncThemeIcon();

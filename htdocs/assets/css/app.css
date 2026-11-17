@@ -895,3 +895,7 @@ textarea.inp{ resize:vertical; min-height:70px; line-height:1.55 }
 @media (max-width: 575.98px){
   .cf-axis-pos span.alt{ display:none }
 }
+
+/* Native controls (date pickers, select lists, scrollbars) follow the theme. */
+:root{ color-scheme:light }
+[data-theme="dark"]{ color-scheme:dark }

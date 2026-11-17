@@ -40,10 +40,39 @@ final class Response
     {
         if (!headers_sent()) {
             http_response_code($this->status);
-            foreach ($this->headers as $name => $value) {
+            foreach (self::securityHeaders(Request::detectSecure()) + $this->headers as $name => $value) {
                 header($name . ': ' . $value);
             }
         }
         echo $this->body;
+    }
+
+    /**
+     * Sent with every response, here rather than in .htaccess so they do not
+     * depend on the host's Apache modules.
+     *
+     * The policy allows only this site: scripts, styles, fonts, images, form
+     * targets and fetch() calls from anywhere else are refused, the page
+     * cannot be framed by another site, and there are no plugins. Inline
+     * scripts and styles stay allowed: the views use small inline handlers
+     * and style attributes, and everything they print is escaped.
+     *
+     * @return array<string, string>
+     */
+    public static function securityHeaders(bool $secure): array
+    {
+        $headers = [
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                . "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; "
+                . "form-action 'self'; frame-ancestors 'self'",
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+        ];
+        if ($secure) {
+            // Once seen over HTTPS, browsers refuse plain HTTP for a year.
+            $headers['Strict-Transport-Security'] = 'max-age=31536000';
+        }
+        return $headers;
     }
 }
