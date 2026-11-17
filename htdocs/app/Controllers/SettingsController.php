@@ -19,12 +19,12 @@ use App\Support\Text;
 use DateTimeZone;
 
 /**
- * Preferences: profile, currencies, appearance. Each section saves on its
+ * Preferences: profile, currencies, appearance, and the user's data. Each section saves on its
  * own; the theme also saves on its own, from the swatches or the topbar.
  */
 final class SettingsController
 {
-    public const TABS = ['profile', 'currencies', 'appearance'];
+    public const TABS = ['profile', 'currencies', 'appearance', 'data'];
     public const THEMES = ['system', 'light', 'dark'];
     private const NAME_MAX = 100;
 

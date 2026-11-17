@@ -236,4 +236,32 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
   </form>
 </section>
 
+<!-- Data -->
+<section id="tab-data" role="tabpanel" data-panel="data"<?= $tab === 'data' ? '' : ' hidden' ?>>
+  <div class="sheet mb-4" id="exportSheet">
+    <div class="sheet-hd">
+      <div>
+        <h2 class="sheet-title"><?= e(t('export.title')) ?></h2>
+        <div class="note"><?= e(t('export.note')) ?></div>
+      </div>
+    </div>
+    <div class="sheet-bd">
+      <div class="set">
+        <div class="txt">
+          <div class="t"><?= e(t('export.movements')) ?></div>
+          <div class="d"><?= e(t('export.movements_hint')) ?></div>
+        </div>
+        <div class="ctl"><a class="btn btn-outline btn-sm" href="<?= e(url('/export/movements.csv')) ?>" download><i class="bi bi-download" aria-hidden="true"></i> <?= e(t('export.download')) ?></a></div>
+      </div>
+      <div class="set">
+        <div class="txt">
+          <div class="t"><?= e(t('export.everything')) ?></div>
+          <div class="d"><?= e(t('export.everything_hint')) ?></div>
+        </div>
+        <div class="ctl"><a class="btn btn-outline btn-sm" href="<?= e(url('/export/account.json')) ?>" download><i class="bi bi-download" aria-hidden="true"></i> <?= e(t('export.download')) ?></a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 </div>

@@ -61,6 +61,10 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
     </div>
   </div>
   <div class="folio-acts">
+    <?php if ($total > 0): ?>
+      <a class="btn btn-outline" href="<?= e(url('/export/movements.csv') . ($filters->toQuery() ? '?' . http_build_query($filters->toQuery()) : '')) ?>"
+         download title="<?= e(t('export.button_hint')) ?>"><?= e(t('export.button')) ?></a>
+    <?php endif; ?>
     <button class="btn btn-primary" type="button" onclick="openMovement()"><?= e(t('shell.record')) ?></button>
   </div>
 </div>
