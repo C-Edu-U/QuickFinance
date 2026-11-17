@@ -15,6 +15,7 @@ use App\Controllers\OverviewController;
 use App\Controllers\PasswordController;
 use App\Controllers\ReconcileController;
 use App\Controllers\SavedViewController;
+use App\Controllers\SearchController;
 use App\Controllers\SettingsController;
 use App\Controllers\StatisticsController;
 use App\Controllers\TransactionController;
@@ -85,6 +86,9 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/currencies/refresh', [CurrencyController::class, 'refresh']);
     $r->post('/currencies/rates', [CurrencyController::class, 'setOverride']);
     $r->post('/currencies/rates/delete', [CurrencyController::class, 'deleteOverride']);
+
+    // Topbar search (JSON)
+    $r->get('/search', [SearchController::class, 'index']);
 
     // Statistics (Sprint 8)
     $r->get('/statistics', [StatisticsController::class, 'index']);

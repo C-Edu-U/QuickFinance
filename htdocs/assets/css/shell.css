@@ -596,3 +596,35 @@ body.nav-open .sb-veil{ opacity:1; visibility:visible }
   word-break:break-word;
   color:var(--ink-2);
 }
+
+/* ---------- Topbar search results ---------- */
+.seek-pop{
+  position:absolute; top:calc(100% + 6px); left:0; z-index:60;
+  width:min(440px, calc(100vw - 2 * var(--s-4)));
+  max-height:min(70vh, 520px); overflow-y:auto;
+  padding:var(--s-1);
+  background:var(--paper-lift);
+  border:1px solid var(--rule);
+  border-radius:var(--r-3);
+  box-shadow:var(--lift-2);
+}
+.seek-i{
+  display:flex; align-items:center; gap:var(--s-3);
+  width:100%; padding:var(--s-2);
+  font-family:var(--ff); font-size:var(--t-body); color:var(--ink);
+  background:transparent; border:0; border-radius:var(--r-1);
+  text-align:left; text-decoration:none; cursor:pointer;
+}
+.seek-i:hover{ text-decoration:none; color:var(--ink) }
+.seek-i[aria-selected="true"], .seek-i:hover{ background:var(--paper-3) }
+.seek-ic{ width:16px; text-align:center; color:var(--ink-3); font-size:14px }
+.seek-tx{ display:flex; flex-direction:column; min-width:0; flex:1 }
+.seek-lb, .seek-nt{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.seek-nt{ font-size:var(--t-fine); color:var(--ink-3) }
+.seek-am{ white-space:nowrap; font-size:var(--t-fine) }
+.seek-all{ color:var(--accent); margin-top:var(--s-1); border-top:1px solid var(--rule-hair); border-radius:0 0 var(--r-1) var(--r-1) }
+.seek-none{ padding:var(--s-3) var(--s-2); font-size:var(--t-fine); color:var(--ink-3) }
+@media (max-width: 575.98px){
+  /* On a phone the results span the screen under the topbar. */
+  .seek-pop{ position:fixed; left:var(--s-3); right:var(--s-3); top:52px; width:auto }
+}

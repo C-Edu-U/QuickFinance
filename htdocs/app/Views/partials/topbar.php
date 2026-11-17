@@ -6,11 +6,13 @@
     <i class="bi bi-list" style="font-size:17px"></i>
   </button>
 
-  <div class="seek">
+  <div class="seek" id="seek">
     <i class="bi bi-search"></i>
-    <input id="seek-input" type="search" autocomplete="off"
+    <input id="seek-input" type="search" autocomplete="off" maxlength="100" role="combobox"
+           aria-expanded="false" aria-controls="seek-results" aria-autocomplete="list"
            placeholder="<?= e(t('shell.search_hint')) ?>" aria-label="<?= e(t('shell.search')) ?>">
     <kbd>Ctrl K</kbd>
+    <div class="seek-pop" id="seek-results" role="listbox" aria-label="<?= e(t('shell.search_results')) ?>" hidden></div>
   </div>
 
   <div class="d-flex align-items-center gap-1 ms-auto">

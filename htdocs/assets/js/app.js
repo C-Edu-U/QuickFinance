@@ -324,6 +324,157 @@ document.addEventListener('click', e => {
   b.classList.add('on');
 });
 
+/* ---------- Topbar search ----------
+   Pages, accounts, categories and movements that match what is typed.
+   The server searches (GET /search); results are built as DOM nodes with
+   textContent, never HTML, because they contain the user's own text.
+   Arrows move, Enter opens, Escape closes. */
+(function () {
+  const input = document.getElementById('seek-input');
+  const pop = document.getElementById('seek-results');
+  if (!input || !pop) return;
+
+  let options = [];      // the result elements, in order
+  let active = -1;
+  let asked = 0;         // newest request wins; slower, older answers are dropped
+  let timer = null;
+
+  function close() {
+    pop.hidden = true;
+    pop.replaceChildren();
+    options = [];
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function mark(index) {
+    options.forEach((o, i) => o.setAttribute('aria-selected', i === index ? 'true' : 'false'));
+    active = index;
+    if (options[index]) {
+      input.setAttribute('aria-activedescendant', options[index].id);
+      options[index].scrollIntoView?.({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  /** One result: a link, or for a movement a button that opens it. */
+  function option(item, group) {
+    const movement = group === 'movements';
+    const el = document.createElement(movement ? 'button' : 'a');
+    el.className = 'seek-i';
+    el.id = 'seek-o' + options.length;
+    el.setAttribute('role', 'option');
+    el.setAttribute('aria-selected', 'false');
+    if (movement) {
+      el.type = 'button';
+      el.dataset.movement = item.id;
+    } else {
+      el.href = item.url;
+    }
+    const lead = document.createElement(item.icon ? 'i' : 'span');
+    lead.className = item.icon ? 'bi ' + item.icon + ' seek-ic' : 'swatch swatch-sm';
+    lead.setAttribute('aria-hidden', 'true');
+    if (item.color) lead.style.background = item.color;
+    if (item.icon || item.color) el.append(lead);
+
+    const text = document.createElement('span');
+    text.className = 'seek-tx';
+    const label = document.createElement('span');
+    label.className = 'seek-lb';
+    label.textContent = item.label;
+    text.append(label);
+    if (item.note) {
+      const note = document.createElement('span');
+      note.className = 'seek-nt';
+      note.textContent = item.note;
+      text.append(note);
+    }
+    el.append(text);
+    if (item.amount) {
+      const amount = document.createElement('span');
+      amount.className = 'fig seek-am ' + (item.sign || '');
+      amount.textContent = item.amount;
+      el.append(amount);
+    }
+    options.push(el);
+    return el;
+  }
+
+  function render(res) {
+    pop.replaceChildren();
+    options = [];
+    for (const group of ['pages', 'accounts', 'categories', 'movements']) {
+      if (!res[group] || !res[group].length) continue;
+      const head = document.createElement('div');
+      head.className = 'drop-lbl';
+      head.textContent = t('search_' + group);
+      pop.append(head, ...res[group].map(item => option(item, group)));
+    }
+    if (res.all) {
+      const all = option({ label: t('search_all'), icon: 'bi-arrow-right', url: res.all }, 'all');
+      all.classList.add('seek-all');
+      pop.append(all);
+    }
+    if (!options.length) {
+      const none = document.createElement('div');
+      none.className = 'seek-none';
+      none.textContent = t('search_none', { q: res.q });
+      pop.append(none);
+    }
+    pop.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    mark(options.length ? 0 : -1);
+  }
+
+  async function search() {
+    const q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    const mine = ++asked;
+    try {
+      const res = await api('/search?q=' + encodeURIComponent(q));
+      if (mine === asked && document.activeElement === input) render(res);
+    } catch (err) {
+      if (mine === asked) close();
+    }
+  }
+
+  function open(el) {
+    if (!el) return;
+    if (el.dataset.movement && typeof window.openMovement === 'function') {
+      close();
+      input.blur();
+      window.openMovement(Number(el.dataset.movement));
+    } else if (el.href) {
+      location.assign(el.href);
+    }
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, 180);
+  });
+  input.addEventListener('focus', () => { if (input.value.trim().length >= 2 && pop.hidden) search(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!options.length) return;
+      e.preventDefault();
+      mark((active + (e.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
+    } else if (e.key === 'Enter') {
+      if (options[active]) { e.preventDefault(); open(options[active]); }
+    } else if (e.key === 'Escape') {
+      if (!pop.hidden) { e.stopPropagation(); close(); } else { input.blur(); }
+    }
+  });
+  pop.addEventListener('mousedown', e => e.preventDefault());   // keep focus in the box while clicking a result
+  pop.addEventListener('click', e => {
+    const el = e.target.closest('.seek-i');
+    if (el && el.dataset.movement) { e.preventDefault(); open(el); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#seek')) close(); });
+})();
+
 /* ---------- Shortcuts ---------- */
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
