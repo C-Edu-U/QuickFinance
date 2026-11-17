@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -55,12 +56,16 @@ final class PasswordController
         }
 
         if ($errors !== []) {
+            if (isset($errors['current_password'])) {
+                Log::event('auth.password_wrong');
+            }
             Session::flash('errors', $errors);
             return Response::redirect(url('/account/password'));
         }
 
         (new UserRepository())->updatePassword((int) $user['id'], PasswordPolicy::hash($new), false);
         Auth::passwordChanged((int) $user['id']);
+        Log::event('auth.password_changed');
 
         Session::flash('toast', t('auth.password.saved'));
         return Response::redirect(url('/dashboard'));

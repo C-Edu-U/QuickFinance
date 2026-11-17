@@ -96,15 +96,21 @@ final class ErrorHandler
         $newDay = !is_file($file);
         @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
         if ($newDay) {
-            self::prune();
+            self::prune('app');
         }
     }
 
-    /** Keeps a month of logs: the host has no cron, so the first error of a day tidies up. */
-    private static function prune(): void
+    /** Folder of the log files ('' before register()). */
+    public static function logDir(): string
     {
-        $oldest = 'app-' . gmdate('Y-m-d', time() - self::KEEP_DAYS * 86400) . '.log';
-        foreach (glob(self::$logDir . '/app-*.log') ?: [] as $path) {
+        return self::$logDir;
+    }
+
+    /** Keeps a month of logs: the host has no cron, so the first line of a day tidies up. */
+    public static function prune(string $prefix): void
+    {
+        $oldest = $prefix . '-' . gmdate('Y-m-d', time() - self::KEEP_DAYS * 86400) . '.log';
+        foreach (glob(self::$logDir . '/' . $prefix . '-*.log') ?: [] as $path) {
             if (basename($path) < $oldest) {
                 @unlink($path);
             }

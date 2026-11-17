@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Database;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -41,6 +42,8 @@ final class HealthController
         return Response::view('pages/health', [
             'title'  => t('health.title'),
             'checks' => $checks,
+            // Security events name users and addresses: for a signed-in administrator only, not the token.
+            'events' => Auth::isAdmin() ? Log::recent(50) : null,
         ], 'bare');
     }
 

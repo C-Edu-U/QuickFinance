@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -25,6 +26,7 @@ final class BackupController
         @set_time_limit(120);
         $withRates = ($request->query['rates'] ?? '') === '1';
         $backup = new DatabaseBackup();
+        Log::event('backup.downloaded', ['rates' => $withRates]);
         $gzip = DatabaseBackup::canCompress();
         return Response::stream(
             static fn (callable $emit) => $backup->write($emit, $withRates, $gzip),
