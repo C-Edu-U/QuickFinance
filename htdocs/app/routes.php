@@ -8,6 +8,7 @@ use App\Controllers\BudgetController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\CurrencyController;
+use App\Controllers\ExportController;
 use App\Controllers\HealthController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
@@ -109,6 +110,10 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/movements/bulk', [MovementController::class, 'bulk']);   // before /movements/{id}
     $r->post('/movements/{id}', [MovementController::class, 'update']);
     $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
+
+    // Export (Sprint 9)
+    $r->get('/export/movements.csv', [ExportController::class, 'movements']);
+    $r->get('/export/account.json', [ExportController::class, 'account']);
 
     // Preferences (Sprint 2)
     $r->get('/settings', [SettingsController::class, 'index']);
