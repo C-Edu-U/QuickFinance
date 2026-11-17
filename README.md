@@ -146,11 +146,6 @@ Full rules in [docs/PLAN.md](docs/PLAN.md#branching-workflow).
 
 ## Deploying to InfinityFree
 
-1. **Config:** copy `htdocs/app/config.example.php` to `htdocs/app/config.php` and
-   fill in the MySQL values from the control panel (host `sqlXXX.infinityfree.com`,
-   database and user `if0_…`). Set `health_token` to a long random string.
-2. **Upload:** with FTP, upload the *contents* of `htdocs/` into the account's
-   `htdocs/` folder. Delete InfinityFree's default `index2.html` if present.
-3. **Database:** in phpMyAdmin, import each file in `database/migrations/` in
-   order, skipping versions already listed in `schema_migrations`.
-4. **Check:** open `https://your-site/health?token=…` and compare it with local.
+Build with `docker compose exec app php /var/www/bin/release.php`, then follow
+[docs/DEPLOY.md](docs/DEPLOY.md): database, first administrator, `config.php`,
+upload, `/health` check, HTTPS, upgrades, backups and logs.

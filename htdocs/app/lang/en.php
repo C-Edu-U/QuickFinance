@@ -1219,6 +1219,7 @@ return [
         'status'   => 'Status',
         'copy'     => 'Plain-text summary',
         'groups'   => [
+            'release'  => 'Release',
             'php'      => 'PHP',
             'database' => 'Database',
             'network'  => 'Outbound HTTPS',

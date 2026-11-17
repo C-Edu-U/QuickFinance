@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Log;
+use App\Core\Release;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -34,6 +35,7 @@ final class HealthController
         }
 
         $checks = array_merge(
+            $this->releaseChecks(),
             $this->phpChecks(),
             $this->databaseChecks(),
             $this->networkChecks()
@@ -47,6 +49,37 @@ final class HealthController
         ], 'bare');
     }
 
+    /**
+     * The release and its settings. Production mistakes are failures here
+     * (debug on, no config.php); locally they are only information.
+     *
+     * @return list<array{group: string, label: string, value: string, status: string}>
+     */
+    private function releaseChecks(): array
+    {
+        $g = t('health.groups.release');
+        $release = Release::info();
+        $production = Config::get('app.env') !== 'local';
+        $prod = static fn (bool $good, string $bad = 'fail'): string => $good ? 'ok' : ($production ? $bad : 'info');
+        $token = (string) Config::get('app.health_token', '');
+        $url = (string) Config::get('app.url', '');
+        $secure = Request::detectSecure();
+
+        $sessionPath = (string) (session_save_path() ?: sys_get_temp_dir());
+        return [
+            $this->row($g, 'Version', $release['version'] . ($release['commit'] !== '' ? ' (' . $release['commit'] . ')' : ''), 'info'),
+            $this->row($g, 'Built', $release['built'] !== '' ? $release['built'] : 'not a release build', 'info'),
+            $this->row($g, 'Environment', (string) Config::get('app.env'), 'info'),
+            $this->row($g, 'app/config.php', is_file(APP_PATH . '/config.php') ? 'present' : 'missing (using config.example.php)', $prod(is_file(APP_PATH . '/config.php'))),
+            $this->row($g, 'Debug', Config::get('app.debug') ? 'on' : 'off', $prod(!Config::get('app.debug'))),
+            $this->row($g, 'Health token', $token === '' ? 'not set' : strlen($token) . ' characters', $prod($token === '' || strlen($token) >= 24, 'warn')),
+            $this->row($g, 'Site address', $url, $prod(str_starts_with($url, 'https://'), 'warn')),
+            $this->row($g, 'HTTPS', ($secure ? 'yes' : 'no') . ', redirect ' . (Config::get('app.force_https') ? 'on' : 'off'),
+                $prod($secure && (bool) Config::get('app.force_https'), 'warn')),
+            $this->row($g, 'Sessions writable', $sessionPath, is_writable($sessionPath) ? 'ok' : 'fail'),
+        ];
+    }
+
     /** @return list<array{group: string, label: string, value: string, status: string}> */
     private function phpChecks(): array
     {
@@ -58,20 +91,27 @@ final class HealthController
 
         $extensions = [
             'pdo_mysql' => 'fail', 'mbstring' => 'warn', 'json' => 'fail', 'openssl' => 'warn',
-            'curl' => 'warn', 'bcmath' => 'info', 'intl' => 'info', 'sodium' => 'info', 'zip' => 'info',
+            'curl' => 'warn', 'zlib' => 'warn', 'bcmath' => 'info', 'intl' => 'info', 'sodium' => 'info', 'zip' => 'info',
         ];
         foreach ($extensions as $ext => $ifMissing) {
             $loaded = extension_loaded($ext);
             $checks[] = $this->row($g, "ext-{$ext}", $loaded ? 'loaded' : 'missing', $loaded ? 'ok' : $ifMissing);
         }
 
-        foreach (['memory_limit', 'max_execution_time', 'upload_max_filesize', 'post_max_size', 'allow_url_fopen'] as $ini) {
+        foreach (['memory_limit', 'max_execution_time', 'allow_url_fopen'] as $ini) {
             $checks[] = $this->row($g, $ini, (string) ini_get($ini), 'info');
+        }
+        // CSV imports take files up to ImportFile::MAX_BYTES.
+        $need = \App\Services\ImportFile::MAX_BYTES;
+        $uploads = (bool) ini_get('file_uploads');
+        $checks[] = $this->row($g, 'file_uploads', $uploads ? 'on' : 'off', $uploads ? 'ok' : 'fail');
+        foreach (['upload_max_filesize', 'post_max_size'] as $ini) {
+            $value = (string) ini_get($ini);
+            $checks[] = $this->row($g, $ini, $value, self::bytes($value) >= $need ? 'ok' : 'warn');
         }
 
         $logs = STORAGE_PATH . '/logs';
         $checks[] = $this->row($g, 'storage/logs writable', is_writable($logs) ? 'yes' : 'no', is_writable($logs) ? 'ok' : 'fail');
-        $checks[] = $this->row($g, 'HTTPS detected', Request::detectSecure() ? 'yes' : 'no', 'info');
 
         return $checks;
     }
@@ -89,15 +129,19 @@ final class HealthController
         $version = (string) $pdo->query('SELECT VERSION()')->fetchColumn();
         $vars = $pdo->query("SELECT @@character_set_database AS cs, @@collation_database AS co, @@sql_mode AS mode")->fetch();
 
-        $migrations = 'table missing — run database/migrate.php';
-        $status = 'warn';
+        // Every migration this release expects must have run (phpMyAdmin › Import on the host).
+        $migrations = 'table missing — import the migrations';
+        $status = 'fail';
         try {
-            $count = (int) $pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn();
-            $migrations = $count . ' applied';
-            $status = 'ok';
+            $applied = $pdo->query('SELECT version FROM schema_migrations')->fetchAll(\PDO::FETCH_COLUMN);
+            $pending = array_values(array_diff(Release::info()['migrations'], $applied));
+            $migrations = count($applied) . ' applied' . ($pending === [] ? ', none pending' : ', pending: ' . implode(', ', $pending));
+            $status = $pending === [] ? 'ok' : 'fail';
         } catch (Throwable) {
             // Table not created yet.
         }
+        // A CSV import keeps the file in one row: the server must accept a packet that large.
+        $packet = (int) $pdo->query('SELECT @@max_allowed_packet')->fetchColumn();
 
         return [
             $this->row($g, 'Connection', 'ok', 'ok'),
@@ -107,7 +151,20 @@ final class HealthController
                 str_starts_with((string) ($vars['cs'] ?? ''), 'utf8mb4') ? 'ok' : 'warn'),
             $this->row($g, 'sql_mode', (string) ($vars['mode'] ?? ''), 'info'),
             $this->row($g, 'Migrations', $migrations, $status),
+            $this->row($g, 'max_allowed_packet', number_format($packet / 1048576, 1) . ' MB', $packet >= 16 * 1048576 ? 'ok' : 'warn'),
         ];
+    }
+
+    /** "8M", "512K", "1G" → bytes. */
+    private static function bytes(string $value): int
+    {
+        $number = (int) $value;
+        return match (strtoupper(substr(trim($value), -1))) {
+            'G' => $number * 1073741824,
+            'M' => $number * 1048576,
+            'K' => $number * 1024,
+            default => $number,
+        };
     }
 
     /** @return list<array{group: string, label: string, value: string, status: string}> */
