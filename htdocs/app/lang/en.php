@@ -1021,6 +1021,16 @@ return [
         ],
     ],
 
+    'backup' => [
+        'title'      => 'Backup',
+        'note'       => 'The whole database, every user included. Only administrators see this.',
+        'sql'        => 'Database as SQL',
+        'sql_hint'   => 'Restore into an empty database with phpMyAdmin › Import. Keep copies somewhere safe: the host makes none you can rely on.',
+        'rates'      => 'With exchange rates',
+        'rates_hint' => 'Larger. Without them the app fetches public rates again; your own rates are always included.',
+        'download'   => 'Download',
+    ],
+
     'data' => [
         'danger'            => 'Danger zone',
         'danger_note'       => 'These cannot be undone. Download your data first.',

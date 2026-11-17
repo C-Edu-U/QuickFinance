@@ -284,6 +284,33 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
     </div>
   </div>
 
+  <?php if (($profile['role'] ?? '') === 'admin'): ?>
+    <div class="sheet mb-4" id="backupSheet">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title"><?= e(t('backup.title')) ?></h2>
+          <div class="note"><?= e(t('backup.note')) ?></div>
+        </div>
+      </div>
+      <div class="sheet-bd">
+        <div class="set">
+          <div class="txt">
+            <div class="t"><?= e(t('backup.sql')) ?></div>
+            <div class="d"><?= e(t('backup.sql_hint')) ?></div>
+          </div>
+          <div class="ctl"><a class="btn btn-outline btn-sm" href="<?= e(url('/admin/backup')) ?>" download><i class="bi bi-database-down" aria-hidden="true"></i> <?= e(t('backup.download')) ?></a></div>
+        </div>
+        <div class="set">
+          <div class="txt">
+            <div class="t"><?= e(t('backup.rates')) ?></div>
+            <div class="d"><?= e(t('backup.rates_hint')) ?></div>
+          </div>
+          <div class="ctl"><a class="btn btn-quiet btn-sm" href="<?= e(url('/admin/backup?rates=1')) ?>" download><?= e(t('backup.download')) ?></a></div>
+        </div>
+      </div>
+    </div>
+  <?php endif; ?>
+
   <div class="sheet" style="border-color:var(--debit)">
     <div class="sheet-hd" style="border-bottom-color:var(--debit)">
       <div>

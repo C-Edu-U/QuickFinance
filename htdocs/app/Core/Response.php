@@ -6,12 +6,42 @@ namespace App\Core;
 
 final class Response
 {
+    /** Writes the body piece by piece instead of holding it in memory (see stream()). */
+    private ?\Closure $writer = null;
+
     /** @param array<string, string> $headers */
     public function __construct(
         private string $body = '',
         private int $status = 200,
         private array $headers = [],
     ) {
+    }
+
+    /**
+     * A download written as it is produced: $writer receives an emit(string)
+     * function and calls it for each piece. For files larger than the memory
+     * a request may use, such as a database backup.
+     *
+     * @param callable(callable(string): void): void $writer
+     */
+    public static function stream(callable $writer, string $filename, string $type): self
+    {
+        $response = self::download('', $filename, $type);
+        $response->writer = \Closure::fromCallable($writer);
+        return $response;
+    }
+
+    /** The body, collected (a streamed body is produced now). For tests and callers that need it whole. */
+    public function body(): string
+    {
+        if ($this->writer === null) {
+            return $this->body;
+        }
+        $out = '';
+        ($this->writer)(static function (string $piece) use (&$out): void {
+            $out .= $piece;
+        });
+        return $out;
     }
 
     public static function html(string $body, int $status = 200): self
@@ -55,7 +85,22 @@ final class Response
                 header($name . ': ' . $value);
             }
         }
-        echo $this->body;
+        if ($this->writer === null) {
+            echo $this->body;
+            return;
+        }
+        // No buffering or server compression in the way: pieces go out as they come.
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        if (function_exists('apache_setenv')) {
+            @apache_setenv('no-gzip', '1');
+        }
+        @ini_set('zlib.output_compression', '0');
+        ($this->writer)(static function (string $piece): void {
+            echo $piece;
+            flush();
+        });
     }
 
     /**
