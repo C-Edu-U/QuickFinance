@@ -10,6 +10,7 @@ $shared['scripts'] = array_merge(['js/movements.js'], $shared['scripts'] ?? []);
 ?>
 <?= View::partial('head', $shared) ?>
 <body>
+<a class="skip" href="#main"><?= e(t('shell.skip')) ?></a>
 <script>try { if (localStorage.getItem('qf-rail') === '1') document.body.classList.add('rail'); } catch (e) {}</script>
 
 <?= View::partial('sidebar', $shared) ?>
@@ -17,7 +18,7 @@ $shared['scripts'] = array_merge(['js/movements.js'], $shared['scripts'] ?? []);
 <div class="main">
   <?= View::partial('topbar', $shared) ?>
 
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
 <?= $content ?>
   </main>
 </div>
