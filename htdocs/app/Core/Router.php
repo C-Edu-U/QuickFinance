@@ -21,7 +21,7 @@ namespace App\Core;
  */
 final class Router
 {
-    /** @var list<array{method: string, regex: string, handler: callable|array, middleware: list<string>}> */
+    /** @var list<array{method: string, path: string, regex: string, handler: callable|array, middleware: list<string>}> */
     private array $routes = [];
 
     /** @var array<string, callable|class-string> */
@@ -58,6 +58,16 @@ final class Router
         return false;
     }
 
+    /**
+     * Every route as registered, for tests that check them all.
+     *
+     * @return list<array{method: string, path: string, middleware: list<string>}>
+     */
+    public function routes(): array
+    {
+        return array_map(static fn (array $r): array => ['method' => $r['method'], 'path' => $r['path'], 'middleware' => $r['middleware']], $this->routes);
+    }
+
     public function get(string $path, callable|array $handler): void
     {
         $this->add('GET', $path, $handler);
@@ -73,6 +83,7 @@ final class Router
         $pattern = preg_replace('#\{([a-zA-Z_][a-zA-Z0-9_]*)\}#', '(?P<$1>[^/]+)', rtrim($path, '/') ?: '/');
         $this->routes[] = [
             'method'     => $method,
+            'path'       => $path,
             'regex'      => '#^' . $pattern . '$#',
             'handler'    => $handler,
             'middleware' => array_merge([], ...$this->groupStack),
