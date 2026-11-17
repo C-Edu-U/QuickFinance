@@ -239,3 +239,36 @@ deleting a check keeps any adjustment it made.
 | `feature/7-reconciliation-schema` | Migration: balance checks (account, day, real balance, the ledger's balance then, the adjustment that closed it); exact recorded balance at the end of a day; balance adjustments need no category | Merged into `sprint/7` |
 | `feature/7-reconcile-page` | Reconcile page: open differences in the base currency, matching and never-checked accounts; accounts by currency against their last check, movements since; check dialog with the ledger's balance and the difference as you type; balance adjustment; history of checks | Merged into `sprint/7` |
 | `feature/7-reconciliation-markers` | "Not reconciled" on currencies (Overview, Currencies) and "Differs by" or "Matches as of" on accounts; demo balance checks | Merged into `sprint/7` |
+
+- [x] Whole sprint tested together on a fresh database (151 tests + 12 page-script checks)
+- [x] Approved and merged into `develop`
+
+## Sprint 8 status
+
+Scope notes: the plan said "8 charts as JSON endpoints"; instead one page
+request computes every chart from a few shared queries and draws them on the
+server as SVG (as the Overview does since Sprint 5). Eight separate requests
+would repeat the same reads, which matters more on InfinityFree's CPU limits
+than lazy loading; the charts need no library and follow the theme. Each
+chart also carries its numbers as a table for screen readers.
+
+Filters live in the URL: range (30 days, 3 months, 6 months, 1 year, all, or
+custom dates), currency (all, in the base currency, or one currency in its own
+units) and "leave out adjustments" (on by default; the fees reading always
+counts every fee). The comparison table puts the range's last month against
+the month before and the average of up to six earlier months.
+
+Query tuning, measured with a test user of 6,000 movements over three years:
+every Statistics, Overview, Budgets and Reconcile query uses the existing
+(user, date) and (operation) indexes, 20 ms or less in SQL. Two covering
+indexes were tried and left out: they did not help and slowed the largest
+query. The one real problem was the Transactions list, where the optimizer
+started from accounts and sorted every movement to show fifty (about 70 ms,
+growing with the ledger); the list now reads movements newest first and stops
+at the page size (about 2 ms), and a test keeps that plan.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/8-statistics-data` | Ranges and filters from the URL; money in and out per bucket, spending by category, currency, day and weekday, net worth and the exchange-rate effect, month comparison per category, from a few queries | Merged into `sprint/8` |
+| `feature/8-statistics-page` | Statistics page: filters; kept, spending per month and day, fees against conversions; eight charts (net worth, money in and out, categories, spending by currency, daily pace, weekdays, budgets, exchange-rate effect); comparison by category with sparklines; server-drawn charts with data tables | Merged into `sprint/8` |
+| `feature/8-query-tuning` | Measured with 6,000 movements; Transactions list reads newest first without sorting the whole ledger; plan guarded by a test | Merged into `sprint/8` |
