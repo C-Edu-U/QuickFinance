@@ -110,6 +110,7 @@ final class Router
             }
 
             if ($method !== 'GET' && !Csrf::verify($request)) {
+                Log::event('csrf.rejected', ['method' => $method, 'path' => $request->path]);
                 return self::error(419, $request);
             }
 

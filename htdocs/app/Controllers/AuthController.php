@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -48,6 +49,7 @@ final class AuthController
 
         $throttle = new LoginThrottle();
         if ($throttle->isLocked($email, $request->ip)) {
+            Log::event('auth.locked', ['email' => $email]);
             return $back('auth.login.locked');
         }
 
@@ -61,6 +63,7 @@ final class AuthController
 
         if ($user === null || !$passwordOk || (int) $user['is_active'] !== 1) {
             $throttle->fail($email, $request->ip);
+            Log::event('auth.failed', ['email' => $email, 'reason' => $user === null ? 'unknown' : (!$passwordOk ? 'password' : 'inactive')]);
             return $back('auth.login.failed');
         }
 
@@ -71,6 +74,7 @@ final class AuthController
         }
 
         Auth::login($user, $remember);
+        Log::event('auth.login', ['remember' => $remember]);
         (new UserProvisioner())->provisionIfNeeded($user);
 
         if ((int) $user['must_change_password'] === 1) {
@@ -81,6 +85,7 @@ final class AuthController
 
     public function logout(Request $request): Response
     {
+        Log::event('auth.logout');
         Auth::logout();
         Session::flash('notice', t('auth.login.signed_out'));
         return Response::redirect(url('/login'));

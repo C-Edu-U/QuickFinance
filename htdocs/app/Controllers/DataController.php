@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Database;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -42,6 +43,7 @@ final class DataController
             $db->rollBack();
             throw $e;
         }
+        Log::event('data.movements_deleted', ['count' => $count]);
         Session::flash('toast', t('data.movements_deleted', ['count' => $count]));
         return Response::json(['ok' => true, 'redirect' => url('/settings?tab=data')]);
     }
@@ -61,6 +63,7 @@ final class DataController
                 return Response::json(['errors' => ['password' => t('data.errors.last_admin')]], 422);
             }
         }
+        Log::event('data.account_deleted', ['deleted_user' => (int) $user['id'], 'email' => (string) $user['email']]);
         Auth::logout();
         $db->prepare('DELETE FROM users WHERE id = ?')->execute([(int) $user['id']]);
         (new LoginThrottle())->succeed((string) $user['email']);
@@ -78,6 +81,7 @@ final class DataController
         }
         if (!password_verify((string) $request->input('password', ''), (string) ($user['password_hash'] ?? ''))) {
             $throttle->fail($email, $request->ip);
+            Log::event('data.password_wrong', ['path' => $request->path]);
             return Response::json(['errors' => ['password' => t('data.errors.password')]], 422);
         }
         return null;

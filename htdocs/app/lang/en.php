@@ -1206,6 +1206,12 @@ return [
     ],
 
     'health' => [
+        'events'       => 'Recent security events',
+        'events_note'  => 'Sign-ins, failures, deletions, imports and backups; kept 30 days. Shown to administrators only.',
+        'events_none'  => 'Nothing recorded yet.',
+        'event_time'   => 'Time (UTC)',
+        'event'        => 'Event',
+        'event_detail' => 'Details',
         'title'    => 'Hosting diagnostics',
         'subtitle' => 'What this server supports. Share the plain-text summary when reporting a deploy.',
         'check'    => 'Check',
