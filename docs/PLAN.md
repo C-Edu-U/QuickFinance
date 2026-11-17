@@ -292,3 +292,26 @@ left for later are in [AUDIT.md](AUDIT.md).
 
 - [x] Tested together on a fresh database (167 tests + 16 page-script checks)
 - [x] Approved and merged into `develop`
+
+## Sprint 9 status
+
+Scope notes: one importer reads any CSV a spreadsheet writes (commas,
+semicolons or tabs; UTF-8 or older Excel encoding; decimal point or comma;
+day-first or month-first dates, with a warning when both fit), and the app's
+own export, whose columns it recognises. Headers are matched in English,
+Spanish and Portuguese. The file is read once on upload and kept until it is
+imported; the user maps columns, then names (accounts by name, categories
+matched, created or left out), then reviews every row with its status. Rows
+already in the ledger (same day, account, amount and description) are left
+out unless asked. Rows are imported in batches of a few seconds, since the
+host limits each request, each through the Ledger; every imported movement
+remembers its import, so the whole file can be undone and its movements
+listed. Export: movements as CSV (all, or the Transactions filters), with
+text that looks like a formula kept as text, and everything as one JSON file.
+Deleting every movement or the account asks for the password again.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/9-export` | Movements as CSV that the importer reads back (the Transactions page exports its filters); everything as JSON without secrets; Data tab in Preferences | Merged into `sprint/9` |
+| `feature/9-import` | Migration: imports, and the import of each movement. Upload, column mapping with detected formats, names, review with duplicates and reasons, import in batches with progress, undo, result with rows not imported; Transactions filter by import | Merged into `sprint/9` |
+| `feature/9-data-deletion` | Danger zone: delete every movement (balance checks and imports too) or the account, after the password; wrong passwords count towards the sign-in lockout; the last administrator stays | Merged into `sprint/9` |
