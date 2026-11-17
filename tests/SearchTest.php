@@ -35,7 +35,7 @@ test('search: pages, accounts, categories and movements that match', function ()
         [$r['categories'][0]['label'], $r['categories'][0]['note'], $r['categories'][0]['url']]);
     assertSame(['Budgets'], array_column(seek($c, 'budg')['pages'], 'label'), 'pages by name');
     assertSame('/budgets', seek($c, 'budg')['pages'][0]['url']);
-    assertSame(['Revolut', 'Cash USD'], array_column(seek($c, 'usd')['accounts'], 'label'), 'a currency code finds its accounts');
+    assertSame(['Revolut', 'Cash USD', 'Binance'], array_column(seek($c, 'usd')['accounts'], 'label'), 'a currency code finds its accounts (USDT too)');
 });
 
 test('search: short, odd and foreign queries find nothing they should not', function () {
