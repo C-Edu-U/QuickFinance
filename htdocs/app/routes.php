@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Controllers\AccountController;
 use App\Controllers\AuthController;
+use App\Controllers\BackupController;
 use App\Controllers\BudgetController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
@@ -123,6 +124,9 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/import/{id}/run', [ImportController::class, 'run']);
     $r->post('/import/{id}/undo', [ImportController::class, 'undo']);
     $r->post('/import/{id}/delete', [ImportController::class, 'destroy']);
+
+    // Backup of the whole database, administrators only (Sprint 10)
+    $r->get('/admin/backup', [BackupController::class, 'download']);
 
     // Danger zone (Sprint 9)
     $r->post('/settings/data/movements/delete', [DataController::class, 'deleteMovements']);
