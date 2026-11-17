@@ -13,6 +13,8 @@ use Throwable;
  */
 final class ErrorHandler
 {
+    private const KEEP_DAYS = 30;
+
     private static bool $debug = false;
     private static string $logDir = '';
 
@@ -65,6 +67,9 @@ final class ErrorHandler
         if (!headers_sent()) {
             http_response_code(500);
             header('Content-Type: text/html; charset=utf-8');
+            foreach (Response::securityHeaders(Request::detectSecure()) as $name => $value) {
+                header($name . ': ' . $value);
+            }
         }
 
         try {
@@ -87,6 +92,22 @@ final class ErrorHandler
             return;
         }
         $line = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $e . PHP_EOL . PHP_EOL;
-        @file_put_contents(self::$logDir . '/app-' . gmdate('Y-m-d') . '.log', $line, FILE_APPEND | LOCK_EX);
+        $file = self::$logDir . '/app-' . gmdate('Y-m-d') . '.log';
+        $newDay = !is_file($file);
+        @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
+        if ($newDay) {
+            self::prune();
+        }
+    }
+
+    /** Keeps a month of logs: the host has no cron, so the first error of a day tidies up. */
+    private static function prune(): void
+    {
+        $oldest = 'app-' . gmdate('Y-m-d', time() - self::KEEP_DAYS * 86400) . '.log';
+        foreach (glob(self::$logDir . '/app-*.log') ?: [] as $path) {
+            if (basename($path) < $oldest) {
+                @unlink($path);
+            }
+        }
     }
 }

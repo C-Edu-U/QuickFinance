@@ -12,6 +12,9 @@ $serverTheme = isset($user['theme']) && in_array($user['theme'], ['system', 'lig
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#faf9f6">
+<link rel="icon" href="<?= e(asset('img/favicon.svg')) ?>" type="image/svg+xml">
 <title><?= e(isset($title) ? $title . ' — ' . t('app.name') : t('app.name')) ?></title>
 <script>
 /* Theme before first paint, so dark mode never flashes light. */
@@ -22,6 +25,9 @@ $serverTheme = isset($user['theme']) && in_array($user['theme'], ['system', 'lig
   var sys = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   var theme = server === 'light' || server === 'dark' ? server : server === 'system' ? sys : (saved || sys);
   document.documentElement.setAttribute('data-theme', theme);
+  // The browser's own bars take the paper colour of the theme.
+  var bar = document.querySelector('meta[name="theme-color"]');
+  if (bar) bar.content = theme === 'dark' ? '#14161a' : '#faf9f6';
   // Keep this device in step, so the login page matches after sign-out.
   try {
     if (server === 'system') localStorage.removeItem('qf-theme');
@@ -29,8 +35,9 @@ $serverTheme = isset($user['theme']) && in_array($user['theme'], ['system', 'lig
   } catch (e) {}
 })();
 </script>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<?php // Bootstrap and its icons are served from here: no third party sees page views, and the app works offline. ?>
+<link href="<?= e(asset('vendor/bootstrap/bootstrap.min.css')) ?>" rel="stylesheet">
+<link href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>" rel="stylesheet">
 <link href="<?= e(asset('css/app.css')) ?>" rel="stylesheet">
 <link href="<?= e(asset('css/shell.css')) ?>" rel="stylesheet">
 <?php foreach ($styles ?? [] as $sheet): ?>
