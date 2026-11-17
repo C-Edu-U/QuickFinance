@@ -161,6 +161,10 @@ final class OperationRepository
                               WHERE ot.operation_id = o.id AND t.user_id = o.user_id AND t.name = ?)';
             $params[] = $f->tag;
         }
+        if ($f->import > 0) {
+            $sql[] = 'o.import_id = ?';
+            $params[] = $f->import;
+        }
         [$from, $to] = $f->range($today);
         if ($from !== null) {
             $sql[] = 'o.occurred_on >= ?';
@@ -210,11 +214,11 @@ final class OperationRepository
     public function insert(int $userId, array $op): int
     {
         $this->db->prepare(
-            'INSERT INTO operations (user_id, type, occurred_on, description, merchant, note, adjustment, card_id, exclude_from_stats)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO operations (user_id, type, occurred_on, description, merchant, note, adjustment, card_id, exclude_from_stats, import_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $userId, $op['type'], $op['occurred_on'], $op['description'], $op['merchant'],
-            $op['note'], $op['adjustment'], $op['card_id'], $op['exclude_from_stats'],
+            $op['note'], $op['adjustment'], $op['card_id'], $op['exclude_from_stats'], $op['import_id'] ?? null,
         ]);
         return (int) $this->db->lastInsertId();
     }

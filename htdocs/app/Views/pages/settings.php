@@ -6,6 +6,7 @@
 /** @var list<string> $inUse  currency codes used by accounts */
 /** @var list<string> $timezones */
 /** @var string $today */
+/** @var array<string, mixed>|null $lastImport */
 
 use App\Support\Format;
 
@@ -238,6 +239,26 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
 
 <!-- Data -->
 <section id="tab-data" role="tabpanel" data-panel="data"<?= $tab === 'data' ? '' : ' hidden' ?>>
+  <div class="sheet mb-4" id="importSheet">
+    <div class="sheet-hd">
+      <div>
+        <h2 class="sheet-title"><?= e(t('import.title')) ?></h2>
+        <div class="note"><?= e(t('import.sub')) ?></div>
+      </div>
+    </div>
+    <div class="sheet-bd">
+      <div class="set">
+        <div class="txt">
+          <div class="t"><?= e(t('import.upload_title')) ?></div>
+          <div class="d"><?= e($lastImport !== null
+              ? t('import.statuses.' . $lastImport['status']) . ': ' . $lastImport['filename'] . ' · ' . fmt_datetime((string) $lastImport['created_at'])
+              : t('import.history_empty')) ?></div>
+        </div>
+        <div class="ctl"><a class="btn btn-outline btn-sm" href="<?= e(url('/import')) ?>"><i class="bi bi-upload" aria-hidden="true"></i> <?= e(t('import.button')) ?></a></div>
+      </div>
+    </div>
+  </div>
+
   <div class="sheet mb-4" id="exportSheet">
     <div class="sheet-hd">
       <div>

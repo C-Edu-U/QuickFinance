@@ -10,6 +10,7 @@ use App\Controllers\CategoryController;
 use App\Controllers\CurrencyController;
 use App\Controllers\ExportController;
 use App\Controllers\HealthController;
+use App\Controllers\ImportController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
 use App\Controllers\NoticeController;
@@ -110,6 +111,16 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/movements/bulk', [MovementController::class, 'bulk']);   // before /movements/{id}
     $r->post('/movements/{id}', [MovementController::class, 'update']);
     $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
+
+    // Import (Sprint 9)
+    $r->get('/import', [ImportController::class, 'index']);
+    $r->post('/import', [ImportController::class, 'upload']);
+    $r->get('/import/{id}', [ImportController::class, 'show']);
+    $r->post('/import/{id}/settings', [ImportController::class, 'settings']);
+    $r->post('/import/{id}/start', [ImportController::class, 'start']);
+    $r->post('/import/{id}/run', [ImportController::class, 'run']);
+    $r->post('/import/{id}/undo', [ImportController::class, 'undo']);
+    $r->post('/import/{id}/delete', [ImportController::class, 'destroy']);
 
     // Export (Sprint 9)
     $r->get('/export/movements.csv', [ExportController::class, 'movements']);

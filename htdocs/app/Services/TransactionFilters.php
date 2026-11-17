@@ -34,6 +34,8 @@ final class TransactionFilters
     public string $from = '';
     public string $to = '';
     public string $group = 'day';
+    /** Movements of one CSV import (from its result page). */
+    public int $import = 0;
 
     /** @param array<string, mixed> $query */
     public static function fromQuery(array $query): self
@@ -56,6 +58,7 @@ final class TransactionFilters
             }
         }
         $f->group = ($query['group'] ?? '') === 'none' ? 'none' : 'day';
+        $f->import = max(0, (int) filter_var($query['import'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['default' => 0]]));
         return $f;
     }
 
@@ -63,7 +66,7 @@ final class TransactionFilters
     public function isActive(): bool
     {
         return $this->q !== '' || $this->type !== '' || $this->accounts !== [] || $this->categories !== []
-            || $this->currencies !== [] || $this->tag !== '' || $this->period !== '';
+            || $this->currencies !== [] || $this->tag !== '' || $this->period !== '' || $this->import > 0;
     }
 
     /**
@@ -103,6 +106,7 @@ final class TransactionFilters
             'from'     => $this->period === 'custom' ? $this->from : '',
             'to'       => $this->period === 'custom' ? $this->to : '',
             'group'    => $this->group === 'none' ? 'none' : '',
+            'import'   => $this->import > 0 ? $this->import : '',
         ], static fn ($v) => $v !== '' && $v !== []);
     }
 

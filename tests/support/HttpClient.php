@@ -107,6 +107,26 @@ final class HttpClient
         ], 'application/json');
     }
 
+    /**
+     * Uploads a file as multipart form data, the way the import page does
+     * (FormData through api(): CSRF in the header, JSON answer).
+     */
+    public function upload(string $path, string $field, string $filename, string $content, string $tokenFrom = '/dashboard'): Response
+    {
+        $token = $this->get($tokenFrom)->metaToken();
+        $tmp = tempnam(sys_get_temp_dir(), 'qf-upload');
+        file_put_contents($tmp, $content);
+        try {
+            return $this->request('POST', $path, [$field => new \CURLFile($tmp, 'text/csv', $filename)], [
+                'Accept'           => 'application/json',
+                'X-Requested-With' => 'XMLHttpRequest',
+                'X-CSRF-Token'     => $token,
+            ]);
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
     /** Sign in through the real form. */
     public function login(string $email, string $password, bool $remember = false): Response
     {
@@ -147,15 +167,18 @@ final class HttpClient
         curl_setopt($this->curl, CURLOPT_COOKIELIST, "Set-Cookie: {$name}={$value}; path=/");
     }
 
-    /** @param array<string, string> $headers */
-    private function request(string $method, string $path, ?string $body, array $headers = [], string $contentType = 'application/x-www-form-urlencoded'): Response
+    /**
+     * @param string|array<string, mixed>|null $body  an array is sent as multipart form data
+     * @param array<string, string> $headers
+     */
+    private function request(string $method, string $path, string|array|null $body, array $headers = [], string $contentType = 'application/x-www-form-urlencoded'): Response
     {
         $responseHeaders = [];
         $headerLines = [];
         foreach ($headers as $name => $value) {
             $headerLines[] = "{$name}: {$value}";
         }
-        if ($body !== null) {
+        if (is_string($body)) {
             $headerLines[] = 'Content-Type: ' . $contentType;
         }
 

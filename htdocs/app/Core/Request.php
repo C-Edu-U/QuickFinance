@@ -10,6 +10,7 @@ final class Request
      * @param array<string, mixed> $query
      * @param array<string, mixed> $post
      * @param array<string, string> $headers
+     * @param array<string, array<string, mixed>> $files  uploads, as PHP's $_FILES
      */
     public function __construct(
         public readonly string $method,
@@ -18,6 +19,7 @@ final class Request
         public readonly array $post,
         public readonly array $headers,
         public readonly string $ip = '',
+        public readonly array $files = [],
     ) {
     }
 
@@ -49,7 +51,7 @@ final class Request
         // REMOTE_ADDR only: forwarded-for headers are set by the client and can be forged.
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 
-        return new self($method, $path, $_GET, $post, $headers, $ip);
+        return new self($method, $path, $_GET, $post, $headers, $ip, $_FILES);
     }
 
     /** Folder the app is served from: '' at the domain root, '/sub' otherwise. */

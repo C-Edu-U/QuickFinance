@@ -155,15 +155,17 @@ function fmtDayLabel(s) {
    server's error message when it sent one. */
 async function api(path, { method = 'GET', data } = {}) {
   const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  // A FormData body (a file upload) is sent as it is; the browser sets its content type.
+  const form = typeof FormData !== 'undefined' && data instanceof FormData;
   const res = await fetch(CFG.baseUrl.replace(/\/$/, '') + '/' + path.replace(/^\//, ''), {
     method,
     headers: {
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-CSRF-Token': token,
-      ...(data !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(data !== undefined && !form ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: data !== undefined ? JSON.stringify(data) : undefined,
+    body: form ? data : data !== undefined ? JSON.stringify(data) : undefined,
     credentials: 'same-origin',
   });
   const body = await res.json().catch(() => ({}));

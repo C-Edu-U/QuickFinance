@@ -218,7 +218,7 @@ final class MovementInput
         if ($id === false) {
             return null;
         }
-        $account = $repo->find($userId, $id);
+        $account = $repo->findPlain($userId, $id);
         if ($account === null || ($account['archived_at'] !== null && !in_array($id, $keep, true))) {
             return null;
         }

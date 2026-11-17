@@ -11,6 +11,7 @@ use App\Core\Session;
 use App\Repositories\AccountRepository;
 use App\Repositories\BudgetRepository;
 use App\Repositories\CurrencyRepository;
+use App\Repositories\ImportRepository;
 use App\Repositories\UserRepository;
 use App\Services\RateService;
 use App\Support\Decimal;
@@ -53,6 +54,7 @@ final class SettingsController
             'inUse'      => $inUse,
             'timezones'  => DateTimeZone::listIdentifiers(),
             'today'      => Format::today(),
+            'lastImport' => (new ImportRepository())->recent($this->userId, 1)[0] ?? null,
             'scripts'    => ['js/settings.js'],
         ]);
     }
