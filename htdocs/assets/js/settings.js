@@ -22,6 +22,24 @@
     if (res) location.href = res.redirect;
   };
 
+  /* ---------- Danger zone ----------
+     One dialog for both actions; the password is asked again. */
+  const danger = document.getElementById('dangerForm');
+  let dangerPath = '';
+  document.querySelectorAll('[data-danger]').forEach(b => b.addEventListener('click', () => {
+    dangerPath = b.dataset.danger === 'account' ? '/settings/data/account/delete' : '/settings/data/movements/delete';
+    document.getElementById('dangerTitle').textContent = b.dataset.title;
+    document.getElementById('dangerText').textContent = b.dataset.text;
+    document.getElementById('dangerGo').textContent = b.dataset.button;
+    danger.reset();
+    clearFieldErrors(danger);
+    openModal('dangerModal');
+  }));
+  danger?.addEventListener('submit', e => {
+    e.preventDefault();
+    save(danger, dangerPath, { password: danger.elements.namedItem('password').value });
+  });
+
   /* ---------- Profile ---------- */
   const profile = document.getElementById('profileForm');
   profile.addEventListener('submit', e => {

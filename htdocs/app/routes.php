@@ -8,6 +8,7 @@ use App\Controllers\BudgetController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\CurrencyController;
+use App\Controllers\DataController;
 use App\Controllers\ExportController;
 use App\Controllers\HealthController;
 use App\Controllers\ImportController;
@@ -121,6 +122,10 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/import/{id}/run', [ImportController::class, 'run']);
     $r->post('/import/{id}/undo', [ImportController::class, 'undo']);
     $r->post('/import/{id}/delete', [ImportController::class, 'destroy']);
+
+    // Danger zone (Sprint 9)
+    $r->post('/settings/data/movements/delete', [DataController::class, 'deleteMovements']);
+    $r->post('/settings/data/account/delete', [DataController::class, 'deleteAccount']);
 
     // Export (Sprint 9)
     $r->get('/export/movements.csv', [ExportController::class, 'movements']);

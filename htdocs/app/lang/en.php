@@ -965,6 +965,27 @@ return [
         ],
     ],
 
+    'data' => [
+        'danger'            => 'Danger zone',
+        'danger_note'       => 'These cannot be undone. Download your data first.',
+        'movements'         => 'Delete every movement',
+        'movements_hint'    => 'Also balance checks and imports. Accounts, categories, budgets and saved views stay.',
+        'movements_confirm' => 'Every movement, balance check and import record is deleted. Accounts, categories, budgets and saved views stay. This cannot be undone.',
+        'movements_button'  => 'Delete movements',
+        'account'           => 'Delete your account',
+        'account_hint'      => 'You, and everything you recorded, for good. You are signed out.',
+        'account_confirm'   => 'Your account and everything in it is deleted for good: accounts, movements, categories, budgets, checks. This cannot be undone.',
+        'account_button'    => 'Delete my account',
+        'password'          => 'Your password',
+        'password_hint'     => 'To make sure it is you.',
+        'movements_deleted' => ':count movements deleted.',
+        'account_deleted'   => 'Your account and its data have been deleted.',
+        'errors' => [
+            'password'   => 'That is not your password.',
+            'last_admin' => 'You are the only administrator. Make another user an administrator first.',
+        ],
+    ],
+
     'export' => [
         'title'          => 'Export',
         'note'           => 'Your data, yours to keep',

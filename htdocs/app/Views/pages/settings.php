@@ -283,6 +283,54 @@ $dateExample = static fn (string $f): string => DateTimeImmutable::createFromFor
       </div>
     </div>
   </div>
+
+  <div class="sheet" style="border-color:var(--debit)">
+    <div class="sheet-hd" style="border-bottom-color:var(--debit)">
+      <div>
+        <h2 class="sheet-title debit"><?= e(t('data.danger')) ?></h2>
+        <div class="note"><?= e(t('data.danger_note')) ?></div>
+      </div>
+    </div>
+    <div class="sheet-bd">
+      <div class="set">
+        <div class="txt">
+          <div class="t"><?= e(t('data.movements')) ?></div>
+          <div class="d"><?= e(t('data.movements_hint')) ?></div>
+        </div>
+        <div class="ctl"><button class="btn btn-danger-quiet btn-sm" type="button" data-danger="movements"
+             data-title="<?= e(t('data.movements')) ?>" data-text="<?= e(t('data.movements_confirm')) ?>" data-button="<?= e(t('data.movements_button')) ?>"><?= e(t('data.movements_button')) ?></button></div>
+      </div>
+      <div class="set">
+        <div class="txt">
+          <div class="t"><?= e(t('data.account')) ?></div>
+          <div class="d"><?= e(t('data.account_hint')) ?></div>
+        </div>
+        <div class="ctl"><button class="btn btn-danger btn-sm" type="button" data-danger="account"
+             data-title="<?= e(t('data.account')) ?>" data-text="<?= e(t('data.account_confirm')) ?>" data-button="<?= e(t('data.account_button')) ?>"><?= e(t('data.account_button')) ?></button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="veil" id="dangerModal" role="dialog" aria-modal="true" aria-labelledby="dangerTitle" aria-describedby="dangerText">
+    <form class="dlg dlg-sm" id="dangerForm" novalidate onclick="event.stopPropagation()">
+      <div class="dlg-hd">
+        <h2 class="sheet-title debit" id="dangerTitle"></h2>
+        <button class="btn btn-quiet btn-icon" type="button" onclick="closeModal('dangerModal')" aria-label="<?= e(t('common.close')) ?>"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="dlg-bd">
+        <p class="confirm-tx mb-4" id="dangerText"></p>
+        <div class="field" style="margin-bottom:0">
+          <label class="lbl" for="dangerPassword"><?= e(t('data.password')) ?></label>
+          <input class="inp" id="dangerPassword" name="password" type="password" autocomplete="current-password" required data-autofocus aria-describedby="dangerHint">
+          <span class="hint" id="dangerHint"><?= e(t('data.password_hint')) ?></span>
+        </div>
+      </div>
+      <div class="dlg-ft">
+        <button class="btn btn-quiet" type="button" onclick="closeModal('dangerModal')"><?= e(t('common.cancel')) ?></button>
+        <button class="btn btn-danger" type="submit" id="dangerGo"></button>
+      </div>
+    </form>
+  </div>
 </section>
 
 </div>
