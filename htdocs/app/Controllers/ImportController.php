@@ -15,6 +15,7 @@ use App\Services\ImportFile;
 use App\Services\ImportMapping;
 use App\Services\ImportPlan;
 use App\Services\Importer;
+use App\Services\ImportTemplate;
 use App\Support\Text;
 
 /**
@@ -46,6 +47,13 @@ final class ImportController
             'history' => $this->imports->recent($this->userId, 20),
             'scripts' => ['js/import.js'],
         ]);
+    }
+
+    /** The Excel template, with this user's accounts and categories in its lists. */
+    public function template(Request $request): Response
+    {
+        return Response::download((new ImportTemplate())->build($this->userId), t('import.template.filename'),
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
 
     public function upload(Request $request): Response

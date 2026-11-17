@@ -116,6 +116,7 @@ $router->group(['auth'], static function (Router $r): void {
     // Import (Sprint 9)
     $r->get('/import', [ImportController::class, 'index']);
     $r->post('/import', [ImportController::class, 'upload']);
+    $r->get('/import/template.xlsx', [ImportController::class, 'template']);   // before /import/{id}
     $r->get('/import/{id}', [ImportController::class, 'show']);
     $r->post('/import/{id}/settings', [ImportController::class, 'settings']);
     $r->post('/import/{id}/start', [ImportController::class, 'start']);

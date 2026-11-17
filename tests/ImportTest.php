@@ -283,3 +283,72 @@ test('import: entry points on Transactions and in Preferences', function () {
     assertContains('id="uploadForm"', $upload);
     assertContains('CSV, up to 5 MB and 20,000 rows', $upload);
 });
+
+/** @return array<string, string> the files of a zip archive (stored or deflated entries) */
+function unzipAll(string $zip): array
+{
+    $files = [];
+    for ($at = 0; substr($zip, $at, 4) === "PK\x03\x04";) {
+        $h = unpack('vneed/vflags/vmethod/vtime/vdate/Vcrc/Vsize/Vfull/vname/vextra', substr($zip, $at + 4, 26));
+        $name = substr($zip, $at + 30, $h['name']);
+        $data = substr($zip, $at + 30 + $h['name'] + $h['extra'], $h['size']);
+        $files[$name] = $h['method'] === 8 ? gzinflate($data) : $data;
+        assertSame($h['crc'], crc32($files[$name]), "checksum of {$name}");
+        $at += 30 + $h['name'] + $h['extra'] + $h['size'];
+    }
+    return $files;
+}
+
+test('import template: an Excel file with the expected columns, required ones marked, the user’s own lists', function () {
+    [, , $c] = ledgerUser('Template Owner');
+    [, , $other] = ledgerUser('Template Other');
+    $other->postJson('/accounts', ['kind' => 'bank', 'name' => 'Secret Bank', 'currency_code' => 'USD', 'opening_balance' => '0', 'include_in_net_worth' => true]);
+
+    assertContains('href="/import/template.xlsx" download', $c->get('/import')->body);
+    $res = $c->get('/import/template.xlsx');
+    assertSame(200, $res->status);
+    assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $res->header('content-type'));
+    assertSame('attachment; filename="quickfinance-import-template.xlsx"', $res->header('content-disposition'));
+
+    $files = unzipAll($res->body);
+    assertSame(['xl/worksheets/sheet1.xml', 'xl/worksheets/sheet2.xml', 'xl/worksheets/sheet3.xml', '[Content_Types].xml', '_rels/.rels',
+        'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml'], array_keys($files));
+    foreach ($files as $name => $xml) {
+        assertTrue(simplexml_load_string($xml) !== false, "{$name} is well-formed XML");
+    }
+    assertContains('<sheet name="Movements" sheetId="1" r:id="rId1"/>', $files['xl/workbook.xml']);
+    assertContains('<sheet name="Lists" sheetId="3" state="hidden" r:id="rId3"/>', $files['xl/workbook.xml']);
+
+    $movements = $files['xl/worksheets/sheet1.xml'];
+    preg_match_all('#<c r="([A-Z]+)1" s="(\d)" t="inlineStr"><is><t xml:space="preserve">([^<]*)</t>#', $movements, $m);
+    assertSame(App\Services\ImportTemplate::headers(), $m[3], 'one header per column');
+    assertSame(['Date *', 'Description', 'Amount *', 'Account *', 'Category *'], array_slice($m[3], 0, 5), 'required ones first, marked');
+    assertSame(['1', '2', '1', '1', '1', '2'], array_slice($m[2], 0, 6), 'and highlighted');
+    assertContains('<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>', $movements, 'the header stays in view');
+    assertContains('sqref="D2:D1001"><formula1>Lists!$A$2:$A$7</formula1>', $movements, 'accounts drop-down');
+    assertContains('sqref="F2:F1001"><formula1>Lists!$C$2:$C$6</formula1>', $movements, 'types drop-down');
+    assertContains('<col min="1" max="1" width="13" customWidth="1" style="3"/>', $movements, 'dates as year-month-day');
+
+    $lists = $files['xl/worksheets/sheet3.xml'];
+    assertContains('>Revolut<', $lists);
+    assertContains('>Groceries<', $lists);
+    assertNotContains('Secret Bank', $lists, 'another user’s names never appear');
+    assertContains('Save As', $files['xl/worksheets/sheet2.xml'], 'how to fill it');
+});
+
+test('import template: filled in Excel and saved as CSV, it imports without mapping anything', function () {
+    [$uid, $a, $c] = ledgerUser('Template Filled');
+    // Exactly what Excel (Spanish regional settings) saved from the template.
+    $csv = "\xEF\xBB\xBFDate *;Description;Amount *;Account *;Category *;Type;Currency;Merchant;Tags;Note;To account;To amount;Fee;Adjustment;Excluded from statistics\r\n"
+        . "2025-10-31;Supermarket, weekly;-45,1;Revolut;Groceries;;;;;;;;;;\r\n"
+        . "2025-11-02;Salary;1500;Revolut;Salary;;;;;;;;;;\r\n"
+        . "2025-11-03;To cash;-100;Revolut;;;;;;;Cash USD;;;;\r\n";
+    $id = uploadCsv($c, $csv, 'filled.csv');
+    $settings = importRow($uid, $id)['settings'];
+    assertSame(['date', 'description', 'amount', 'account', 'category', 'type', 'currency', 'merchant', 'tags', 'note',
+        'to_account', 'to_amount', 'fee', 'adjustment', 'excluded'], $settings['columns'], 'every column recognised, stars and all');
+    assertContains('Import 3 movements', $c->get("/import/{$id}")->body);
+    assertSame('done', runImport($c, $id)['status']);
+    assertSame('1854.90000000', balance($uid, $a['usd']), '500 − 45.10 + 1500 − 100');
+    assertSame('100.00000000', balance($uid, $a['usd2']));
+});
