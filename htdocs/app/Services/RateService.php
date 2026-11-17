@@ -227,6 +227,9 @@ final class RateService
             $overrides = $stmt->fetchAll();
         }
         // A currency with no row on or before $to still gets its earliest later rate.
+        if (array_diff($codes, ['USD'], array_column($rows, 'currency_code')) === []) {
+            return new RateTable($rows, $overrides);
+        }
         $stmt = $this->db->prepare(
             "SELECT r.currency_code, r.rate_date, r.per_usd FROM exchange_rates r
              JOIN (SELECT currency_code, MIN(rate_date) AS d FROM exchange_rates WHERE currency_code IN ({$marks}) GROUP BY currency_code) f

@@ -31,3 +31,30 @@ test('performance: a transactions page reads newest first and stops at the page 
         assertNotContains('filesort', implode("\n", $plan), 'no sorting of every movement: ' . json_encode($query));
     }
 });
+
+/** Queries the database ran for one page (the smaller of two runs, in case something else was using it). */
+function queriesFor(Tests\Support\HttpClient $c, string $path): int
+{
+    $db = Database::connection();
+    $count = static fn (): int => (int) $db->query("SHOW GLOBAL STATUS LIKE 'Questions'")->fetch()['Value'];
+    $c->get($path);
+    $runs = [];
+    for ($i = 0; $i < 2; $i++) {
+        $before = $count();
+        $c->get($path);
+        $runs[] = $count() - $before - 1;
+    }
+    return min($runs);
+}
+
+test('performance: pages keep to a query budget', function () {
+    [$uid, $a, $c] = ledgerUser('Perf Queries');
+    $c->postJson('/movements', ['type' => 'expense', 'account_id' => $a['usd'], 'amount' => '12', 'category_id' => categoryId($uid, 'expense', 'Groceries')]);
+    $c->postJson('/budgets', ['category_id' => categoryId($uid, 'expense', 'Groceries'), 'amount' => '100']);
+    $c->postJson('/reconcile', ['account_id' => $a['usd'], 'checked_on' => Format::today(), 'actual' => '488']);
+    // Measured after removing repeated reads: 25, 16, 19, 13, 20, 15, 19. A little room, not a licence to add.
+    foreach (['/dashboard' => 27, '/accounts' => 18, '/currencies' => 21, '/reconcile' => 15, '/statistics' => 22, '/budgets' => 17, '/transactions' => 21] as $path => $budget) {
+        $n = queriesFor($c, $path);
+        assertSame(true, $n <= $budget, "{$path}: {$n} queries, budget {$budget}");
+    }
+});
