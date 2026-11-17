@@ -258,6 +258,18 @@ return [
         'share'            => 'Share',
     ],
 
+    'notices' => [
+        'budget_over'          => ':name is over its budget',
+        'budget_near'          => ':name is at :percent % of its budget',
+        'budget_detail'        => ':spent of :limit :code this month',
+        'reconcile'            => ':name does not match its last check',
+        'reconcile_detail'     => 'Off by :amount :code on :date',
+        'rates_missing'        => 'No exchange rate for :codes',
+        'rates_missing_detail' => 'Totals leave those amounts out until a rate arrives or you enter one.',
+        'rates_stale'          => 'Exchange rates are from :date',
+        'rates_stale_detail'   => 'The source has not answered for several days.',
+    ],
+
     'reconcile' => [
         'sub'              => 'What the ledger recorded against what you really have · :matching of :accounts accounts match',
         'check'            => 'Check a balance',
@@ -945,6 +957,7 @@ return [
         'collapse_menu'  => 'Collapse menu',
         'expand_menu'    => 'Expand menu',
         'request_failed' => 'The request failed. Check your connection and try again.',
+        'notices_count'     => 'Notices: :count need attention',
         'search_pages'      => 'Go to',
         'search_accounts'   => 'Accounts',
         'search_categories' => 'Categories',

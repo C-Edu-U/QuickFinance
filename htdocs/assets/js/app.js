@@ -167,6 +167,8 @@ async function api(path, { method = 'GET', data } = {}) {
     credentials: 'same-origin',
   });
   const body = await res.json().catch(() => ({}));
+  // Anything saved may have settled (or caused) a notice: the bell asks again on the next page.
+  if (method !== 'GET' && typeof forgetNotices === 'function') forgetNotices();
   if (!res.ok) {
     const err = new Error(body.error || t('request_failed'));
     err.status = res.status;
@@ -323,6 +325,68 @@ document.addEventListener('click', e => {
   b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
   b.classList.add('on');
 });
+
+/* ---------- Notices ----------
+   The bell lists what needs attention: budgets over or near their limit,
+   accounts that do not match their last check, old or missing rates.
+   They are asked for after the page has rendered and kept for a few minutes
+   in this tab, so moving between pages does not ask again; anything saved
+   (any POST) drops the copy, because it may have settled a notice. */
+const NOTICES_KEY = 'qf-notices';
+const NOTICES_MINUTES = 5;
+
+function forgetNotices() {
+  try { sessionStorage.removeItem(NOTICES_KEY); } catch (e) { /* nothing kept */ }
+}
+
+(function () {
+  const bell = document.getElementById('noticeBell');
+  const list = document.getElementById('noticeList');
+  if (!bell || !list || !CFG.signedIn) return;
+  const badge = document.getElementById('noticeCount');
+  const empty = list.querySelector('[data-empty]');
+
+  function show(items) {
+    list.querySelectorAll('.notice').forEach(n => n.remove());
+    for (const item of items) {
+      const a = document.createElement('a');
+      a.className = 'drop-i notice';
+      a.href = item.url;
+      const mark = document.createElement('span');
+      mark.className = 'notice-mark ' + (item.level === 'debit' ? 'over' : '');
+      mark.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.className = 'notice-tx';
+      const title = document.createElement('span');
+      title.className = 'notice-tt';
+      title.textContent = item.title;
+      const detail = document.createElement('span');
+      detail.className = 'notice-dt';
+      detail.textContent = item.detail;
+      text.append(title, detail);
+      a.append(mark, text);
+      list.append(a);
+    }
+    if (empty) empty.hidden = items.length > 0;
+    if (badge) {
+      badge.hidden = items.length === 0;
+      badge.textContent = items.length > 9 ? '9+' : String(items.length);
+    }
+    bell.setAttribute('aria-label', items.length ? t('notices_count', { count: items.length }) : bell.dataset.label);
+  }
+
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(NOTICES_KEY) || 'null'); } catch (e) { kept = null; }
+  // A copy kept by whoever used this tab before is never shown to someone else.
+  if (kept && kept.user === CFG.userId && Date.now() - kept.at < NOTICES_MINUTES * 60000 && Array.isArray(kept.items)) {
+    show(kept.items);
+    return;
+  }
+  api('/notices').then(res => {
+    show(res.items || []);
+    try { sessionStorage.setItem(NOTICES_KEY, JSON.stringify({ at: Date.now(), user: CFG.userId, items: res.items || [] })); } catch (e) { /* asked again next page */ }
+  }).catch(() => { /* the bell stays empty; the next page asks again */ });
+})();
 
 /* ---------- Topbar search ----------
    Pages, accounts, categories and movements that match what is typed.

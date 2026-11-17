@@ -11,6 +11,8 @@ $qf = [
     'numberLocale' => App\Support\Format::jsLocale(),
     'baseUrl'      => url(''),
     'signedIn'     => isset($user),
+    // Lets this tab tell one signed-in user from the next (kept notices are per user).
+    'userId'       => $user['id'] ?? null,
     'i18n'         => Lang::group('js'),
 ];
 $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
