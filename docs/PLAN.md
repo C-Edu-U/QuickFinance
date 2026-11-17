@@ -274,6 +274,7 @@ at the page size (about 2 ms), and a test keeps that plan.
 | `feature/8-query-tuning` | Measured with 6,000 movements; Transactions list reads newest first without sorting the whole ledger; plan guarded by a test | Merged into `sprint/8` |
 
 - [x] Whole sprint tested together on a fresh database (156 tests + 13 page-script checks)
+- [x] Approved and merged into `develop`
 
 ## Audit 1 (after Sprint 8)
 
@@ -288,3 +289,6 @@ left for later are in [AUDIT.md](AUDIT.md).
 | `feature/audit-search` | The topbar search works: pages, accounts, categories and movements, with the keyboard | Merged into `sprint/audit-1` |
 | `feature/audit-notices` | The bell lists budgets over or near their limit, accounts that do not match, old or missing rates | Merged into `sprint/audit-1` |
 | `feature/audit-dialogs` | Dialogs hold and return focus; the app's own confirmation; announced toasts; skip link; an ended session leads to sign in | Merged into `sprint/audit-1` |
+
+- [x] Tested together on a fresh database (167 tests + 16 page-script checks)
+- [x] Approved and merged into `develop`
