@@ -64,7 +64,6 @@ final class Overview
 
         $operations = new OperationRepository($this->db);
         $filters = $this->filters();
-        $this->totals = PeriodTotals::from($operations->sumsByDay($this->userId, $filters, $this->valuation->today), $this->valuation);
         $this->recent = $operations->search($this->userId, $filters, $this->valuation->today, self::RECENT, 0);
         $this->counts();
         $this->cashflow($operations);
@@ -72,7 +71,7 @@ final class Overview
         // Budgets are monthly: the month the period ends in (or this month, while it runs).
         $month = Period::containing('month', min($p->to, $this->valuation->today), 1);
         $this->budgets = (new BudgetReport($this->userId, $this->valuation, $month, $this->db))->build();
-        $this->reconcile = (new ReconcileReport($this->userId, $this->valuation, $this->db))->build(1);
+        $this->reconcile = (new ReconcileReport($this->userId, $this->valuation, $this->db))->build(0);
         return $this;
     }
 
@@ -102,7 +101,7 @@ final class Overview
         return TransactionFilters::fromQuery(['period' => 'custom', 'from' => $this->period->from, 'to' => $this->period->to]);
     }
 
-    /** One query for all the periods; each sum lands in the period of its day. */
+    /** One query for all the periods (and the totals of this one); each sum lands in the period of its day. */
     private function cashflow(OperationRepository $operations): void
     {
         $trail = $this->period->trail(self::FLOW_PERIODS);
@@ -119,6 +118,8 @@ final class Overview
         foreach ($trail as $i => $p) {
             $t = PeriodTotals::from($buckets[$i], $this->valuation);
             $this->cashflow[] = ['period' => $p, 'in' => $t->in, 'out' => $t->out, 'net' => $t->net()];
+            // The trail ends with the period itself: its totals need no query of their own.
+            $this->totals = $t;
         }
     }
 

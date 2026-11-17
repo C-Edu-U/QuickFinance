@@ -63,7 +63,7 @@ final class CurrencyController
             'active'    => 'currencies',
             'valuation' => $valuation,
             'report'    => $report,
-            'reconcile' => (new ReconcileReport($userId, $valuation))->build(1),
+            'reconcile' => (new ReconcileReport($userId, $valuation))->build(0),
             'rates'     => $rates,
             'overrides' => (new RateService())->overrides($userId),
             'month'     => $month,

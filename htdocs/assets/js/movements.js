@@ -296,7 +296,7 @@
   $('txmAgain').addEventListener('click', () => save(true));
 
   $('txmDelete').addEventListener('click', async () => {
-    if (!editing || !confirm(S.confirmDelete)) return;
+    if (!editing || !(await confirmDialog(S.confirmDelete, { confirm: t('delete'), danger: true }))) return;
     try {
       const res = await api(`/movements/${editing.id}/delete`, { method: 'POST', data: {} });
       reloadWithToast(res.message);

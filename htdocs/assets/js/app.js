@@ -42,6 +42,7 @@ function setTheme(choice) {
   const dark = choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   const applied = dark ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', applied);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14161a' : '#faf9f6');
   if (choice === 'system') store.remove('qf-theme');
   else store.set('qf-theme', choice);
   syncThemeIcon();
@@ -166,6 +167,13 @@ async function api(path, { method = 'GET', data } = {}) {
     credentials: 'same-origin',
   });
   const body = await res.json().catch(() => ({}));
+  // Anything saved may have settled (or caused) a notice: the bell asks again on the next page.
+  if (method !== 'GET' && typeof forgetNotices === 'function') forgetNotices();
+  if (res.status === 401 && CFG.signedIn) {
+    // The session ended (idle too long, or signed out in another tab): say so, then go to the sign-in page.
+    toast(body.error || t('request_failed'), 'err');
+    setTimeout(() => location.assign(CFG.baseUrl.replace(/\/$/, '') + '/login'), 1500);
+  }
   if (!res.ok) {
     const err = new Error(body.error || t('request_failed'));
     err.status = res.status;
@@ -219,7 +227,7 @@ function fillText(s, map) {
 /** One-click action (archive, restore, delete): optional confirm, POST,
     then follow the server's redirect, which shows the result as a toast. */
 async function postAction(path, confirmText) {
-  if (confirmText && !confirm(confirmText)) return;
+  if (confirmText && !(await confirmDialog(confirmText))) return;
   try {
     const res = await api(path, { method: 'POST', data: {} });
     location.href = res.redirect;
@@ -263,27 +271,119 @@ document.addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  document.querySelectorAll('.drop.on').forEach(d => d.classList.remove('on'));
-  document.querySelectorAll('.veil.on').forEach(m => m.classList.remove('on'));
+  // One layer at a time: an open menu first, then the top dialog, then a drawer.
+  const menus = document.querySelectorAll('.drop.on');
+  if (menus.length) { menus.forEach(d => d.classList.remove('on')); return; }
+  if (openModals.length) { closeModal(openModals[openModals.length - 1]); return; }
   document.querySelectorAll('.drawer.on').forEach(d => d.classList.remove('on'));
-  document.body.style.overflow = '';
 });
 
-/* ---------- Modals ---------- */
+/* ---------- Modals ----------
+   A dialog takes the keyboard while it is open: Tab stays inside it, Escape
+   closes the top one, and closing returns focus to whatever opened it. */
+const openModals = [];        // ids, bottom to top
+const modalOpeners = {};      // id -> element that had focus when it opened
+
+function focusables(el) {
+  return [...el.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter(n => !n.closest('[hidden]'));
+}
 function openModal(id) {
   const m = document.getElementById(id);
   if (!m) return;
+  if (!openModals.includes(id)) {
+    modalOpeners[id] = document.activeElement;
+    openModals.push(id);
+  }
   m.classList.add('on');
   document.body.style.overflow = 'hidden';
-  m.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+  (m.querySelector('[data-autofocus]') || m.querySelector('input:not([type=hidden]),select,textarea') || focusables(m)[0])?.focus();
 }
 function closeModal(id) {
-  (id ? document.getElementById(id) : document.querySelector('.veil.on'))?.classList.remove('on');
-  document.body.style.overflow = '';
+  const m = id ? document.getElementById(id) : document.getElementById(openModals[openModals.length - 1] || '') || document.querySelector('.veil.on');
+  if (!m) return;
+  m.classList.remove('on');
+  const at = openModals.indexOf(m.id);
+  if (at >= 0) openModals.splice(at, 1);
+  if (!openModals.length) document.body.style.overflow = '';
+  const opener = modalOpeners[m.id];
+  delete modalOpeners[m.id];
+  if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus();
+  m.dispatchEvent(new CustomEvent('qf:modal-close'));
 }
 document.addEventListener('click', e => {
   if (e.target.classList?.contains('veil')) closeModal(e.target.id);
 });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !openModals.length) return;
+  const m = document.getElementById(openModals[openModals.length - 1]);
+  const items = m ? focusables(m) : [];
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (!m.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+/* ---------- Confirmation ----------
+   The app's own dialog instead of the browser's: same look as the rest,
+   works with the keyboard, and the message is set as text.
+   const ok = await confirmDialog('Delete it?', { confirm: 'Delete', danger: true }); */
+function confirmDialog(message, opts = {}) {
+  let m = document.getElementById('confirmModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'veil';
+    m.id = 'confirmModal';
+    m.setAttribute('role', 'alertdialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-describedby', 'confirmText');
+    const dlg = document.createElement('div');
+    dlg.className = 'dlg dlg-sm confirm';
+    const body = document.createElement('div');
+    body.className = 'dlg-bd';
+    const text = document.createElement('p');
+    text.id = 'confirmText';
+    text.className = 'confirm-tx';
+    body.append(text);
+    const foot = document.createElement('div');
+    foot.className = 'dlg-ft';
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'btn btn-quiet';
+    no.dataset.confirmNo = '';
+    const yes = document.createElement('button');
+    yes.type = 'button';
+    yes.dataset.confirmYes = '';
+    yes.dataset.autofocus = '';
+    foot.append(no, yes);
+    dlg.append(body, foot);
+    m.append(dlg);
+    document.body.append(m);
+  }
+  m.querySelector('#confirmText').textContent = message;
+  const yes = m.querySelector('[data-confirm-yes]');
+  const no = m.querySelector('[data-confirm-no]');
+  yes.textContent = opts.confirm || t('confirm');
+  yes.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+  no.textContent = t('cancel');
+
+  return new Promise(resolve => {
+    let answer = false;
+    const done = () => {
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      m.removeEventListener('qf:modal-close', done);
+      resolve(answer);
+    };
+    const onYes = () => { answer = true; closeModal('confirmModal'); };
+    const onNo = () => closeModal('confirmModal');
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    m.addEventListener('qf:modal-close', done);   // Escape or a click outside answers "no"
+    openModal('confirmModal');
+  });
+}
 
 /* ---------- Drawers ---------- */
 function openDrawer(id) { document.getElementById(id)?.classList.add('on'); }
@@ -298,10 +398,14 @@ function toast(msg, kind = 'ok') {
   if (!wrap) {
     wrap = document.createElement('div');
     wrap.className = 'toasts';
+    // Announced by screen readers without taking focus.
+    wrap.setAttribute('role', 'status');
+    wrap.setAttribute('aria-live', 'polite');
     document.body.appendChild(wrap);
   }
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
+  if (kind === 'err') el.setAttribute('role', 'alert');
   const rule = document.createElement('span');
   rule.className = 'rule';
   const text = document.createElement('span');
@@ -322,6 +426,219 @@ document.addEventListener('click', e => {
   b.parentElement.querySelectorAll('button').forEach(x => x.classList.remove('on'));
   b.classList.add('on');
 });
+
+/* ---------- Notices ----------
+   The bell lists what needs attention: budgets over or near their limit,
+   accounts that do not match their last check, old or missing rates.
+   They are asked for after the page has rendered and kept for a few minutes
+   in this tab, so moving between pages does not ask again; anything saved
+   (any POST) drops the copy, because it may have settled a notice. */
+const NOTICES_KEY = 'qf-notices';
+const NOTICES_MINUTES = 5;
+
+function forgetNotices() {
+  try { sessionStorage.removeItem(NOTICES_KEY); } catch (e) { /* nothing kept */ }
+}
+
+(function () {
+  const bell = document.getElementById('noticeBell');
+  const list = document.getElementById('noticeList');
+  if (!bell || !list || !CFG.signedIn) return;
+  const badge = document.getElementById('noticeCount');
+  const empty = list.querySelector('[data-empty]');
+
+  function show(items) {
+    list.querySelectorAll('.notice').forEach(n => n.remove());
+    for (const item of items) {
+      const a = document.createElement('a');
+      a.className = 'drop-i notice';
+      a.href = item.url;
+      const mark = document.createElement('span');
+      mark.className = 'notice-mark ' + (item.level === 'debit' ? 'over' : '');
+      mark.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.className = 'notice-tx';
+      const title = document.createElement('span');
+      title.className = 'notice-tt';
+      title.textContent = item.title;
+      const detail = document.createElement('span');
+      detail.className = 'notice-dt';
+      detail.textContent = item.detail;
+      text.append(title, detail);
+      a.append(mark, text);
+      list.append(a);
+    }
+    if (empty) empty.hidden = items.length > 0;
+    if (badge) {
+      badge.hidden = items.length === 0;
+      badge.textContent = items.length > 9 ? '9+' : String(items.length);
+    }
+    bell.setAttribute('aria-label', items.length ? t('notices_count', { count: items.length }) : bell.dataset.label);
+  }
+
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem(NOTICES_KEY) || 'null'); } catch (e) { kept = null; }
+  // A copy kept by whoever used this tab before is never shown to someone else.
+  if (kept && kept.user === CFG.userId && Date.now() - kept.at < NOTICES_MINUTES * 60000 && Array.isArray(kept.items)) {
+    show(kept.items);
+    return;
+  }
+  api('/notices').then(res => {
+    show(res.items || []);
+    try { sessionStorage.setItem(NOTICES_KEY, JSON.stringify({ at: Date.now(), user: CFG.userId, items: res.items || [] })); } catch (e) { /* asked again next page */ }
+  }).catch(() => { /* the bell stays empty; the next page asks again */ });
+})();
+
+/* ---------- Topbar search ----------
+   Pages, accounts, categories and movements that match what is typed.
+   The server searches (GET /search); results are built as DOM nodes with
+   textContent, never HTML, because they contain the user's own text.
+   Arrows move, Enter opens, Escape closes. */
+(function () {
+  const input = document.getElementById('seek-input');
+  const pop = document.getElementById('seek-results');
+  if (!input || !pop) return;
+
+  let options = [];      // the result elements, in order
+  let active = -1;
+  let asked = 0;         // newest request wins; slower, older answers are dropped
+  let timer = null;
+
+  function close() {
+    pop.hidden = true;
+    pop.replaceChildren();
+    options = [];
+    active = -1;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function mark(index) {
+    options.forEach((o, i) => o.setAttribute('aria-selected', i === index ? 'true' : 'false'));
+    active = index;
+    if (options[index]) {
+      input.setAttribute('aria-activedescendant', options[index].id);
+      options[index].scrollIntoView?.({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  /** One result: a link, or for a movement a button that opens it. */
+  function option(item, group) {
+    const movement = group === 'movements';
+    const el = document.createElement(movement ? 'button' : 'a');
+    el.className = 'seek-i';
+    el.id = 'seek-o' + options.length;
+    el.setAttribute('role', 'option');
+    el.setAttribute('aria-selected', 'false');
+    if (movement) {
+      el.type = 'button';
+      el.dataset.movement = item.id;
+    } else {
+      el.href = item.url;
+    }
+    const lead = document.createElement(item.icon ? 'i' : 'span');
+    lead.className = item.icon ? 'bi ' + item.icon + ' seek-ic' : 'swatch swatch-sm';
+    lead.setAttribute('aria-hidden', 'true');
+    if (item.color) lead.style.background = item.color;
+    if (item.icon || item.color) el.append(lead);
+
+    const text = document.createElement('span');
+    text.className = 'seek-tx';
+    const label = document.createElement('span');
+    label.className = 'seek-lb';
+    label.textContent = item.label;
+    text.append(label);
+    if (item.note) {
+      const note = document.createElement('span');
+      note.className = 'seek-nt';
+      note.textContent = item.note;
+      text.append(note);
+    }
+    el.append(text);
+    if (item.amount) {
+      const amount = document.createElement('span');
+      amount.className = 'fig seek-am ' + (item.sign || '');
+      amount.textContent = item.amount;
+      el.append(amount);
+    }
+    options.push(el);
+    return el;
+  }
+
+  function render(res) {
+    pop.replaceChildren();
+    options = [];
+    for (const group of ['pages', 'accounts', 'categories', 'movements']) {
+      if (!res[group] || !res[group].length) continue;
+      const head = document.createElement('div');
+      head.className = 'drop-lbl';
+      head.textContent = t('search_' + group);
+      pop.append(head, ...res[group].map(item => option(item, group)));
+    }
+    if (res.all) {
+      const all = option({ label: t('search_all'), icon: 'bi-arrow-right', url: res.all }, 'all');
+      all.classList.add('seek-all');
+      pop.append(all);
+    }
+    if (!options.length) {
+      const none = document.createElement('div');
+      none.className = 'seek-none';
+      none.textContent = t('search_none', { q: res.q });
+      pop.append(none);
+    }
+    pop.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    mark(options.length ? 0 : -1);
+  }
+
+  async function search() {
+    const q = input.value.trim();
+    if (q.length < 2) { close(); return; }
+    const mine = ++asked;
+    try {
+      const res = await api('/search?q=' + encodeURIComponent(q));
+      if (mine === asked && document.activeElement === input) render(res);
+    } catch (err) {
+      if (mine === asked) close();
+    }
+  }
+
+  function open(el) {
+    if (!el) return;
+    if (el.dataset.movement && typeof window.openMovement === 'function') {
+      close();
+      input.blur();
+      window.openMovement(Number(el.dataset.movement));
+    } else if (el.href) {
+      location.assign(el.href);
+    }
+  }
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(search, 180);
+  });
+  input.addEventListener('focus', () => { if (input.value.trim().length >= 2 && pop.hidden) search(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!options.length) return;
+      e.preventDefault();
+      mark((active + (e.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
+    } else if (e.key === 'Enter') {
+      if (options[active]) { e.preventDefault(); open(options[active]); }
+    } else if (e.key === 'Escape') {
+      if (!pop.hidden) { e.stopPropagation(); close(); } else { input.blur(); }
+    }
+  });
+  pop.addEventListener('mousedown', e => e.preventDefault());   // keep focus in the box while clicking a result
+  pop.addEventListener('click', e => {
+    const el = e.target.closest('.seek-i');
+    if (el && el.dataset.movement) { e.preventDefault(); open(el); }
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#seek')) close(); });
+})();
 
 /* ---------- Shortcuts ---------- */
 document.addEventListener('keydown', e => {

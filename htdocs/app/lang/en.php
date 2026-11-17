@@ -46,6 +46,8 @@ return [
         'sign_out'       => 'Sign out',
         'search'         => 'Search',
         'search_hint'    => 'Search transactions, accounts, categories',
+        'search_results' => 'Search results',
+        'skip'           => 'Skip to the content',
         'notices'        => 'Notices',
         'no_notices'     => 'Nothing needs your attention.',
         'record'         => 'Record',
@@ -255,6 +257,18 @@ return [
         'change'           => 'Change',
         'series'           => 'Last 6 months',
         'share'            => 'Share',
+    ],
+
+    'notices' => [
+        'budget_over'          => ':name is over its budget',
+        'budget_near'          => ':name is at :percent % of its budget',
+        'budget_detail'        => ':spent of :limit :code this month',
+        'reconcile'            => ':name does not match its last check',
+        'reconcile_detail'     => 'Off by :amount :code on :date',
+        'rates_missing'        => 'No exchange rate for :codes',
+        'rates_missing_detail' => 'Totals leave those amounts out until a rate arrives or you enter one.',
+        'rates_stale'          => 'Exchange rates are from :date',
+        'rates_stale_detail'   => 'The source has not answered for several days.',
     ],
 
     'reconcile' => [
@@ -944,5 +958,15 @@ return [
         'collapse_menu'  => 'Collapse menu',
         'expand_menu'    => 'Expand menu',
         'request_failed' => 'The request failed. Check your connection and try again.',
+        'notices_count'     => 'Notices: :count need attention',
+        'confirm'           => 'Confirm',
+        'cancel'            => 'Cancel',
+        'delete'            => 'Delete',
+        'search_pages'      => 'Go to',
+        'search_accounts'   => 'Accounts',
+        'search_categories' => 'Categories',
+        'search_movements'  => 'Movements',
+        'search_all'        => 'See every movement that matches',
+        'search_none'       => 'Nothing found for “:q”',
     ],
 ];

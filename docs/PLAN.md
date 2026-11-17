@@ -272,3 +272,23 @@ at the page size (about 2 ms), and a test keeps that plan.
 | `feature/8-statistics-data` | Ranges and filters from the URL; money in and out per bucket, spending by category, currency, day and weekday, net worth and the exchange-rate effect, month comparison per category, from a few queries | Merged into `sprint/8` |
 | `feature/8-statistics-page` | Statistics page: filters; kept, spending per month and day, fees against conversions; eight charts (net worth, money in and out, categories, spending by currency, daily pace, weekdays, budgets, exchange-rate effect); comparison by category with sparklines; server-drawn charts with data tables | Merged into `sprint/8` |
 | `feature/8-query-tuning` | Measured with 6,000 movements; Transactions list reads newest first without sorting the whole ledger; plan guarded by a test | Merged into `sprint/8` |
+
+- [x] Whole sprint tested together on a fresh database (156 tests + 13 page-script checks)
+- [x] Approved and merged into `develop`
+
+## Audit 1 (after Sprint 8)
+
+A pause to audit the system and fix what it found, on its own branch
+(`sprint/audit-1`, built on `sprint/8`). Findings, measurements and what was
+left for later are in [AUDIT.md](AUDIT.md).
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/audit-security-assets` | Content security policy and other headers on every response; Bootstrap and icons served from the app; favicon; cached, compressed assets; plain 404 for missing static files; a month of logs; unused prototype scripts removed | Merged into `sprint/audit-1` |
+| `feature/audit-fewer-queries` | Repeated reads removed (currency list, account list, period totals); pages keep to a query budget | Merged into `sprint/audit-1` |
+| `feature/audit-search` | The topbar search works: pages, accounts, categories and movements, with the keyboard | Merged into `sprint/audit-1` |
+| `feature/audit-notices` | The bell lists budgets over or near their limit, accounts that do not match, old or missing rates | Merged into `sprint/audit-1` |
+| `feature/audit-dialogs` | Dialogs hold and return focus; the app's own confirmation; announced toasts; skip link; an ended session leads to sign in | Merged into `sprint/audit-1` |
+
+- [x] Tested together on a fresh database (167 tests + 16 page-script checks)
+- [x] Approved and merged into `develop`
