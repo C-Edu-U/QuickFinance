@@ -26,9 +26,10 @@ final class Ledger
      * Creates a movement, or replaces one when $id is given.
      *
      * @param array<string, mixed> $input  the dialog's fields
+     * @param int|null $importId  the CSV import a new movement comes from
      * @return array{0: ?int, 1: array<string, string>} operation id, or validation errors
      */
-    public function save(int $userId, array $input, ?int $id = null): array
+    public function save(int $userId, array $input, ?int $id = null, ?int $importId = null): array
     {
         $existing = null;
         if ($id !== null) {
@@ -47,7 +48,7 @@ final class Ledger
         $db->beginTransaction();
         try {
             if ($id === null) {
-                $id = $this->operations->insert($userId, $movement['operation']);
+                $id = $this->operations->insert($userId, $movement['operation'] + ['import_id' => $importId]);
             } else {
                 $this->operations->update($userId, $id, $movement['operation']);
             }

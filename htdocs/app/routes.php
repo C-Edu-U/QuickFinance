@@ -8,7 +8,10 @@ use App\Controllers\BudgetController;
 use App\Controllers\CardController;
 use App\Controllers\CategoryController;
 use App\Controllers\CurrencyController;
+use App\Controllers\DataController;
+use App\Controllers\ExportController;
 use App\Controllers\HealthController;
+use App\Controllers\ImportController;
 use App\Controllers\ModuleController;
 use App\Controllers\MovementController;
 use App\Controllers\NoticeController;
@@ -109,6 +112,25 @@ $router->group(['auth'], static function (Router $r): void {
     $r->post('/movements/bulk', [MovementController::class, 'bulk']);   // before /movements/{id}
     $r->post('/movements/{id}', [MovementController::class, 'update']);
     $r->post('/movements/{id}/delete', [MovementController::class, 'destroy']);
+
+    // Import (Sprint 9)
+    $r->get('/import', [ImportController::class, 'index']);
+    $r->post('/import', [ImportController::class, 'upload']);
+    $r->get('/import/template.xlsx', [ImportController::class, 'template']);   // before /import/{id}
+    $r->get('/import/{id}', [ImportController::class, 'show']);
+    $r->post('/import/{id}/settings', [ImportController::class, 'settings']);
+    $r->post('/import/{id}/start', [ImportController::class, 'start']);
+    $r->post('/import/{id}/run', [ImportController::class, 'run']);
+    $r->post('/import/{id}/undo', [ImportController::class, 'undo']);
+    $r->post('/import/{id}/delete', [ImportController::class, 'destroy']);
+
+    // Danger zone (Sprint 9)
+    $r->post('/settings/data/movements/delete', [DataController::class, 'deleteMovements']);
+    $r->post('/settings/data/account/delete', [DataController::class, 'deleteAccount']);
+
+    // Export (Sprint 9)
+    $r->get('/export/movements.csv', [ExportController::class, 'movements']);
+    $r->get('/export/account.json', [ExportController::class, 'account']);
 
     // Preferences (Sprint 2)
     $r->get('/settings', [SettingsController::class, 'index']);

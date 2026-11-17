@@ -38,6 +38,9 @@ foreach ($f->currencies as $code) {
 if ($f->tag !== '') {
     $chips[] = ['#' . $f->tag, $f->urlWithout('tag')];
 }
+if ($f->import > 0) {
+    $chips[] = [t('import.chip', ['id' => $f->import]), $f->urlWithout('import')];
+}
 if ($f->period !== '') {
     $label = $f->period === 'custom'
         ? trim(($f->from !== '' ? fmt_date($f->from) : '…') . ' – ' . ($f->to !== '' ? fmt_date($f->to) : '…'))
@@ -61,6 +64,11 @@ $countLabel = static fn (array $selected, string $label): string => $label . ($s
     </div>
   </div>
   <div class="folio-acts">
+    <a class="btn btn-outline" href="<?= e(url('/import')) ?>" title="<?= e(t('import.button_hint')) ?>"><?= e(t('import.button')) ?></a>
+    <?php if ($total > 0): ?>
+      <a class="btn btn-outline" href="<?= e(url('/export/movements.csv') . ($filters->toQuery() ? '?' . http_build_query($filters->toQuery()) : '')) ?>"
+         download title="<?= e(t('export.button_hint')) ?>"><?= e(t('export.button')) ?></a>
+    <?php endif; ?>
     <button class="btn btn-primary" type="button" onclick="openMovement()"><?= e(t('shell.record')) ?></button>
   </div>
 </div>

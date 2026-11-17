@@ -47,6 +47,23 @@ final class AccountRepository
     }
 
     /**
+     * One account without its balance: what validating a movement needs,
+     * without adding up every entry of the user.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findPlain(int $userId, int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT a.*, c.decimals, c.type AS currency_type, c.symbol
+               FROM accounts a JOIN currencies c ON c.code = a.currency_code
+              WHERE a.user_id = ? AND a.id = ?'
+        );
+        $stmt->execute([$userId, $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
      * Balance per currency of the active accounts. Exact: the database adds
      * the DECIMAL values, PHP only receives the strings.
      *

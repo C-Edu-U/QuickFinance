@@ -30,6 +30,17 @@ final class Response
         return new self('', $status, ['Location' => $to]);
     }
 
+    /** A file to save rather than show; never cached, since it holds the user's data. */
+    public static function download(string $body, string $filename, string $type): self
+    {
+        $safe = preg_replace('/[^A-Za-z0-9._-]/', '-', $filename);
+        return new self($body, 200, [
+            'Content-Type'        => $type,
+            'Content-Disposition' => 'attachment; filename="' . $safe . '"',
+            'Cache-Control'       => 'no-store',
+        ]);
+    }
+
     /** Renders a page inside a layout; see View::render. */
     public static function view(string $view, array $data = [], ?string $layout = 'app', int $status = 200): self
     {
