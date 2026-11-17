@@ -62,3 +62,14 @@ test('hardening: static files are cached; missing ones never start the app', fun
         assertSame(404, $c->get($path)->status, "{$path}: prototype leftovers are gone");
     }
 });
+
+test('accessibility: a skip link, one main landmark, labelled search and notices', function () {
+    [, $c] = Fixtures::signedIn('Hard A11y');
+    $body = $c->get('/accounts')->body;
+    assertContains('<a class="skip" href="#main">Skip to the content</a>', $body);
+    assertSame(1, substr_count($body, '<main '), 'one main landmark');
+    assertContains('<main class="page" id="main" tabindex="-1">', $body);
+    assertContains('aria-label="Search"', $body);
+    assertContains('aria-label="Notices"', $body);
+    assertSame(0, preg_match('/<button(?![^>]*\baria-label=)[^>]*>\s*<i class="bi [^"]*"><\/i>\s*<\/button>/', $body), 'no icon-only button without a label');
+});

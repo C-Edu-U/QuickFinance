@@ -50,7 +50,7 @@
     if (res) location.href = res.redirect;
   });
   page.querySelectorAll('[data-view-delete]').forEach(b => b.addEventListener('click', async () => {
-    if (!confirm(b.dataset.confirm)) return;
+    if (!(await confirmDialog(b.dataset.confirm, { confirm: t('delete'), danger: true }))) return;
     try {
       const res = await api(`/views/${b.dataset.viewDelete}/delete`, { method: 'POST', data: {} });
       reloadWithToast(res.message);
@@ -88,7 +88,7 @@
     window.openMovement(current);
   });
   document.getElementById('txDrawerDelete').addEventListener('click', async () => {
-    if (!confirm(drawer.dataset.confirm)) return;
+    if (!(await confirmDialog(drawer.dataset.confirm, { confirm: t('delete'), danger: true }))) return;
     try {
       const res = await api(`/movements/${current}/delete`, { method: 'POST', data: {} });
       reloadWithToast(res.message);
@@ -150,7 +150,7 @@
     if (action === 'category' || action === 'tag' || action === 'untag') {
       askFor(action, btn.textContent.trim());
     } else if (action === 'delete') {
-      if (confirm(fillText(bar.dataset.confirm, { count: selected().length }))) runBulk('delete');
+      confirmDialog(fillText(bar.dataset.confirm, { count: selected().length }), { confirm: t('delete'), danger: true }).then(yes => { if (yes) runBulk('delete'); });
     } else {
       runBulk(action);
     }

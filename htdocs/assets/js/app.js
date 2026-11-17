@@ -169,6 +169,11 @@ async function api(path, { method = 'GET', data } = {}) {
   const body = await res.json().catch(() => ({}));
   // Anything saved may have settled (or caused) a notice: the bell asks again on the next page.
   if (method !== 'GET' && typeof forgetNotices === 'function') forgetNotices();
+  if (res.status === 401 && CFG.signedIn) {
+    // The session ended (idle too long, or signed out in another tab): say so, then go to the sign-in page.
+    toast(body.error || t('request_failed'), 'err');
+    setTimeout(() => location.assign(CFG.baseUrl.replace(/\/$/, '') + '/login'), 1500);
+  }
   if (!res.ok) {
     const err = new Error(body.error || t('request_failed'));
     err.status = res.status;
@@ -222,7 +227,7 @@ function fillText(s, map) {
 /** One-click action (archive, restore, delete): optional confirm, POST,
     then follow the server's redirect, which shows the result as a toast. */
 async function postAction(path, confirmText) {
-  if (confirmText && !confirm(confirmText)) return;
+  if (confirmText && !(await confirmDialog(confirmText))) return;
   try {
     const res = await api(path, { method: 'POST', data: {} });
     location.href = res.redirect;
@@ -266,27 +271,119 @@ document.addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  document.querySelectorAll('.drop.on').forEach(d => d.classList.remove('on'));
-  document.querySelectorAll('.veil.on').forEach(m => m.classList.remove('on'));
+  // One layer at a time: an open menu first, then the top dialog, then a drawer.
+  const menus = document.querySelectorAll('.drop.on');
+  if (menus.length) { menus.forEach(d => d.classList.remove('on')); return; }
+  if (openModals.length) { closeModal(openModals[openModals.length - 1]); return; }
   document.querySelectorAll('.drawer.on').forEach(d => d.classList.remove('on'));
-  document.body.style.overflow = '';
 });
 
-/* ---------- Modals ---------- */
+/* ---------- Modals ----------
+   A dialog takes the keyboard while it is open: Tab stays inside it, Escape
+   closes the top one, and closing returns focus to whatever opened it. */
+const openModals = [];        // ids, bottom to top
+const modalOpeners = {};      // id -> element that had focus when it opened
+
+function focusables(el) {
+  return [...el.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter(n => !n.closest('[hidden]'));
+}
 function openModal(id) {
   const m = document.getElementById(id);
   if (!m) return;
+  if (!openModals.includes(id)) {
+    modalOpeners[id] = document.activeElement;
+    openModals.push(id);
+  }
   m.classList.add('on');
   document.body.style.overflow = 'hidden';
-  m.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+  (m.querySelector('[data-autofocus]') || m.querySelector('input:not([type=hidden]),select,textarea') || focusables(m)[0])?.focus();
 }
 function closeModal(id) {
-  (id ? document.getElementById(id) : document.querySelector('.veil.on'))?.classList.remove('on');
-  document.body.style.overflow = '';
+  const m = id ? document.getElementById(id) : document.getElementById(openModals[openModals.length - 1] || '') || document.querySelector('.veil.on');
+  if (!m) return;
+  m.classList.remove('on');
+  const at = openModals.indexOf(m.id);
+  if (at >= 0) openModals.splice(at, 1);
+  if (!openModals.length) document.body.style.overflow = '';
+  const opener = modalOpeners[m.id];
+  delete modalOpeners[m.id];
+  if (opener && document.contains(opener) && typeof opener.focus === 'function') opener.focus();
+  m.dispatchEvent(new CustomEvent('qf:modal-close'));
 }
 document.addEventListener('click', e => {
   if (e.target.classList?.contains('veil')) closeModal(e.target.id);
 });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !openModals.length) return;
+  const m = document.getElementById(openModals[openModals.length - 1]);
+  const items = m ? focusables(m) : [];
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (!m.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+/* ---------- Confirmation ----------
+   The app's own dialog instead of the browser's: same look as the rest,
+   works with the keyboard, and the message is set as text.
+   const ok = await confirmDialog('Delete it?', { confirm: 'Delete', danger: true }); */
+function confirmDialog(message, opts = {}) {
+  let m = document.getElementById('confirmModal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'veil';
+    m.id = 'confirmModal';
+    m.setAttribute('role', 'alertdialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-describedby', 'confirmText');
+    const dlg = document.createElement('div');
+    dlg.className = 'dlg dlg-sm confirm';
+    const body = document.createElement('div');
+    body.className = 'dlg-bd';
+    const text = document.createElement('p');
+    text.id = 'confirmText';
+    text.className = 'confirm-tx';
+    body.append(text);
+    const foot = document.createElement('div');
+    foot.className = 'dlg-ft';
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'btn btn-quiet';
+    no.dataset.confirmNo = '';
+    const yes = document.createElement('button');
+    yes.type = 'button';
+    yes.dataset.confirmYes = '';
+    yes.dataset.autofocus = '';
+    foot.append(no, yes);
+    dlg.append(body, foot);
+    m.append(dlg);
+    document.body.append(m);
+  }
+  m.querySelector('#confirmText').textContent = message;
+  const yes = m.querySelector('[data-confirm-yes]');
+  const no = m.querySelector('[data-confirm-no]');
+  yes.textContent = opts.confirm || t('confirm');
+  yes.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+  no.textContent = t('cancel');
+
+  return new Promise(resolve => {
+    let answer = false;
+    const done = () => {
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      m.removeEventListener('qf:modal-close', done);
+      resolve(answer);
+    };
+    const onYes = () => { answer = true; closeModal('confirmModal'); };
+    const onNo = () => closeModal('confirmModal');
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+    m.addEventListener('qf:modal-close', done);   // Escape or a click outside answers "no"
+    openModal('confirmModal');
+  });
+}
 
 /* ---------- Drawers ---------- */
 function openDrawer(id) { document.getElementById(id)?.classList.add('on'); }
@@ -301,10 +398,14 @@ function toast(msg, kind = 'ok') {
   if (!wrap) {
     wrap = document.createElement('div');
     wrap.className = 'toasts';
+    // Announced by screen readers without taking focus.
+    wrap.setAttribute('role', 'status');
+    wrap.setAttribute('aria-live', 'polite');
     document.body.appendChild(wrap);
   }
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
+  if (kind === 'err') el.setAttribute('role', 'alert');
   const rule = document.createElement('span');
   rule.className = 'rule';
   const text = document.createElement('span');

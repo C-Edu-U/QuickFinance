@@ -645,3 +645,20 @@ body.nav-open .sb-veil{ opacity:1; visibility:visible }
 .notice-tx{ display:flex; flex-direction:column; min-width:0 }
 .notice-tt{ color:var(--ink); font-weight:500 }
 .notice-dt{ font-size:var(--t-fine); color:var(--ink-3) }
+
+/* ---------- Skip link ----------
+   First stop for the keyboard: jumps over the sidebar and topbar. */
+.skip{
+  position:absolute; left:var(--s-3); top:-60px; z-index:200;
+  padding:var(--s-2) var(--s-3);
+  background:var(--paper-lift); color:var(--ink);
+  border:1px solid var(--rule-heavy); border-radius:var(--r-2);
+  box-shadow:var(--lift-2); text-decoration:none;
+}
+.skip:focus{ top:var(--s-3) }
+main:focus{ outline:none }
+
+/* ---------- Confirmation ---------- */
+.confirm{ max-width:420px }
+.confirm .dlg-bd{ padding-top:var(--s-5) }
+.confirm-tx{ margin:0; color:var(--ink); line-height:1.5 }

@@ -89,7 +89,7 @@
   });
 
   document.getElementById('budgetDelete').addEventListener('click', async () => {
-    if (!confirm(fillText(S.confirmDelete, { name: editing.name }))) return;
+    if (!(await confirmDialog(fillText(S.confirmDelete, { name: editing.name }), { confirm: t('delete'), danger: true }))) return;
     try {
       const res = await api(`/budgets/${editing.id}/delete`, { method: 'POST', data: { month } });
       location.href = res.redirect;
