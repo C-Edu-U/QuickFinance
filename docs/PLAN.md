@@ -319,3 +319,22 @@ Deleting every movement or the account asks for the password again.
 
 - [x] Whole sprint tested together on a fresh database (183 tests + 18 page-script checks)
 - [x] Approved and merged into `develop`
+
+## Sprint 10 status
+
+Scope notes: the deploy itself happens on the owner's InfinityFree account, so
+this sprint prepares everything for it and is checked locally: the build that
+is uploaded, the SQL that creates the database, and the health page that
+confirms the host. A real `install.sql` was loaded into an empty database and
+the whole suite run against it. A backup was restored into another database
+and compared table by table.
+
+| Module branch | Contents | State |
+|---|---|---|
+| `feature/10-access-audit` | Every route from the router checked signed out, with a wrong CSRF token, and by another user aiming at each kind of record; the owner's data hashed before and after | Merged into `sprint/10` |
+| `feature/10-backups` | Whole-database backup as gzipped SQL, streamed; administrators download it from Preferences, `bin/backup.php` locally; public rates optional | Merged into `sprint/10` |
+| `feature/10-logging` | Security and data events as JSON lines, 30 days, no passwords or amounts; latest on the health page for administrators | Merged into `sprint/10` |
+| `feature/10-release` | `bin/release.php` (upload folder, zip, `install.sql`, migrations, manifest); HTTPS redirect to the configured address; health checks for release settings, uploads, packet size and pending migrations; `docs/DEPLOY.md` | Merged into `sprint/10` |
+
+- [ ] First deploy on InfinityFree, `/health` all OK there
+- [ ] `develop` released to `main` and tagged `v0.1.0`

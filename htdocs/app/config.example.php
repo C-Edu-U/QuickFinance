@@ -21,11 +21,13 @@ return [
         'name'            => 'QuickFinance',
         'env'             => $env('APP_ENV', 'production'),
         'debug'           => $local,               // never true in production
-        'url'             => $env('APP_URL', 'https://your-site.example.com'),
+        'url'             => $env('APP_URL', 'https://your-site.example.com'),   // the site's address, https:// in production
+        // Plain-HTTP requests are sent to the https:// address above. Turn on once the SSL certificate works.
+        'force_https'     => !$local,
         'locale'          => 'en',
         'fallback_locale' => 'en',
         'timezone'        => 'UTC',
-        // Secret for /health?token=… — leave empty to disable the page.
+        // Secret for /health?token=… — at least 24 random characters; leave empty to disable the token.
         'health_token'    => $local ? 'local' : '',
     ],
 
