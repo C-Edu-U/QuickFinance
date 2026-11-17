@@ -21,12 +21,14 @@
     </button>
 
     <div class="drop">
-      <button class="btn btn-quiet btn-icon" type="button" data-drop aria-label="<?= e(t('shell.notices')) ?>">
+      <button class="btn btn-quiet btn-icon notice-bell" type="button" data-drop id="noticeBell"
+              aria-label="<?= e(t('shell.notices')) ?>" data-label="<?= e(t('shell.notices')) ?>">
         <i class="bi bi-bell"></i>
+        <span class="notice-count fig" id="noticeCount" aria-hidden="true" hidden></span>
       </button>
-      <div class="drop-menu" style="min-width:290px">
+      <div class="drop-menu" id="noticeList" style="min-width:300px;max-width:min(360px, 92vw)">
         <div class="drop-lbl"><?= e(t('shell.notices')) ?></div>
-        <div class="drop-i t-fine ink-3" style="cursor:default"><?= e(t('shell.no_notices')) ?></div>
+        <div class="drop-i t-fine ink-3" style="cursor:default" data-empty><?= e(t('shell.no_notices')) ?></div>
       </div>
     </div>
 

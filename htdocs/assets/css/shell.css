@@ -628,3 +628,20 @@ body.nav-open .sb-veil{ opacity:1; visibility:visible }
   /* On a phone the results span the screen under the topbar. */
   .seek-pop{ position:fixed; left:var(--s-3); right:var(--s-3); top:52px; width:auto }
 }
+
+/* ---------- Notices ---------- */
+.notice-bell{ position:relative }
+.notice-count{
+  position:absolute; top:1px; right:0;
+  min-width:15px; height:15px; padding:0 3px;
+  display:grid; place-items:center;
+  font-size:9.5px; font-weight:700; line-height:1;
+  color:var(--paper); background:var(--flag);
+  border-radius:var(--r-pill);
+}
+.notice{ align-items:flex-start; gap:var(--s-3); white-space:normal }
+.notice-mark{ flex:none; width:3px; align-self:stretch; border-radius:var(--r-pill); background:var(--flag) }
+.notice-mark.over{ background:var(--debit) }
+.notice-tx{ display:flex; flex-direction:column; min-width:0 }
+.notice-tt{ color:var(--ink); font-weight:500 }
+.notice-dt{ font-size:var(--t-fine); color:var(--ink-3) }
