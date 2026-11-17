@@ -31,6 +31,8 @@ final class CurrencyReport
     public array $recent = [];
 
     private PDO $db;
+    /** @var array<string, array<string, string>> balances per currency, by day (read once each) */
+    private array $balances = [];
 
     public function __construct(private int $userId, private Valuation $valuation, private string $from, private string $to, ?PDO $db = null)
     {
@@ -189,6 +191,9 @@ final class CurrencyReport
      */
     private function balancesOn(string $date): array
     {
+        if (isset($this->balances[$date])) {
+            return $this->balances[$date];
+        }
         $stmt = $this->db->prepare(
             'SELECT currency_code, SUM(total) AS total FROM (
                 SELECT currency_code, SUM(opening_balance) AS total FROM accounts
@@ -202,6 +207,6 @@ final class CurrencyReport
              ) t GROUP BY currency_code'
         );
         $stmt->execute([$this->userId, $date, $this->userId, $date]);
-        return array_map('strval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+        return $this->balances[$date] = array_map('strval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 }

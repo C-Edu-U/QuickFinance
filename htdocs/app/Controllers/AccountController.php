@@ -56,7 +56,7 @@ final class AccountController
             'netWorth'   => $netWorth,
             'groups'     => $groups,
             'accounts'   => $accounts,
-            'checks'     => (new ReconcileReport($this->userId, $valuation))->build(1)->byAccount(),
+            'checks'     => (new ReconcileReport($this->userId, $valuation))->build(0, $accounts)->byAccount(),
             'archived'   => $this->accounts->forUser($this->userId, archived: true),
             'totals'     => $this->accounts->totalsByCurrency($this->userId),
             'cards'      => $cards->forUser($this->userId),

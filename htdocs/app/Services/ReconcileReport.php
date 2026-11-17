@@ -43,14 +43,19 @@ final class ReconcileReport
         $this->db = $db ?? Database::connection();
     }
 
-    public function build(int $historyLimit = 30): self
+    /**
+     * @param int $historyLimit  recent checks to load; 0 when only the status of accounts is needed
+     * @param list<array<string, mixed>>|null $accounts  the active accounts, when the caller already has them
+     */
+    public function build(int $historyLimit = 30, ?array $accounts = null): self
     {
         $latest = (new ReconciliationRepository($this->db))->latestByAccount($this->userId);
-        $order = array_flip(array_column((new CurrencyRepository())->forUser($this->userId), 'code'));
-        $names = array_column((new CurrencyRepository())->forUser($this->userId), 'name', 'code');
+        $currencies = (new CurrencyRepository())->forUser($this->userId);
+        $order = array_flip(array_column($currencies, 'code'));
+        $names = array_column($currencies, 'name', 'code');
 
         $byCurrency = [];
-        foreach ((new AccountRepository($this->db))->forUser($this->userId) as $a) {
+        foreach ($accounts ?? (new AccountRepository($this->db))->forUser($this->userId) as $a) {
             $code = (string) $a['currency_code'];
             $decimals = (int) $a['decimals'];
             $check = $latest[(int) $a['id']] ?? null;
@@ -74,7 +79,9 @@ final class ReconcileReport
         foreach ($byCurrency as $code => $rows) {
             $this->groups[] = ['code' => $code, 'name' => (string) ($names[$code] ?? $code), 'accounts' => $rows];
         }
-        $this->history = (new ReconciliationRepository($this->db))->history($this->userId, $historyLimit);
+        if ($historyLimit > 0) {
+            $this->history = (new ReconciliationRepository($this->db))->history($this->userId, $historyLimit);
+        }
         return $this;
     }
 
