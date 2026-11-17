@@ -314,4 +314,5 @@ Deleting every movement or the account asks for the password again.
 |---|---|---|
 | `feature/9-export` | Movements as CSV that the importer reads back (the Transactions page exports its filters); everything as JSON without secrets; Data tab in Preferences | Merged into `sprint/9` |
 | `feature/9-import` | Migration: imports, and the import of each movement. Upload, column mapping with detected formats, names, review with duplicates and reasons, import in batches with progress, undo, result with rows not imported; Transactions filter by import | Merged into `sprint/9` |
+| `feature/9-import-template` | Excel template on the import page: the expected columns, required ones marked and highlighted, drop-downs with the user's own accounts and categories, a sheet explaining each column; saved as CSV it imports without mapping. Written without a zip extension (not guaranteed on the host) | Merged into `sprint/9` |
 | `feature/9-data-deletion` | Danger zone: delete every movement (balance checks and imports too) or the account, after the password; wrong passwords count towards the sign-in lockout; the last administrator stays | Merged into `sprint/9` |

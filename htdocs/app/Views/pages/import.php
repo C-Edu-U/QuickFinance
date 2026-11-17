@@ -40,6 +40,15 @@ $statusTag = ['running' => 'tag-flag', 'done' => 'tag-credit', 'undone' => ''];
       <span class="hint" id="importHint" style="max-width:68ch"><?= e(t('import.upload_hint')) ?></span>
     </div>
   </div>
+  <div class="sheet-ft">
+    <div class="set" style="padding:0;border:0">
+      <div class="txt">
+        <div class="t"><?= e(t('import.template.heading')) ?></div>
+        <div class="d" style="max-width:68ch"><?= e(t('import.template.hint')) ?></div>
+      </div>
+      <div class="ctl"><a class="btn btn-outline btn-sm" href="<?= e(url('/import/template.xlsx')) ?>" download><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> <?= e(t('import.template.download')) ?></a></div>
+    </div>
+  </div>
 </form>
 
 <div class="sheet">
