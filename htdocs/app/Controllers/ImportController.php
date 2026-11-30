@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Log;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Repositories\AccountRepository;
 use App\Repositories\CategoryRepository;
 use App\Repositories\ImportRepository;
+use App\Services\Importer;
 use App\Services\ImportFile;
 use App\Services\ImportMapping;
 use App\Services\ImportPlan;
-use App\Services\Importer;
 use App\Services\ImportTemplate;
 use App\Support\Text;
 
@@ -132,7 +133,9 @@ final class ImportController
         if ($error !== null) {
             return Response::json(['error' => $error], 422);
         }
-        return Response::json(Importer::state($this->imports->find($this->userId, (int) $import['id'])));
+        $state = Importer::state($this->imports->find($this->userId, (int) $import['id']));
+        Log::event('import.started', ['import' => (int) $import['id'], 'rows' => $state['total']]);
+        return Response::json($state);
     }
 
     public function run(Request $request, string $id): Response
@@ -141,7 +144,11 @@ final class ImportController
         if ($import === null) {
             return Response::json(['error' => t('import.errors.not_found')], 404);
         }
-        return Response::json((new Importer($this->imports))->run($this->userId, (int) $import['id']));
+        $state = (new Importer($this->imports))->run($this->userId, (int) $import['id']);
+        if ($import['status'] === 'running' && $state['status'] === 'done') {
+            Log::event('import.done', ['import' => (int) $import['id'], 'imported' => $state['imported'], 'failed' => $state['failed']]);
+        }
+        return Response::json($state);
     }
 
     public function undo(Request $request, string $id): Response
@@ -151,6 +158,7 @@ final class ImportController
             return Response::json(['error' => t('import.errors.not_done')], 409);
         }
         $count = $this->imports->undo($this->userId, (int) $import['id']);
+        Log::event('import.undone', ['import' => (int) $import['id'], 'movements' => $count]);
         Session::flash('toast', t('import.undone', ['count' => $count]));
         return Response::json(['ok' => true, 'redirect' => url('/import/' . $import['id'])]);
     }

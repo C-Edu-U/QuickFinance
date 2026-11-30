@@ -3,6 +3,8 @@
 htdocs/app/config.php
 
 # Runtime files
+backups/
+build/
 htdocs/storage/logs/*
 !htdocs/storage/logs/.gitkeep
 
