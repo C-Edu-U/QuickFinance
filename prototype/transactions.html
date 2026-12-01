@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Movimientos — QuickFinance</title>
+<title>Transactions — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -20,36 +20,36 @@
 
     <div class="folio">
       <div>
-        <h1>Movimientos</h1>
-        <div class="sub"><span id="resCount">30</span> asientos · septiembre 2026</div>
+        <h1>Transactions</h1>
+        <div class="sub"><span id="resCount">30</span> entries · September 2026</div>
       </div>
       <div class="folio-acts">
-        <button class="btn btn-outline" onclick="toast('Importar CSV o Google Sheets')">Importar</button>
-        <button class="btn btn-outline" onclick="toast('Exportando los asientos del periodo')">Exportar</button>
-        <button class="btn btn-primary" onclick="openModal('txModal')">Registrar</button>
+        <button class="btn btn-outline" onclick="toast('Import CSV o Google Sheets')">Import</button>
+        <button class="btn btn-outline" onclick="toast('Exporting the period’s entries')">Export</button>
+        <button class="btn btn-primary" onclick="openModal('txModal')">Record</button>
       </div>
     </div>
 
     <!-- Period footing -->
     <div class="statement">
       <div class="lead">
-        <div class="read-lbl">Retenido en el periodo</div>
+        <div class="read-lbl">Kept in the period</div>
         <div class="t-total fig" id="netFig"></div>
-        <div class="read-note">Entradas menos salidas, convertido a USD</div>
+        <div class="read-note">Money in minus money out, converted to USD</div>
       </div>
       <div class="reads">
         <div class="read">
-          <div class="read-lbl">Entradas</div>
+          <div class="read-lbl">Money in</div>
           <div class="read-val credit" id="inFig"></div>
         </div>
         <div class="read">
-          <div class="read-lbl">Salidas</div>
+          <div class="read-lbl">Money out</div>
           <div class="read-val debit" id="outFig"></div>
         </div>
         <div class="read">
-          <div class="read-lbl">Entre cuentas</div>
+          <div class="read-lbl">Between accounts</div>
           <div class="read-val ink-2" id="movFig"></div>
-          <div class="read-note">No afecta el resultado</div>
+          <div class="read-note">Does not affect the result</div>
         </div>
       </div>
     </div>
@@ -58,42 +58,42 @@
     <div class="filters">
       <div class="seek" style="max-width:250px;flex:1 1 200px">
         <i class="bi bi-search"></i>
-        <input type="search" id="txSearch" placeholder="Buscar concepto, comercio, nota"
-               oninput="applyFilters()" autocomplete="off" aria-label="Buscar asientos">
+        <input type="search" id="txSearch" placeholder="Search description, merchant, note"
+               oninput="applyFilters()" autocomplete="off" aria-label="Search entries">
       </div>
 
       <div class="div d-none d-md-block"></div>
 
       <div class="seg" id="typeFilter">
-        <button class="on" data-f="all">Todos</button>
-        <button data-f="expense">Salidas</button>
-        <button data-f="income">Entradas</button>
-        <button data-f="moves">Traspasos</button>
+        <button class="on" data-f="all">All</button>
+        <button data-f="expense">Money out</button>
+        <button data-f="income">Money in</button>
+        <button data-f="moves">Transfers</button>
       </div>
 
       <div class="drop">
-        <button class="chip" data-drop>Categoría <i class="bi bi-chevron-down t-micro"></i></button>
+        <button class="chip" data-drop>Category <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left" style="min-width:236px;max-height:320px;overflow-y:auto">
-          <div class="drop-lbl">Salida</div>
+          <div class="drop-lbl">Out</div>
           <div id="ddCatExp"></div>
           <div class="drop-sep"></div>
-          <div class="drop-lbl">Entrada</div>
+          <div class="drop-lbl">In</div>
           <div id="ddCatInc"></div>
         </div>
       </div>
 
       <div class="drop">
-        <button class="chip" data-drop>Divisa <i class="bi bi-chevron-down t-micro"></i></button>
+        <button class="chip" data-drop>Currency <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left" style="min-width:190px">
-          <div class="drop-lbl">Divisa del asiento</div>
+          <div class="drop-lbl">Entry currency</div>
           <div id="ddCcy"></div>
         </div>
       </div>
 
       <div class="drop">
-        <button class="chip" data-drop>Cuenta <i class="bi bi-chevron-down t-micro"></i></button>
+        <button class="chip" data-drop>Account <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left" style="min-width:214px">
-          <div class="drop-lbl">Cuenta</div>
+          <div class="drop-lbl">Account</div>
           <div id="ddAcct"></div>
         </div>
       </div>
@@ -101,29 +101,29 @@
       <div class="drop">
         <button class="chip" data-drop>Sep 2026 <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left">
-          <div class="drop-lbl">Periodo</div>
-          <button class="drop-i">Este mes <i class="bi bi-check2 tick"></i></button>
-          <button class="drop-i">Mes anterior</button>
-          <button class="drop-i">Últimos 90 días</button>
-          <button class="drop-i">Este año</button>
+          <div class="drop-lbl">Period</div>
+          <button class="drop-i">This month <i class="bi bi-check2 tick"></i></button>
+          <button class="drop-i">Previous month</button>
+          <button class="drop-i">Last 90 days</button>
+          <button class="drop-i">This year</button>
           <div class="drop-sep"></div>
-          <button class="drop-i">Rango personalizado</button>
+          <button class="drop-i">Custom range</button>
         </div>
       </div>
 
       <div class="div d-none d-lg-block"></div>
 
       <div class="drop">
-        <button class="chip" data-drop>Vistas <i class="bi bi-chevron-down t-micro"></i></button>
+        <button class="chip" data-drop>Views <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left" style="min-width:214px">
-          <div class="drop-lbl">Guardadas</div>
+          <div class="drop-lbl">Saved</div>
           <div id="ddViews"></div>
           <div class="drop-sep"></div>
-          <button class="drop-i" onclick="toast('Vista guardada')">Guardar filtros actuales</button>
+          <button class="drop-i" onclick="toast('View saved')">Save current filters</button>
         </div>
       </div>
 
-      <button class="chip ms-auto" onclick="resetFilters()">Limpiar</button>
+      <button class="chip ms-auto" onclick="resetFilters()">Clear</button>
     </div>
 
     <div class="d-flex gap-2 flex-wrap mb-3" id="activeChips"></div>
@@ -133,13 +133,13 @@
       <div class="sheet-hd">
         <label class="d-flex align-items-center gap-2" style="cursor:pointer">
           <input class="chk" type="checkbox" id="selAll" onchange="toggleAll(this)">
-          <span class="t-fine ink-2">Seleccionar todo</span>
+          <span class="t-fine ink-2">Select all</span>
         </label>
         <div class="d-flex align-items-center gap-2">
-          <span class="t-fine ink-3 d-none d-md-inline">Agrupar</span>
+          <span class="t-fine ink-3 d-none d-md-inline">Group</span>
           <div class="seg">
-            <button class="on" onclick="setGroup('day')">Por día</button>
-            <button onclick="setGroup('none')">Corrido</button>
+            <button class="on" onclick="setGroup('day')">By day</button>
+            <button onclick="setGroup('none')">Continuous</button>
           </div>
         </div>
       </div>
@@ -150,11 +150,11 @@
             <tr>
               <th style="width:1%"></th>
               <th style="width:1%"></th>
-              <th>Concepto</th>
-              <th class="d-none d-lg-table-cell">Categoría</th>
-              <th class="d-none d-md-table-cell">Cuenta</th>
-              <th class="num">Importe</th>
-              <th class="num d-none d-sm-table-cell">En USD</th>
+              <th>Description</th>
+              <th class="d-none d-lg-table-cell">Category</th>
+              <th class="d-none d-md-table-cell">Account</th>
+              <th class="num">Amount</th>
+              <th class="num d-none d-sm-table-cell">In USD</th>
               <th style="width:70px"></th>
             </tr>
           </thead>
@@ -164,10 +164,10 @@
 
       <div class="sheet-ft d-flex align-items-center justify-content-between flex-wrap gap-3">
         <span class="t-fine ink-3">
-          <span class="fig" id="showN">30</span> de <span class="fig">1.284</span> asientos
+          <span class="fig" id="showN">30</span> of <span class="fig">1.284</span> entries
         </span>
         <div class="d-flex align-items-center gap-1">
-          <button class="btn btn-quiet btn-icon btn-sm" disabled aria-label="Anterior">
+          <button class="btn btn-quiet btn-icon btn-sm" disabled aria-label="Previous">
             <i class="bi bi-chevron-left"></i>
           </button>
           <button class="btn btn-outline btn-sm" style="min-width:28px">1</button>
@@ -175,7 +175,7 @@
           <button class="btn btn-quiet btn-sm" style="min-width:28px">3</button>
           <span class="ink-3 px-1">…</span>
           <button class="btn btn-quiet btn-sm" style="min-width:28px">43</button>
-          <button class="btn btn-quiet btn-icon btn-sm" aria-label="Siguiente">
+          <button class="btn btn-quiet btn-icon btn-sm" aria-label="Next">
             <i class="bi bi-chevron-right"></i>
           </button>
         </div>
@@ -192,28 +192,28 @@
      background:var(--paper-lift);border:1px solid var(--rule);border-radius:var(--r-3);
      box-shadow:var(--lift-2)">
   <span class="fig w-600 ms-1" id="bulkN">0</span>
-  <span class="t-fine ink-2 me-2">seleccionados</span>
-  <button class="btn btn-outline btn-sm">Categorizar</button>
-  <button class="btn btn-outline btn-sm">Etiquetar</button>
-  <button class="btn btn-danger-quiet btn-sm">Eliminar</button>
-  <button class="btn btn-quiet btn-icon btn-sm" onclick="clearSel()" aria-label="Cancelar selección">
+  <span class="t-fine ink-2 me-2">selected</span>
+  <button class="btn btn-outline btn-sm">Categorise</button>
+  <button class="btn btn-outline btn-sm">Tag</button>
+  <button class="btn btn-danger-quiet btn-sm">Delete</button>
+  <button class="btn btn-quiet btn-icon btn-sm" onclick="clearSel()" aria-label="Clear selection">
     <i class="bi bi-x-lg"></i>
   </button>
 </div>
 
 <!-- Detail -->
-<div class="drawer" id="txDrawer" role="dialog" aria-modal="true" aria-label="Detalle del asiento">
+<div class="drawer" id="txDrawer" role="dialog" aria-modal="true" aria-label="Entry details">
   <div class="drawer-hd">
-    <h2 class="sheet-title">Detalle del asiento</h2>
-    <button class="btn btn-quiet btn-icon" onclick="closeDrawer('txDrawer')" aria-label="Cerrar">
+    <h2 class="sheet-title">Entry details</h2>
+    <button class="btn btn-quiet btn-icon" onclick="closeDrawer('txDrawer')" aria-label="Close">
       <i class="bi bi-x-lg"></i>
     </button>
   </div>
   <div class="drawer-bd" id="drawerBody"></div>
   <div class="drawer-ft">
-    <button class="btn btn-outline btn-block" onclick="toast('Modo edición')">Editar</button>
-    <button class="btn btn-danger-quiet" onclick="toast('Asiento eliminado','err');closeDrawer('txDrawer')">
-      Eliminar
+    <button class="btn btn-outline btn-block" onclick="toast('Edit mode')">Edit</button>
+    <button class="btn btn-danger-quiet" onclick="toast('Entry deleted','err');closeDrawer('txDrawer')">
+      Delete
     </button>
   </div>
 </div>
@@ -239,7 +239,7 @@ const SEL = new Set();
 document.getElementById('ddCatExp').innerHTML = CATS_EXPENSE.slice(0, 12).map(c =>
   `<button class="drop-i" onclick="toggleCat('${c.id}',this)">
      <span class="swatch" style="background:${c.color}"></span>${c.name}</button>`).join('')
-  + `<a class="drop-i ink-3" href="categories.html">Ver las 40</a>`;
+  + `<a class="drop-i ink-3" href="categories.html">See all 40</a>`;
 
 document.getElementById('ddCatInc').innerHTML = CATS_INCOME.slice(0, 6).map(c =>
   `<button class="drop-i" onclick="toggleCat('${c.id}',this)">
@@ -320,7 +320,7 @@ function row(t) {
   <tr>
     <td style="padding-right:0">
       <input class="chk" type="checkbox" onchange="toggleSel(${t.id},this)"
-             ${SEL.has(t.id) ? 'checked' : ''} aria-label="Seleccionar asiento">
+             ${SEL.has(t.id) ? 'checked' : ''} aria-label="Select entry">
     </td>
     <td style="padding-right:0">
       ${paired ? '<span class="mark mark-accent" style="height:16px"></span>'
@@ -331,7 +331,7 @@ function row(t) {
       <div class="t-fine ink-3">
         ${fmtDate(t.d)}${t.merch ? ' · ' + t.merch : ''}
         ${adj ? ' · ' + adj.label : ''}
-        ${t.recur ? ' · mensual' : ''}
+        ${t.recur ? '  · monthly' : ''}
         ${(t.tags || []).map(g => `<span class="ms-1">#${g}</span>`).join('')}
       </div>
     </td>
@@ -349,7 +349,7 @@ function row(t) {
     <td class="num d-none d-sm-table-cell fig ink-2">${fmt(t.base, 2)}</td>
     <td>
       <div class="row-act">
-        <button class="btn btn-quiet btn-icon btn-sm" onclick="showDetail(${t.id})" aria-label="Ver detalle">
+        <button class="btn btn-quiet btn-icon btn-sm" onclick="showDetail(${t.id})" aria-label="See details">
           <i class="bi bi-arrow-right-short"></i>
         </button>
       </div>
@@ -365,9 +365,9 @@ function render() {
   if (!list.length) {
     body.innerHTML = `<tr><td colspan="8">
       <div class="empty">
-        <h4>Ningún asiento coincide</h4>
-        <p>Ajusta los filtros o el término de búsqueda.</p>
-        <button class="btn btn-outline btn-sm mt-3" onclick="resetFilters()">Limpiar filtros</button>
+        <h4>No entry matches</h4>
+        <p>Adjust the filters or the search term.</p>
+        <button class="btn btn-outline btn-sm mt-3" onclick="resetFilters()">Clear filters</button>
       </div></td></tr>`;
   } else if (GROUP === 'day') {
     const days = {};
@@ -436,22 +436,22 @@ function showDetail(id) {
   const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
 
   const rows = [
-    ['Tipo', TX_TYPES[t.type].label],
-    ['Fecha', fmtDate(t.d)],
-    !paired && ['Categoría',
+    ['Type', TX_TYPES[t.type].label],
+    ['Date', fmtDate(t.d)],
+    !paired && ['Category',
       `<span class="d-inline-flex align-items-center gap-2">
          <span class="swatch" style="background:${cat.color}"></span>${cat.name}</span>`],
-    ['Cuenta', acctById(t.acct).name],
-    paired && ['Cuenta destino', acctById(t.to).name],
-    paired && ['Tasa aplicada',
+    ['Account', acctById(t.acct).name],
+    paired && ['Destination account', acctById(t.to).name],
+    paired && ['Applied rate',
       `<span class="fig">1 ${t.ccy} = ${fmt(t.rate, t.rate >= 100 ? 0 : 4)} ${t.toCcy}</span>`],
-    t.fee && ['Comisión', `<span class="fig debit">${fmt(t.fee, 2)} ${t.feeCcy}</span>`],
-    ['Importe original', `<span class="fig w-600">${fmt(t.amt, cur.dec)} ${t.ccy}</span>`],
-    ['Equivalente USD', `<span class="fig">${fmt(t.base, 2)}</span>`],
-    adj && ['Naturaleza', adj.label],
-    t.merch && ['Comercio', t.merch],
-    (t.tags && t.tags.length) && ['Etiquetas', t.tags.map(g => `#${g}`).join(' ')],
-    t.recur && ['Recurrencia', 'Mensual'],
+    t.fee && ['Fee', `<span class="fig debit">${fmt(t.fee, 2)} ${t.feeCcy}</span>`],
+    ['Original amount', `<span class="fig w-600">${fmt(t.amt, cur.dec)} ${t.ccy}</span>`],
+    ['USD equivalent', `<span class="fig">${fmt(t.base, 2)}</span>`],
+    adj && ['Kind', adj.label],
+    t.merch && ['Merchant', t.merch],
+    (t.tags && t.tags.length) && ['Tags', t.tags.map(g => `#${g}`).join(' ')],
+    t.recur && ['Repeats', 'Monthly'],
   ].filter(Boolean);
 
   document.getElementById('drawerBody').innerHTML = `
@@ -481,7 +481,7 @@ function showDetail(id) {
     </table>
 
     ${t.note ? `<div class="mt-4 t-fine" style="padding-left:var(--s-3);border-left:1px solid var(--rule)">
-      <div class="ink-3 mb-1">Nota</div>${t.note}</div>` : ''}`;
+      <div class="ink-3 mb-1">Note</div>${t.note}</div>` : ''}`;
 
   openDrawer('txDrawer');
 }

@@ -20,10 +20,10 @@ function toggleTheme() {
 }
 
 /* ---------- Numbers ----------
-   One convention throughout: es-CO grouping (1.234,56).
+   One convention throughout: en-US grouping (1,234.56).
    Compact axis labels use the same separators. */
 function fmt(n, dec = 2) {
-  return Number(n).toLocaleString('es-CO', {
+  return Number(n).toLocaleString('en-US', {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
   });
@@ -33,7 +33,7 @@ function fmt(n, dec = 2) {
     without shrinking them below legibility. */
 function fmtParts(n, dec = 2) {
   const s = fmt(Math.abs(n), dec);
-  const i = s.lastIndexOf(',');
+  const i = s.lastIndexOf('.');
   return dec === 0 || i < 0 ? { int: s, dec: '' } : { int: s.slice(0, i), dec: s.slice(i) };
 }
 
@@ -46,22 +46,22 @@ function figure(n, dec = 2, opts = {}) {
   return `${sign}${sym}${p.int}${p.dec ? `<span class="fig-dec">${p.dec}</span>` : ''}`;
 }
 
-/** Read a user-typed amount in es-CO form (1.234,56) back to a number. */
-const parseNum = v => parseFloat(String(v).replace(/\./g, '').replace(',', '.')) || 0;
+/** Read a user-typed amount in en-US form (1,234.56) back to a number. */
+const parseNum = v => parseFloat(String(v).replace(/,/g, '')) || 0;
 
 function fmtCompact(n) {
   const a = Math.abs(n);
   const s = n < 0 ? '−' : '';
-  if (a >= 1e9) return s + fmt(a / 1e9, 1).replace(',0', '') + 'B';
-  if (a >= 1e6) return s + fmt(a / 1e6, 1).replace(',0', '') + 'M';
-  if (a >= 1e3) return s + fmt(a / 1e3, 1).replace(',0', '') + 'k';
+  if (a >= 1e9) return s + fmt(a / 1e9, 1).replace('.0', '') + 'B';
+  if (a >= 1e6) return s + fmt(a / 1e6, 1).replace('.0', '') + 'M';
+  if (a >= 1e3) return s + fmt(a / 1e3, 1).replace('.0', '') + 'k';
   return s + fmt(a, 0);
 }
 
 /* ---------- Dates ---------- */
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun',
-                'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TODAY = new Date('2026-09-14T12:00:00');
 
 function parseD(s) {
@@ -75,8 +75,8 @@ function fmtDate(s) {
 function fmtDayLabel(s) {
   const d = parseD(s);
   const diff = Math.round((TODAY - d) / 86400000);
-  if (diff === 0) return 'Hoy';
-  if (diff === 1) return 'Ayer';
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
   return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 }
 
@@ -171,7 +171,7 @@ function togglePw(btn) {
   const hidden = inp.type === 'password';
   inp.type = hidden ? 'text' : 'password';
   btn.querySelector('i').className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
-  btn.setAttribute('aria-label', hidden ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  btn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
 }
 
 /* ---------- Rail ----------
@@ -180,7 +180,7 @@ function toggleRail() {
   const on = document.body.classList.toggle('rail');
   localStorage.setItem('qf-rail', on ? '1' : '0');
   document.querySelector('.sb-fold')?.setAttribute(
-    'aria-label', on ? 'Desplegar el menú' : 'Plegar el menú');
+    'aria-label', on ? 'Expand the menu' : 'Collapse the menu');
 }
 /* Applied in mountShell, before first paint of the shell, so the rail
    never flashes open on load. */
@@ -191,17 +191,17 @@ function restoreRail() {
 /* ---------- Shell ---------- */
 function renderSidebar(active) {
   const nav = [
-    { sec: 'Libro' },
-    { id: 'dashboard',    href: 'dashboard.html',    label: 'Resumen',      icon: 'bi-journal-text' },
-    { id: 'transactions', href: 'transactions.html', label: 'Movimientos',  icon: 'bi-list-ul', n: '1.284' },
-    { id: 'accounts',     href: 'accounts.html',     label: 'Cuentas',      icon: 'bi-wallet2', n: '8' },
-    { id: 'currencies',   href: 'currencies.html',   label: 'Divisas',      icon: 'bi-currency-exchange', n: '6' },
-    { sec: 'Análisis' },
-    { id: 'stats',        href: 'statistics.html',   label: 'Estadísticas', icon: 'bi-graph-up' },
-    { id: 'budgets',      href: 'budgets.html',      label: 'Presupuestos', icon: 'bi-pie-chart' },
-    { sec: 'Ajustes' },
-    { id: 'categories',   href: 'categories.html',   label: 'Categorías',   icon: 'bi-tags', n: '53' },
-    { id: 'settings',     href: 'settings.html',     label: 'Preferencias', icon: 'bi-sliders' },
+    { sec: 'Ledger' },
+    { id: 'dashboard',    href: 'dashboard.html',    label: 'Overview',      icon: 'bi-journal-text' },
+    { id: 'transactions', href: 'transactions.html', label: 'Transactions',  icon: 'bi-list-ul', n: '1.284' },
+    { id: 'accounts',     href: 'accounts.html',     label: 'Accounts',      icon: 'bi-wallet2', n: '8' },
+    { id: 'currencies',   href: 'currencies.html',   label: 'Currencies',      icon: 'bi-currency-exchange', n: '6' },
+    { sec: 'Analysis' },
+    { id: 'stats',        href: 'statistics.html',   label: 'Statistics', icon: 'bi-graph-up' },
+    { id: 'budgets',      href: 'budgets.html',      label: 'Budgets', icon: 'bi-pie-chart' },
+    { sec: 'Settings' },
+    { id: 'categories',   href: 'categories.html',   label: 'Categories',   icon: 'bi-tags', n: '53' },
+    { id: 'settings',     href: 'settings.html',     label: 'Preferences', icon: 'bi-sliders' },
   ];
 
   const items = nav.map(x => x.sec
@@ -220,10 +220,10 @@ function renderSidebar(active) {
       <span class="sb-mark" aria-hidden="true"></span>
       <span class="sb-name">QuickFinance</span>
       <button class="sb-fold d-none d-lg-grid" onclick="toggleRail()"
-              aria-label="${railed ? 'Desplegar el menú' : 'Plegar el menú'}">
+              aria-label="${railed ? 'Expand the menu' : 'Collapse the menu'}">
         <i class="bi bi-chevron-double-left"></i>
       </button>
-      <button class="sb-fold d-lg-none" onclick="closeNav()" aria-label="Cerrar el menú"
+      <button class="sb-fold d-lg-none" onclick="closeNav()" aria-label="Close the menu"
               style="margin-left:auto">
         <i class="bi bi-x-lg"></i>
       </button>
@@ -233,23 +233,23 @@ function renderSidebar(active) {
 
     <div class="sb-foot">
       <div class="drop">
-        <button class="sb-who" data-drop aria-label="Cuenta y preferencias">
-          <span class="cipher">ED</span>
+        <button class="sb-who" data-drop aria-label="Account and preferences">
+          <span class="cipher">AR</span>
           <span class="who-tx">
-            <span class="who-nm">Eduardo</span>
-            <span class="who-sub">Libro personal</span>
+            <span class="who-nm">Alex Rivera</span>
+            <span class="who-sub">Personal ledger</span>
           </span>
           <i class="bi bi-chevron-expand t-fine"></i>
         </button>
         <div class="drop-menu up left" style="min-width:212px">
-          <div class="drop-lbl">Moneda de reporte</div>
+          <div class="drop-lbl">Reporting currency</div>
           <button class="drop-i">USD <i class="bi bi-check2 tick"></i></button>
           <button class="drop-i">EUR</button>
           <div class="drop-sep"></div>
-          <a class="drop-i" href="settings.html">Preferencias</a>
-          <button class="drop-i" onclick="toggleTheme()">Cambiar tema</button>
+          <a class="drop-i" href="settings.html">Preferences</a>
+          <button class="drop-i" onclick="toggleTheme()">Change theme</button>
           <div class="drop-sep"></div>
-          <a class="drop-i danger" href="login.html">Cerrar sesión</a>
+          <a class="drop-i danger" href="login.html">Sign out</a>
         </div>
       </div>
     </div>
@@ -261,48 +261,48 @@ function renderTopbar() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   return `
   <header class="topbar">
-    <button class="btn btn-quiet btn-icon d-lg-none" onclick="toggleNav()" aria-label="Abrir menú">
+    <button class="btn btn-quiet btn-icon d-lg-none" onclick="toggleNav()" aria-label="Open menu">
       <i class="bi bi-list" style="font-size:17px"></i>
     </button>
 
     <div class="seek">
       <i class="bi bi-search"></i>
       <input id="seek-input" type="search" autocomplete="off"
-             placeholder="Buscar movimientos, cuentas, categorías" aria-label="Buscar">
+             placeholder="Search transactions, accounts, categories" aria-label="Search">
       <kbd>⌘K</kbd>
     </div>
 
     <div class="d-flex align-items-center gap-1 ms-auto">
-      <button class="btn btn-quiet btn-icon" onclick="toggleTheme()" aria-label="Cambiar tema">
+      <button class="btn btn-quiet btn-icon" onclick="toggleTheme()" aria-label="Change theme">
         <i data-theme-icon class="bi ${dark ? 'bi-sun' : 'bi-moon'}"></i>
       </button>
 
       <div class="drop">
-        <button class="btn btn-quiet btn-icon" data-drop aria-label="Avisos">
+        <button class="btn btn-quiet btn-icon" data-drop aria-label="Notices">
           <i class="bi bi-bell"></i>
         </button>
         <div class="drop-menu" style="min-width:290px">
-          <div class="drop-lbl">Avisos</div>
+          <div class="drop-lbl">Notices</div>
           <button class="drop-i" style="align-items:flex-start">
             <span class="mark mark-flag" style="min-height:26px"></span>
-            <span><span class="d-block w-500" style="color:var(--ink)">Digital sobre presupuesto</span>
-            <span class="t-fine ink-3 fig">104,98 de 95,00</span></span>
+            <span><span class="d-block w-500" style="color:var(--ink)">Digital over budget</span>
+            <span class="t-fine ink-3 fig">104.98 of 95.00</span></span>
           </button>
           <button class="drop-i" style="align-items:flex-start">
             <span class="mark mark-accent" style="min-height:26px"></span>
-            <span><span class="d-block w-500" style="color:var(--ink)">3 recurrentes esta semana</span>
+            <span><span class="d-block w-500" style="color:var(--ink)">3 recurring this week</span>
             <span class="t-fine ink-3">Netflix · Figma · Coworking</span></span>
           </button>
           <button class="drop-i" style="align-items:flex-start">
             <span class="mark mark-flag" style="min-height:26px"></span>
-            <span><span class="d-block w-500" style="color:var(--ink)">BRL sin conciliar</span>
-            <span class="t-fine ink-3 fig">Diferencia 2,40</span></span>
+            <span><span class="d-block w-500" style="color:var(--ink)">BRL not reconciled</span>
+            <span class="t-fine ink-3 fig">Difference 2.40</span></span>
           </button>
         </div>
       </div>
 
       <button class="btn btn-primary ms-2" onclick="openModal('txModal')">
-        Registrar
+        Record
       </button>
     </div>
   </header>`;

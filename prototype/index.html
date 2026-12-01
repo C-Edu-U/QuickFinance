@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QuickFinance — libro de cuentas multi-divisa</title>
-<meta name="description" content="Un libro de cuentas que mantiene el saldo real de cada moneda.">
+<title>QuickFinance — multi-currency ledger</title>
+<meta name="description" content="A ledger that keeps the real balance of every currency.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -20,54 +20,52 @@
       <span class="sb-name">QuickFinance</span>
     </a>
     <div class="lp-links d-none d-md-flex">
-      <a class="lp-link" href="#funciones">Funciones</a>
-      <a class="lp-link" href="#divisas">Multi-divisa</a>
-      <a class="lp-link" href="#cripto">Cripto</a>
+      <a class="lp-link" href="#features">Features</a>
+      <a class="lp-link" href="#currencies">Multi-currency</a>
+      <a class="lp-link" href="#crypto">Crypto</a>
     </div>
     <div class="d-flex align-items-center gap-2 ms-auto ms-md-4">
-      <button class="btn btn-quiet btn-icon" onclick="toggleTheme()" aria-label="Cambiar tema">
+      <button class="btn btn-quiet btn-icon" onclick="toggleTheme()" aria-label="Change theme">
         <i data-theme-icon class="bi bi-moon"></i>
       </button>
-      <a class="btn btn-outline" href="login.html">Entrar</a>
+      <a class="btn btn-outline" href="login.html">Sign in</a>
     </div>
   </div>
 </nav>
 
 <header class="hero">
   <div class="inner">
-    <h1>Un libro de cuentas que no pierde la moneda original.</h1>
+    <h1>A ledger that never loses the original currency.</h1>
 
     <p class="lead">
-      Registra en pesos, cobra en USDT, viaja con euros. QuickFinance guarda el importe en su
-      divisa y la tasa del día, mantiene el saldo real de cada moneda y te dice cuánto
-      deberías tener en cada una.
+      Spend in pesos, get paid in USDT, travel with euros. QuickFinance keeps each amount in its currency with the day’s rate, keeps the real balance of every currency and tells you what you should have in each.
     </p>
 
     <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href="dashboard.html">Abrir el libro</a>
-      <a class="btn btn-outline btn-lg" href="login.html">Entrar</a>
+      <a class="btn btn-primary btn-lg" href="dashboard.html">Open the ledger</a>
+      <a class="btn btn-outline btn-lg" href="login.html">Sign in</a>
     </div>
 
     <div class="hero-note">
-      <span>12 divisas, stablecoins y cripto</span>
-      <span>53 categorías</span>
-      <span>Importa desde Google Sheets</span>
+      <span>12 currencies, stablecoins and crypto</span>
+      <span>53 categories</span>
+      <span>Import from Google Sheets</span>
     </div>
 
     <!-- A real page of the product, in its own vocabulary -->
     <div class="plate">
-      <div class="plate-bar">Saldo por divisa · septiembre 2026</div>
+      <div class="plate-bar">Balance by currency · September 2026</div>
       <div class="plate-bd">
         <div class="ledger-wrap">
           <table class="ledger">
             <thead>
               <tr>
                 <th style="width:1%"></th>
-                <th>Divisa</th>
-                <th class="num">Entradas</th>
-                <th class="num">Salidas</th>
-                <th class="num">Saldo</th>
-                <th class="num">En USD</th>
+                <th>Currency</th>
+                <th class="num">Money in</th>
+                <th class="num">Money out</th>
+                <th class="num">Balance</th>
+                <th class="num">In USD</th>
               </tr>
             </thead>
             <tbody id="plateRows"></tbody>
@@ -81,84 +79,75 @@
 
 <section class="strip">
   <div class="inner">
-    <div class="lbl2">Monedas admitidas</div>
+    <div class="lbl2">Supported currencies</div>
     <div class="row2" id="stripCcy"></div>
   </div>
 </section>
 
-<section class="sec" id="funciones">
+<section class="sec" id="features">
   <div class="inner">
     <div class="sec-head">
-      <h2>Lo que una hoja de cálculo deja de poder hacer</h2>
-      <p>Cada función nació de un problema concreto: cobrar en una moneda, gastar en
-         otra, y no saber cuánto tienes realmente.</p>
+      <h2>What a spreadsheet can no longer do</h2>
+      <p>Every feature came from a real problem: getting paid in one currency, spending in another, and not knowing what you really have.</p>
     </div>
 
     <div class="feats">
       <div class="feat">
-        <h3>Saldos por divisa</h3>
-        <p>Cada moneda mantiene su propio saldo. El libro te muestra cuánto deberías
-           tener en COP, USDT o EUR, y marca la diferencia cuando el saldo real no cuadra.</p>
+        <h3>Balances by currency</h3>
+        <p>Each currency keeps its own balance. The ledger shows what you should have in COP, USDT or EUR, and flags the difference when the real balance does not match.</p>
       </div>
       <div class="feat">
-        <h3>53 categorías</h3>
-        <p>40 de salida y 13 de entrada listas desde el primer día, más las tuyas con
-           color, icono, grupo y presupuesto propios.</p>
+        <h3>53 categories</h3>
+        <p>40 for spending and 13 for income ready from day one, plus your own with their colour, icon, group and budget.</p>
       </div>
       <div class="feat">
-        <h3>Cripto y stablecoins</h3>
-        <p>Compras y ventas de USDT, USDC o BTC con coste medio automático. La ganancia
-           o pérdida se calcula al vender, no al mover.</p>
+        <h3>Crypto and stablecoins</h3>
+        <p>Buys and sells of USDT, USDC or BTC with automatic average cost. Gains or losses are worked out when you sell, not when you move.</p>
       </div>
       <div class="feat">
-        <h3>Comisiones y cashback</h3>
-        <p>Los ajustes pequeños se asientan aparte: entran en el saldo pero no
-           distorsionan tus medias de gasto.</p>
+        <h3>Fees and cashback</h3>
+        <p>Small adjustments are recorded apart: they count in the balance but do not distort your spending averages.</p>
       </div>
       <div class="feat">
-        <h3>Cuentas y tarjetas</h3>
-        <p>Banco, efectivo, exchange o cold wallet. Cada asiento sabe de qué cuenta
-           salió y con qué tarjeta se pagó.</p>
+        <h3>Accounts and cards</h3>
+        <p>Bank, cash, exchange or cold wallet. Every entry knows which account it left and which card paid for it.</p>
       </div>
       <div class="feat">
-        <h3>Análisis con filtros</h3>
-        <p>Tendencias, comparativas mes a mes, reparto por categoría y por divisa,
-           sobre cualquier rango de fechas.</p>
+        <h3>Filtered analysis</h3>
+        <p>Trends, month-on-month comparisons, splits by category and by currency, over any date range.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="sec sec-alt" id="divisas">
+<section class="sec sec-alt" id="currencies">
   <div class="inner">
     <div class="split">
       <div>
-        <h2>Saber cuánto tienes no debería ser un acto de fe</h2>
+        <h2>Knowing what you have should not be an act of faith</h2>
         <p class="lead">
-          La mayoría de aplicaciones convierten todo a una moneda y pierden el rastro
-          del original. QuickFinance guarda las dos realidades: el importe en su divisa y la
-          tasa del día en que ocurrió.
+          Most apps convert everything into one currency and lose track of the original. QuickFinance keeps both: the amount in its own currency and the rate of the day it happened.
         </p>
         <ul>
-          <li><b>Saldo nativo por moneda.</b> 5.160.000 COP son 5.160.000 COP, no una cifra convertida.</li>
-          <li><b>Vista consolidada.</b> Un único patrimonio en tu moneda de reporte cuando lo necesites.</li>
-          <li><b>Conciliación.</b> Compara el saldo esperado con el real y detecta lo que falta asentar.</li>
-          <li><b>Efecto del cambio.</b> Cuánto ganaste o perdiste solo por movimientos de divisa.</li>
+          <li><b>Native balance per currency.</b> 5,160,000 COP is 5,160,000 COP, not a converted figure.</li>
+          <li><b>Consolidated view.</b> One net worth in your reporting currency when you need it.</li>
+          <li><b>Reconciliation.</b> Compare the expected balance with the real one and find what is missing.</li>
+          <li><b>Exchange effect.</b> What you gained or lost from currency moves alone.</li>
         </ul>
-        <a class="btn btn-outline mt-4" href="currencies.html">Ver la conciliación</a>
+        <a class="btn btn-outline mt-4" href="currencies.html">See the reconciliation</a>
       </div>
       <div>
         <div class="plate" style="margin-top:0">
-          <div class="plate-bar">Conciliación</div>
+          <div class="plate-bar">Reconciliation</div>
           <div class="ledger-wrap">
             <table class="ledger">
               <thead>
                 <tr>
                   <th style="width:1%"></th>
-                  <th>Divisa</th>
-                  <th class="num">Libro</th>
-                  <th class="num">Real</th>
-                  <th class="num">Dif.</th>
+                  <th>Currency</th>
+                  <th class="num">Ledger</th>
+                  <th class="num">Actual</th>
+                  <th class="num">Diff.</th>
                 </tr>
               </thead>
               <tbody id="reconRows"></tbody>
@@ -170,43 +159,43 @@
   </div>
 </section>
 
-<section class="sec" id="cripto">
+<section class="sec" id="crypto">
   <div class="inner">
     <div class="split rev">
       <div>
         <div class="plate" style="margin-top:0">
-          <div class="plate-bar">Conversión · 13 sep 2026</div>
+          <div class="plate-bar">Conversion · 13 Sep 2026</div>
           <div class="plate-bd">
             <div style="display:grid;grid-template-columns:1fr 1fr;
                         border:1px solid var(--rule);border-radius:var(--r-2);overflow:hidden">
               <div style="padding:var(--s-4);border-right:1px solid var(--rule)">
-                <div class="colhead mb-2">Sale</div>
-                <div class="fig t-sum">500,00</div>
+                <div class="colhead mb-2">Out</div>
+                <div class="fig t-sum">500.00</div>
                 <div class="ccy-code mt-1">USDT · Binance</div>
               </div>
               <div style="padding:var(--s-4)">
-                <div class="colhead mb-2">Entra</div>
-                <div class="fig t-sum">1.955.000</div>
+                <div class="colhead mb-2">Sign in</div>
+                <div class="fig t-sum">1,955,000</div>
                 <div class="ccy-code mt-1">COP · Bancolombia</div>
               </div>
             </div>
             <table class="ledger mt-3">
               <tbody>
                 <tr>
-                  <td class="t-fine ink-3" style="padding-left:0">Tasa aplicada</td>
-                  <td class="num fig w-600" style="padding-right:0">1 USDT = 3.910 COP</td>
+                  <td class="t-fine ink-3" style="padding-left:0">Applied rate</td>
+                  <td class="num fig w-600" style="padding-right:0">1 USDT = 3,910 COP</td>
                 </tr>
                 <tr>
-                  <td class="t-fine ink-3" style="padding-left:0">Mercado hoy</td>
-                  <td class="num fig ink-2" style="padding-right:0">3.902,96</td>
+                  <td class="t-fine ink-3" style="padding-left:0">Market today</td>
+                  <td class="num fig ink-2" style="padding-right:0">3,902.96</td>
                 </tr>
                 <tr>
-                  <td class="t-fine ink-3" style="padding-left:0">Diferencia</td>
-                  <td class="num fig w-600 credit" style="padding-right:0">+0,18 %</td>
+                  <td class="t-fine ink-3" style="padding-left:0">Difference</td>
+                  <td class="num fig w-600 credit" style="padding-right:0">+0.18 %</td>
                 </tr>
                 <tr>
-                  <td class="t-fine ink-3" style="padding-left:0">Comisión</td>
-                  <td class="num fig debit" style="padding-right:0">2,50 USDT</td>
+                  <td class="t-fine ink-3" style="padding-left:0">Fee</td>
+                  <td class="num fig debit" style="padding-right:0">2.50 USDT</td>
                 </tr>
               </tbody>
             </table>
@@ -214,17 +203,15 @@
         </div>
       </div>
       <div>
-        <h2>Conversiones que no rompen la contabilidad</h2>
+        <h2>Conversions that do not break the books</h2>
         <p class="lead">
-          Cambiar USDT a pesos no es un gasto. Comprar BTC tampoco. Son movimientos
-          entre cuentas tuyas, y solo la diferencia real de cambio se asienta como
-          resultado.
+          Changing USDT into pesos is not spending. Neither is buying BTC. They are moves between your own accounts, and only the real exchange difference is recorded as a result.
         </p>
         <ul>
-          <li><b>Tasa guardada por operación.</b> Ves el margen que te cobró el exchange.</li>
-          <li><b>Coste medio automático.</b> Al vender, la ganancia o pérdida se calcula sola.</li>
-          <li><b>Comisiones aparte.</b> El fee va a su categoría, no al total de la operación.</li>
-          <li><b>Listo para crecer.</b> Hoy stablecoins y BTC; después, valoración dinámica de cualquier token.</li>
+          <li><b>Rate stored with each operation.</b> You see the margin the exchange charged you.</li>
+          <li><b>Automatic average cost.</b> When you sell, the gain or loss works itself out.</li>
+          <li><b>Fees kept apart.</b> The fee goes to its own category, not into the operation’s total.</li>
+          <li><b>Ready to grow.</b> Stablecoins and BTC today; live pricing for any token later.</li>
         </ul>
       </div>
     </div>
@@ -233,11 +220,11 @@
 
 <section class="close-band">
   <div class="inner">
-    <h2>Deja la hoja de cálculo</h2>
-    <p>Importa tu histórico, elige tus divisas y empieza a leer tu dinero con claridad.</p>
+    <h2>Leave the spreadsheet behind</h2>
+    <p>Import your history, pick your currencies and start reading your money clearly.</p>
     <div class="d-flex gap-3 flex-wrap">
-      <a class="btn btn-primary btn-lg" href="dashboard.html">Abrir el libro</a>
-      <a class="btn btn-outline btn-lg" href="register.html">Crear cuenta</a>
+      <a class="btn btn-primary btn-lg" href="dashboard.html">Open the ledger</a>
+      <a class="btn btn-outline btn-lg" href="register.html">Create account</a>
     </div>
   </div>
 </section>
@@ -251,34 +238,34 @@
           <span class="sb-name">QuickFinance</span>
         </a>
         <p class="t-fine ink-3" style="max-width:34ch;line-height:1.6">
-          Un libro de cuentas multi-divisa para quien vive y trabaja entre países.
+          A multi-currency ledger for people who live and work between countries.
         </p>
       </div>
       <div>
-        <div class="foot-lbl">Producto</div>
-        <a href="#funciones">Funciones</a>
-        <a href="dashboard.html">El libro</a>
-        <a href="currencies.html">Divisas</a>
-        <a href="statistics.html">Análisis</a>
+        <div class="foot-lbl">Product</div>
+        <a href="#features">Features</a>
+        <a href="dashboard.html">The ledger</a>
+        <a href="currencies.html">Currencies</a>
+        <a href="statistics.html">Analysis</a>
       </div>
       <div>
-        <div class="foot-lbl">Recursos</div>
-        <a href="#">Importar desde Sheets</a>
-        <a href="#">Guía multi-divisa</a>
-        <a href="#">Ayuda</a>
+        <div class="foot-lbl">Resources</div>
+        <a href="#">Import from Sheets</a>
+        <a href="#">Multi-currency guide</a>
+        <a href="#">Help</a>
       </div>
       <div>
-        <div class="foot-lbl">Cuenta</div>
-        <a href="login.html">Entrar</a>
-        <a href="register.html">Crear cuenta</a>
-        <a href="settings.html">Preferencias</a>
+        <div class="foot-lbl">Account</div>
+        <a href="login.html">Sign in</a>
+        <a href="register.html">Create account</a>
+        <a href="settings.html">Preferences</a>
       </div>
     </div>
     <div class="foot-bot">
-      <span>© 2026 QuickFinance · prototipo, datos de demostración</span>
+      <span>© 2026 QuickFinance · prototype, demo data</span>
       <span class="d-flex gap-4">
-        <a href="#" class="ink-3">Privacidad</a>
-        <a href="#" class="ink-3">Términos</a>
+        <a href="#" class="ink-3">Privacy</a>
+        <a href="#" class="ink-3">Terms</a>
       </span>
     </div>
   </div>

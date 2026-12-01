@@ -1,7 +1,7 @@
 /* ============================================================
    QuickFinance — movement entry
-   One form, five movement types. Paired types (traspaso,
-   conversión, cripto) swap in the two-sided ledger entry.
+   One form, five movement types. Paired types (transfer,
+   conversion, crypto) swap in the two-sided ledger entry.
    ============================================================ */
 
 const TXM = { type: 'expense', adj: null };
@@ -17,7 +17,7 @@ function txmCats(kind) {
 }
 
 function txmCcys(sel) {
-  const groups = { fiat: 'Fiat', stable: 'Stablecoins', crypto: 'Cripto' };
+  const groups = { fiat: 'Fiat', stable: 'Stablecoins', crypto: 'Crypto' };
   return Object.keys(groups).map(t => `
     <optgroup label="${groups[t]}">
       ${CURRENCIES.filter(c => c.type === t).map(c =>
@@ -37,10 +37,10 @@ function renderTxModal() {
 
     <div class="dlg-hd">
       <div>
-        <h2 id="txmTitle" class="sheet-title">Registrar gasto</h2>
-        <div class="sub">Asiento nuevo en el libro</div>
+        <h2 id="txmTitle" class="sheet-title">Record expense</h2>
+        <div class="sub">A new entry in the ledger</div>
       </div>
-      <button class="btn btn-quiet btn-icon" onclick="closeModal('txModal')" aria-label="Cerrar">
+      <button class="btn btn-quiet btn-icon" onclick="closeModal('txModal')" aria-label="Close">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
@@ -59,11 +59,11 @@ function renderTxModal() {
       <div id="txmSingle">
 
         <div class="field">
-          <label class="lbl" for="txmAmount">Importe <span class="req">*</span></label>
+          <label class="lbl" for="txmAmount">Amount <span class="req">*</span></label>
           <div class="joint">
             <input class="inp inp-amount" id="txmAmount" type="text" inputmode="decimal"
-                   placeholder="0,00" autocomplete="off">
-            <select class="unit" id="txmCcy" onchange="txmRate()" aria-label="Divisa">
+                   placeholder="0.00" autocomplete="off">
+            <select class="unit" id="txmCcy" onchange="txmRate()" aria-label="Currency">
               ${txmCcys('COP')}
             </select>
           </div>
@@ -72,45 +72,45 @@ function renderTxModal() {
 
         <div class="g g-2 g-tight">
           <div class="field">
-            <label class="lbl" for="txmCat">Categoría <span class="req">*</span></label>
+            <label class="lbl" for="txmCat">Category <span class="req">*</span></label>
             <select class="sel" id="txmCat">
-              <option value="">Sin asignar</option>
+              <option value="">Unassigned</option>
               ${txmCats('expense')}
             </select>
           </div>
           <div class="field">
-            <label class="lbl" for="txmDate">Fecha <span class="req">*</span></label>
+            <label class="lbl" for="txmDate">Date <span class="req">*</span></label>
             <input class="inp" id="txmDate" type="date" value="2026-09-14">
           </div>
         </div>
 
         <div class="field">
-          <label class="lbl" for="txmDesc">Concepto</label>
-          <input class="inp" id="txmDesc" type="text" placeholder="Almuerzo en Café Quindío"
+          <label class="lbl" for="txmDesc">Description</label>
+          <input class="inp" id="txmDesc" type="text" placeholder="Lunch at Café Quindío"
                  autocomplete="off">
         </div>
 
         <div class="field">
-          <label class="lbl" for="txmAcct">Cuenta</label>
+          <label class="lbl" for="txmAcct">Account</label>
           <select class="sel" id="txmAcct">${txmAccts('a1')}</select>
         </div>
 
         <details id="txmMore" style="border-top:1px solid var(--rule-hair);padding-top:var(--s-4)">
           <summary style="cursor:pointer;font-size:var(--t-fine);color:var(--ink-2);
                           list-style:none;display:flex;align-items:center;gap:var(--s-2)">
-            <i class="bi bi-chevron-right" style="font-size:10px"></i> Detalle adicional
+            <i class="bi bi-chevron-right" style="font-size:10px"></i> More details
           </summary>
 
           <div style="padding-top:var(--s-4)">
             <div class="g g-2 g-tight">
               <div class="field">
-                <label class="lbl" for="txmMerch">Comercio <span class="opt">opcional</span></label>
+                <label class="lbl" for="txmMerch">Merchant <span class="opt">optional</span></label>
                 <input class="inp" id="txmMerch" type="text" placeholder="Éxito" autocomplete="off">
               </div>
               <div class="field">
-                <label class="lbl" for="txmCard">Tarjeta <span class="opt">opcional</span></label>
+                <label class="lbl" for="txmCard">Card <span class="opt">optional</span></label>
                 <select class="sel" id="txmCard">
-                  <option value="">Ninguna</option>
+                  <option value="">None</option>
                   <option>Revolut ···3310</option>
                   <option>Bancolombia ···4471</option>
                   <option>Nu ···0192</option>
@@ -120,35 +120,35 @@ function renderTxModal() {
             </div>
 
             <div class="field">
-              <label class="lbl">Naturaleza del asiento <span class="opt">comisión, cashback, interés</span></label>
+              <label class="lbl">Kind of entry <span class="opt">fee, cashback, interest</span></label>
               <div class="d-flex flex-wrap gap-2">
                 ${ADJ_TYPES.map(a => `
                   <button type="button" class="chip" data-adj="${a.id}"
                           onclick="txmSetAdj('${a.id}', this)" title="${a.hint}">${a.label}</button>`).join('')}
               </div>
               <span class="hint">
-                Un asiento marcado así entra en el saldo pero queda fuera de las medias de gasto.
+                An entry marked like this counts in the balance but stays out of spending averages.
               </span>
             </div>
 
             <div class="field">
-              <label class="lbl" for="txmTags">Etiquetas <span class="opt">opcional</span></label>
-              <input class="inp" id="txmTags" type="text" placeholder="nomad, trabajo" autocomplete="off">
-              <span class="hint">Separadas por comas. Para cortes puntuales — un viaje, un proyecto.</span>
+              <label class="lbl" for="txmTags">Tags <span class="opt">optional</span></label>
+              <input class="inp" id="txmTags" type="text" placeholder="nomad, work" autocomplete="off">
+              <span class="hint">Comma separated. For one-off cuts — a trip, a project.</span>
             </div>
 
             <div class="field">
-              <label class="lbl" for="txmNote">Nota <span class="opt">opcional</span></label>
+              <label class="lbl" for="txmNote">Note <span class="opt">optional</span></label>
               <textarea class="inp" id="txmNote" rows="2"></textarea>
             </div>
 
             <label class="d-flex align-items-center gap-3 mb-3" style="cursor:pointer">
               <span class="switch"><input type="checkbox" id="txmRecur"><span class="tr"></span></span>
-              <span class="t-body">Se repite cada mes</span>
+              <span class="t-body">Repeats every month</span>
             </label>
             <label class="d-flex align-items-center gap-3" style="cursor:pointer">
               <span class="switch"><input type="checkbox" id="txmExcl"><span class="tr"></span></span>
-              <span class="t-body">Excluir de las estadísticas</span>
+              <span class="t-body">Exclude from statistics</span>
             </label>
           </div>
         </details>
@@ -157,40 +157,40 @@ function renderTxModal() {
       <!-- ===== Two-sided entry ===== -->
       <div id="txmPaired" hidden>
 
-        <!-- The ledger's two columns, ruled. -->
+        <!-- The ledger’s two columns, ruled. -->
         <div style="border:1px solid var(--rule);border-radius:var(--r-3);overflow:hidden;
                     margin-bottom:var(--s-4)">
           <div style="display:grid;grid-template-columns:1fr 1fr">
 
             <div style="padding:var(--s-4);border-right:1px solid var(--rule)">
-              <div class="colhead" style="margin-bottom:var(--s-3)">Sale</div>
+              <div class="colhead" style="margin-bottom:var(--s-3)">Out</div>
               <div class="field" style="margin-bottom:var(--s-3)">
-                <select class="sel" id="txmFromAcct" aria-label="Cuenta de origen">
+                <select class="sel" id="txmFromAcct" aria-label="From account">
                   ${txmAccts('a5')}
                 </select>
               </div>
               <div class="joint">
                 <input class="inp inp-amount" id="txmOutAmt" type="text" inputmode="decimal"
-                       placeholder="0,00" oninput="txmCalc()" autocomplete="off"
+                       placeholder="0.00" oninput="txmCalc()" autocomplete="off"
                        style="font-size:var(--t-lead)">
-                <select class="unit" id="txmOutCcy" onchange="txmCalc()" aria-label="Divisa de origen">
+                <select class="unit" id="txmOutCcy" onchange="txmCalc()" aria-label="From currency">
                   ${txmCcys('USDT')}
                 </select>
               </div>
             </div>
 
             <div style="padding:var(--s-4)">
-              <div class="colhead" style="margin-bottom:var(--s-3)">Entra</div>
+              <div class="colhead" style="margin-bottom:var(--s-3)">Sign in</div>
               <div class="field" style="margin-bottom:var(--s-3)">
-                <select class="sel" id="txmToAcct" aria-label="Cuenta de destino">
+                <select class="sel" id="txmToAcct" aria-label="To account">
                   ${txmAccts('a1')}
                 </select>
               </div>
               <div class="joint">
                 <input class="inp inp-amount" id="txmInAmt" type="text" inputmode="decimal"
-                       placeholder="0,00" oninput="txmCalcRate()" autocomplete="off"
+                       placeholder="0.00" oninput="txmCalcRate()" autocomplete="off"
                        style="font-size:var(--t-lead)">
-                <select class="unit" id="txmInCcy" onchange="txmCalc()" aria-label="Divisa de destino">
+                <select class="unit" id="txmInCcy" onchange="txmCalc()" aria-label="To currency">
                   ${txmCcys('COP')}
                 </select>
               </div>
@@ -200,16 +200,16 @@ function renderTxModal() {
           <!-- Rate, read as a ledger footing. -->
           <div style="border-top:1px solid var(--rule);background:var(--paper-2);padding:var(--s-3) var(--s-4)">
             <div class="d-flex align-items-baseline justify-content-between gap-3">
-              <span class="t-fine ink-2">Tasa aplicada</span>
+              <span class="t-fine ink-2">Applied rate</span>
               <span class="fig w-600" id="txmRateOut">—</span>
             </div>
             <div class="d-flex align-items-baseline justify-content-between gap-3" style="margin-top:var(--s-1)">
-              <span class="t-fine ink-3">Mercado hoy</span>
+              <span class="t-fine ink-3">Market today</span>
               <span class="fig t-fine ink-3" id="txmRateMkt">—</span>
             </div>
             <div class="d-flex align-items-baseline justify-content-between gap-3"
                  style="margin-top:var(--s-2);padding-top:var(--s-2);border-top:1px solid var(--rule-hair)">
-              <span class="t-fine ink-3">Diferencia</span>
+              <span class="t-fine ink-3">Difference</span>
               <span class="fig t-fine w-600" id="txmSpread">—</span>
             </div>
           </div>
@@ -217,25 +217,25 @@ function renderTxModal() {
 
         <div class="g g-2 g-tight">
           <div class="field">
-            <label class="lbl" for="txmFee">Comisión <span class="opt">opcional</span></label>
+            <label class="lbl" for="txmFee">Fee <span class="opt">optional</span></label>
             <div class="joint">
               <input class="inp inp-num" id="txmFee" type="text" inputmode="decimal"
-                     placeholder="0,00" autocomplete="off">
-              <select class="unit" id="txmFeeCcy" aria-label="Divisa de la comisión">
+                     placeholder="0.00" autocomplete="off">
+              <select class="unit" id="txmFeeCcy" aria-label="Fee currency">
                 ${txmCcys('USDT')}
               </select>
             </div>
           </div>
           <div class="field">
-            <label class="lbl" for="txmPairDate">Fecha <span class="req">*</span></label>
+            <label class="lbl" for="txmPairDate">Date <span class="req">*</span></label>
             <input class="inp" id="txmPairDate" type="date" value="2026-09-14">
           </div>
         </div>
 
         <div class="field">
-          <label class="lbl" for="txmPairDesc">Concepto</label>
+          <label class="lbl" for="txmPairDesc">Description</label>
           <input class="inp" id="txmPairDesc" type="text" autocomplete="off"
-                 placeholder="Retiro a pesos para gastos del mes">
+                 placeholder="Cash out to pesos for the month">
         </div>
 
         <p class="hint" id="txmPairNote" style="border-left:1px solid var(--rule);
@@ -245,9 +245,9 @@ function renderTxModal() {
     </div>
 
     <div class="dlg-ft">
-      <button class="btn btn-quiet start" onclick="closeModal('txModal')">Cancelar</button>
-      <button class="btn btn-outline" onclick="txmSave(true)">Guardar y seguir</button>
-      <button class="btn btn-primary" onclick="txmSave(false)">Guardar</button>
+      <button class="btn btn-quiet start" onclick="closeModal('txModal')">Cancel</button>
+      <button class="btn btn-outline" onclick="txmSave(true)">Save and add another</button>
+      <button class="btn btn-primary" onclick="txmSave(false)">Save</button>
     </div>
   </div>
 </div>`;
@@ -262,16 +262,16 @@ function txmSetType(t) {
   const paired = ['transfer', 'conversion', 'trade'].includes(t);
   document.getElementById('txmSingle').hidden = paired;
   document.getElementById('txmPaired').hidden = !paired;
-  document.getElementById('txmTitle').textContent = 'Registrar ' + TX_TYPES[t].label.toLowerCase();
+  document.getElementById('txmTitle').textContent = 'Record ' + TX_TYPES[t].label.toLowerCase();
 
   if (!paired) {
     document.getElementById('txmCat').innerHTML =
-      '<option value="">Sin asignar</option>' + txmCats(t);
+      '<option value="">Unassigned</option>' + txmCats(t);
   } else {
     const notes = {
-      transfer: 'Un traspaso no es gasto ni ingreso: mueve saldo entre tus cuentas. La comisión sí se asienta como gasto.',
-      conversion: 'La conversión cambia tu exposición por divisa. Si la tasa se aparta del mercado, la diferencia se asienta como resultado de cambio.',
-      trade: 'La compra o venta ajusta el coste medio de la posición. Al vender, la diferencia se asienta en ganancia o pérdida de cripto.',
+      transfer: 'A transfer is neither spending nor income: it moves money between your accounts. The fee is recorded as an expense.',
+      conversion: 'A conversion changes your exposure per currency. If the rate is off the market, the difference is recorded as an exchange result.',
+      trade: 'Buying or selling adjusts the position’s average cost. When selling, the difference is recorded as a crypto gain or loss.',
     };
     document.getElementById('txmPairNote').textContent = notes[t];
     txmCalc();
@@ -289,11 +289,11 @@ function txmRate() {
   const code = document.getElementById('txmCcy').value;
   const c = ccy(code);
   const el = document.getElementById('txmConv');
-  if (code === BASE_CCY) { el.textContent = 'Ya está en tu moneda de reporte.'; return; }
+  if (code === BASE_CCY) { el.textContent = 'Already in your reporting currency.'; return; }
   const line = c.rate >= 1
     ? `1 ${code} = ${fmt(c.rate, 4)} USD`
     : `1 USD = ${fmt(1 / c.rate, c.dec === 0 ? 0 : 2)} ${code}`;
-  el.innerHTML = `Tasa de hoy <span class="fig">${line}</span>, guardada con el asiento.`;
+  el.innerHTML = `Today’s rate <span class="fig">${line}</span>, stored with the entry.`;
 }
 
 function txmCalc() {
@@ -329,7 +329,7 @@ function txmCalcRate() {
   spEl.className = 'fig t-fine w-600 ' + (diff >= -0.5 ? 'credit' : 'debit');
 }
 
-/* Build the asiento from the form and push it onto TX so the ledger
+/* Build the entry from the form and push it onto TX so the ledger
    on screen actually changes. The PHP build replaces this with a POST. */
 function txmCollect() {
   const paired = ['transfer', 'conversion', 'trade'].includes(TXM.type);
@@ -340,7 +340,7 @@ function txmCollect() {
     const inn = parseNum(document.getElementById('txmInAmt').value);
     const oc = document.getElementById('txmOutCcy').value;
     const ic = document.getElementById('txmInCcy').value;
-    if (!out || !inn) return { error: 'Indica los dos importes' };
+    if (!out || !inn) return { error: 'Enter both amounts' };
 
     return {
       tx: {
@@ -362,8 +362,8 @@ function txmCollect() {
   const amt = parseNum(document.getElementById('txmAmount').value);
   const cat = document.getElementById('txmCat').value;
   const code = document.getElementById('txmCcy').value;
-  if (!amt) return { error: 'Indica un importe' };
-  if (!cat) return { error: 'Elige una categoría' };
+  if (!amt) return { error: 'Enter an amount' };
+  if (!cat) return { error: 'Choose a category' };
 
   const tags = document.getElementById('txmTags').value
     .split(',').map(t => t.trim()).filter(Boolean);
@@ -407,7 +407,7 @@ function txmSave(again) {
   const label = TX_TYPES[TXM.type].label;
 
   if (again) {
-    toast(`${label} asentado. Listo para el siguiente.`);
+    toast(`${label} recorded. Ready for the next one.`);
     txmReset();
     document.getElementById(
       ['transfer', 'conversion', 'trade'].includes(TXM.type) ? 'txmOutAmt' : 'txmAmount'

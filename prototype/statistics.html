@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Estadísticas — QuickFinance</title>
+<title>Statistics — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -20,66 +20,66 @@
 
     <div class="folio">
       <div>
-        <h1>Estadísticas</h1>
-        <div class="sub">Abril – septiembre 2026 · 6 periodos</div>
+        <h1>Statistics</h1>
+        <div class="sub">April – September 2026 · 6 periods</div>
       </div>
       <div class="folio-acts">
-        <button class="btn btn-outline" onclick="toast('Informe generado')">Informe</button>
-        <button class="btn btn-outline" onclick="toast('Exportando datos')">Exportar</button>
+        <button class="btn btn-outline" onclick="toast('Report ready')">Report</button>
+        <button class="btn btn-outline" onclick="toast('Exporting data')">Export</button>
       </div>
     </div>
 
     <div class="filters">
       <div class="seg">
         <button>7 d</button><button>30 d</button><button class="on">6 m</button>
-        <button>1 a</button><button>Todo</button>
+        <button>1 a</button><button>All</button>
       </div>
       <div class="div d-none d-md-block"></div>
       <div class="d-flex align-items-center gap-2">
-        <input class="inp" type="date" value="2026-04-01" style="width:auto" aria-label="Desde">
+        <input class="inp" type="date" value="2026-04-01" style="width:auto" aria-label="From">
         <span class="ink-3">–</span>
-        <input class="inp" type="date" value="2026-09-30" style="width:auto" aria-label="Hasta">
+        <input class="inp" type="date" value="2026-09-30" style="width:auto" aria-label="To">
       </div>
       <div class="div d-none d-lg-block"></div>
       <div class="drop">
-        <button class="chip" data-drop>Todas las divisas <i class="bi bi-chevron-down t-micro"></i></button>
+        <button class="chip" data-drop>All currencies <i class="bi bi-chevron-down t-micro"></i></button>
         <div class="drop-menu left">
-          <div class="drop-lbl">Mostrar</div>
-          <button class="drop-i">Consolidado en USD <i class="bi bi-check2 tick"></i></button>
-          <button class="drop-i">Separado por divisa</button>
+          <div class="drop-lbl">Show</div>
+          <button class="drop-i">Consolidated in USD <i class="bi bi-check2 tick"></i></button>
+          <button class="drop-i">Split by currency</button>
           <div class="drop-sep"></div>
-          <button class="drop-i">Solo COP</button>
-          <button class="drop-i">Solo cripto</button>
+          <button class="drop-i">COP only</button>
+          <button class="drop-i">Crypto only</button>
         </div>
       </div>
       <label class="d-flex align-items-center gap-2 ms-auto" style="cursor:pointer">
         <span class="switch"><input type="checkbox" checked><span class="tr"></span></span>
-        <span class="t-fine ink-2">Excluir ajustes</span>
+        <span class="t-fine ink-2">Exclude adjustments</span>
       </label>
     </div>
 
     <!-- Headline readings, ruled as one band -->
     <div class="statement">
       <div class="lead">
-        <div class="read-lbl">Ahorro acumulado</div>
+        <div class="read-lbl">Savings to date</div>
         <div class="t-total fig credit" id="savedFig"></div>
-        <div class="read-note">Seis meses · <span class="fig">+18,2 %</span> sobre el periodo anterior</div>
+        <div class="read-note">Six months · <span class="fig">+18.2 %</span> against the previous period</div>
       </div>
       <div class="reads">
         <div class="read">
-          <div class="read-lbl">Salida media / mes</div>
+          <div class="read-lbl">Average out / month</div>
           <div class="read-val" id="avgMonth"></div>
-          <div class="read-note credit fig">−4,1 %</div>
+          <div class="read-note credit fig">−4.1 %</div>
         </div>
         <div class="read">
-          <div class="read-lbl">Salida media / día</div>
+          <div class="read-lbl">Average out / day</div>
           <div class="read-val" id="avgDay"></div>
-          <div class="read-note debit fig">+2,3 %</div>
+          <div class="read-note debit fig">+2.3 %</div>
         </div>
         <div class="read">
-          <div class="read-lbl">Comisiones</div>
+          <div class="read-lbl">Fees</div>
           <div class="read-val debit" id="feesFig"></div>
-          <div class="read-note"><span class="fig">2,3 %</span> de lo convertido</div>
+          <div class="read-note"><span class="fig">2.3 %</span> of what was converted</div>
         </div>
       </div>
     </div>
@@ -89,8 +89,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Patrimonio</h2>
-              <div class="note">¿Voy hacia arriba?</div>
+              <h2 class="sheet-title">Net worth</h2>
+              <div class="note">Am I going up?</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="nwChart" height="185"></canvas></div>
@@ -100,8 +100,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Entradas y salidas</h2>
-              <div class="note">¿Cuánto retengo cada mes?</div>
+              <h2 class="sheet-title">Money in and out</h2>
+              <div class="note">How much do I keep each month?</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="ieChart" height="185"></canvas></div>
@@ -114,8 +114,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Reparto por categoría</h2>
-              <div class="note">¿En qué se va?</div>
+              <h2 class="sheet-title">Split by category</h2>
+              <div class="note">Where does it go?</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="catDonut" height="200"></canvas></div>
@@ -125,8 +125,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Salida por divisa</h2>
-              <div class="note">¿Qué moneda estoy quemando?</div>
+              <h2 class="sheet-title">Out by currency</h2>
+              <div class="note">Which currency am I burning?</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="ccyStack" height="200"></canvas></div>
@@ -139,8 +139,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Ritmo diario</h2>
-              <div class="note">Gasto por día con media móvil de 7</div>
+              <h2 class="sheet-title">Daily pace</h2>
+              <div class="note">Spending per day with a 7-day moving average</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="dailyChart" height="150"></canvas></div>
@@ -150,8 +150,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Por día de la semana</h2>
-              <div class="note">¿Los findes cuestan el doble?</div>
+              <h2 class="sheet-title">By weekday</h2>
+              <div class="note">Do weekends cost double?</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="weekdayChart" height="200"></canvas></div>
@@ -164,8 +164,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Presupuesto</h2>
-              <div class="note">Gastado contra lo planeado</div>
+              <h2 class="sheet-title">Budget</h2>
+              <div class="note">Spent against plan</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="budgetChart" height="185"></canvas></div>
@@ -175,8 +175,8 @@
         <div class="sheet h-100">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Efecto del cambio</h2>
-              <div class="note">Ganado o perdido solo por divisa</div>
+              <h2 class="sheet-title">Exchange effect</h2>
+              <div class="note">Gained or lost from currency alone</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="fxChart" height="185"></canvas></div>
@@ -188,12 +188,12 @@
     <div class="sheet">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Comparativa por categoría</h2>
-          <div class="note">Este mes frente al anterior y a la media de seis</div>
+          <h2 class="sheet-title">Comparison by category</h2>
+          <div class="note">This month against the last one and the six-month average</div>
         </div>
         <div class="seg">
-          <button class="on">Salidas</button>
-          <button>Entradas</button>
+          <button class="on">Money out</button>
+          <button>Money in</button>
         </div>
       </div>
       <div class="ledger-wrap">
@@ -201,13 +201,13 @@
           <thead>
             <tr>
               <th style="width:1%"></th>
-              <th>Categoría</th>
-              <th class="num">Septiembre</th>
-              <th class="num d-none d-sm-table-cell">Agosto</th>
-              <th class="num d-none d-md-table-cell">Media 6 m</th>
-              <th class="num">Variación</th>
-              <th class="d-none d-lg-table-cell" style="width:120px">Serie</th>
-              <th class="num d-none d-sm-table-cell">Parte</th>
+              <th>Category</th>
+              <th class="num">September</th>
+              <th class="num d-none d-sm-table-cell">August</th>
+              <th class="num d-none d-md-table-cell">6-month avg.</th>
+              <th class="num">Change</th>
+              <th class="d-none d-lg-table-cell" style="width:120px">Series</th>
+              <th class="num d-none d-sm-table-cell">Share</th>
             </tr>
           </thead>
           <tbody id="cmpRows"></tbody>
@@ -278,7 +278,7 @@ document.getElementById('cmpRows').innerHTML = CMP.map(r => {
         ${up ? '+' : '−'}${fmt(Math.abs(chg), 1)} %
       </span>
       <div class="t-fine ink-3 fig">
-        ${vsAvg >= 0 ? '+' : '−'}${fmt(Math.abs(vsAvg), 0)} % vs media
+        ${vsAvg >= 0 ? '+' : '−'}${fmt(Math.abs(vsAvg), 0)} % vs average
       </div>
     </td>
     <td class="d-none d-lg-table-cell">
@@ -296,13 +296,13 @@ document.getElementById('cmpRows').innerHTML = CMP.map(r => {
 document.getElementById('cmpFoot').innerHTML = `
   <tr>
     <td></td>
-    <td class="colhead">Total mostrado</td>
+    <td class="colhead">Total shown</td>
     <td class="num fig">${fmt(CMP_TOTAL, 2)}</td>
     <td class="num d-none d-sm-table-cell"></td>
     <td class="num d-none d-md-table-cell"></td>
     <td class="num"></td>
     <td class="d-none d-lg-table-cell"></td>
-    <td class="num fig t-fine d-none d-sm-table-cell">100,0 %</td>
+    <td class="num fig t-fine d-none d-sm-table-cell">100.0 %</td>
   </tr>`;
 
 buildStatsCharts();

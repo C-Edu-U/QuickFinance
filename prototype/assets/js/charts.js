@@ -114,8 +114,8 @@ function buildLandingCharts() {
       data: {
         labels: MONTHS6,
         datasets: [
-          { label: 'Entradas', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7 },
-          { label: 'Salidas', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7 },
+          { label: 'Money in', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7 },
+          { label: 'Money out', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7 },
         ],
       },
       options: base(p, { prefix: '', tip: money(p) }),
@@ -129,9 +129,9 @@ function buildLandingCharts() {
       data: {
         labels: MONTHS6,
         datasets: [
-          { label: 'Entradas', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
-          { label: 'Salidas', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
-          { label: 'Neto', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
+          { label: 'Money in', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
+          { label: 'Money out', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
+          { label: 'Net', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
             tension: 0, pointRadius: 2.5, pointBackgroundColor: p.paper, pointBorderColor: p.ink,
             pointBorderWidth: 1.5, order: 1 },
         ],
@@ -145,7 +145,7 @@ function buildLandingCharts() {
     CHARTS.lp2 = new Chart(c.getContext('2d'), {
       type: 'bar',
       data: {
-        labels: ['Habitación', 'Comida', 'Viajes', 'Transporte', 'Negocio', 'Otros'],
+        labels: ['Room', 'Food', 'Travel', 'Transport', 'Business', 'Other'],
         datasets: [{ data: [620, 412, 312, 250, 230, 263], backgroundColor: p.ramp, borderRadius: 2, barPercentage: .7 }],
       },
       options: {
@@ -175,9 +175,9 @@ function buildDashCharts() {
       data: {
         labels: MONTHS6,
         datasets: [
-          { label: 'Entradas', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7, order: 2 },
-          { label: 'Salidas', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7, order: 2 },
-          { label: 'Neto', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
+          { label: 'Money in', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7, order: 2 },
+          { label: 'Money out', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .64, categoryPercentage: .7, order: 2 },
+          { label: 'Net', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
             tension: 0, pointRadius: 2.5, pointBackgroundColor: p.paper, pointBorderColor: p.ink,
             pointBorderWidth: 1.5, order: 1 },
         ],
@@ -189,8 +189,8 @@ function buildDashCharts() {
   const cat = document.getElementById('catBar');
   if (cat) {
     const rows = [
-      ['Habitación', 620.00], ['Comida e bebida', 412.60], ['Viagem', 312.00],
-      ['Fazer compra', 298.40], ['Negocio', 230.63], ['Transporte', 160.07],
+      ['Room', 620.00], ['Food & drink', 412.60], ['Trip', 312.00],
+      ['Grocery run', 298.40], ['Business', 230.63], ['Transport', 160.07],
       ['Digital', 104.98],
     ];
     CHARTS.cat = new Chart(cat.getContext('2d'), {
@@ -226,7 +226,7 @@ function buildStatsCharts() {
       data: {
         labels: MONTHS6,
         datasets: [{
-          label: 'Patrimonio', data: SERIES.worth,
+          label: 'Net worth', data: SERIES.worth,
           borderColor: p.accent, backgroundColor: 'transparent',
           borderWidth: 1.75, tension: 0,
           pointRadius: 3, pointBackgroundColor: p.paper,
@@ -244,9 +244,9 @@ function buildStatsCharts() {
       data: {
         labels: MONTHS6,
         datasets: [
-          { label: 'Entradas', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
-          { label: 'Salidas', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
-          { label: 'Neto', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
+          { label: 'Money in', data: SERIES.income, backgroundColor: p.credit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
+          { label: 'Money out', data: SERIES.expense, backgroundColor: p.debit, borderRadius: 2, barPercentage: .66, categoryPercentage: .68, order: 2 },
+          { label: 'Net', data: SERIES.net, type: 'line', borderColor: p.ink, borderWidth: 1.5,
             tension: 0, pointRadius: 2.5, pointBackgroundColor: p.paper, pointBorderColor: p.ink,
             pointBorderWidth: 1.5, order: 1 },
         ],
@@ -258,8 +258,8 @@ function buildStatsCharts() {
   const cd = document.getElementById('catDonut');
   if (cd) {
     const rows = [
-      ['Habitación', 620], ['Comida e bebida', 412.60], ['Viagem', 312],
-      ['Fazer compra', 298.40], ['Negocio', 230.63], ['Transporte', 160.07], ['Otros', 253.76],
+      ['Room', 620], ['Food & drink', 412.60], ['Trip', 312],
+      ['Grocery run', 298.40], ['Business', 230.63], ['Transport', 160.07], ['Other', 253.76],
     ];
     CHARTS.cd = new Chart(cd.getContext('2d'), {
       type: 'bar',
@@ -313,9 +313,9 @@ function buildStatsCharts() {
       data: {
         labels: spend.map((_, i) => i + 1),
         datasets: [
-          { label: 'Gasto del día', data: spend, backgroundColor: p.paper3,
+          { label: 'Spending per day', data: spend, backgroundColor: p.paper3,
             borderColor: p.rule, borderWidth: 1, borderRadius: 1, order: 2 },
-          { label: 'Media 7 días', data: avg, type: 'line', borderColor: p.accent,
+          { label: '7-day avg.', data: avg, type: 'line', borderColor: p.accent,
             borderWidth: 1.5, tension: 0, pointRadius: 0, order: 1 },
         ],
       },
@@ -328,11 +328,11 @@ function buildStatsCharts() {
     CHARTS.wd = new Chart(wd.getContext('2d'), {
       type: 'bar',
       data: {
-        labels: ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'],
+        labels: ['lun', 'mar', 'Wed', 'jue', 'vie', 'Sat', 'dom'],
         datasets: [
-          { label: 'Este mes', data: [62, 48, 71, 55, 128, 164, 89],
+          { label: 'This month', data: [62, 48, 71, 55, 128, 164, 89],
             backgroundColor: p.accent, borderRadius: 2, barPercentage: .58, categoryPercentage: .7 },
-          { label: 'Mes anterior', data: [71, 55, 64, 68, 112, 142, 96],
+          { label: 'Previous month', data: [71, 55, 64, 68, 112, 142, 96],
             backgroundColor: p.paper3, borderColor: p.rule, borderWidth: 1,
             borderRadius: 2, barPercentage: .58, categoryPercentage: .7 },
         ],
@@ -349,10 +349,10 @@ function buildStatsCharts() {
       data: {
         labels: rows.map(r => r.c.name),
         datasets: [
-          { label: 'Gastado', data: rows.map(r => r.spent),
+          { label: 'Spent', data: rows.map(r => r.spent),
             backgroundColor: rows.map(r => (r.spent > r.limit ? p.debit : p.accent)),
             borderRadius: 2, barPercentage: .6 },
-          { label: 'Límite', data: rows.map(r => r.limit),
+          { label: 'Limit', data: rows.map(r => r.limit),
             backgroundColor: p.paper3, borderColor: p.rule, borderWidth: 1,
             borderRadius: 2, barPercentage: .6 },
         ],
@@ -378,7 +378,7 @@ function buildStatsCharts() {
       data: {
         labels: MONTHS6,
         datasets: [{
-          label: 'Efecto de cambio', data,
+          label: 'Exchange effect', data,
           backgroundColor: data.map(v => (v >= 0 ? p.credit : p.debit)),
           borderRadius: 2, barPercentage: .56,
         }],

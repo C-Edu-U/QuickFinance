@@ -22,10 +22,10 @@ function renderBudgetModal() {
 
     <div class="dlg-hd">
       <div>
-        <h2 id="bgmTitle" class="sheet-title">Nuevo presupuesto</h2>
-        <div class="sub">Un límite mensual sobre una categoría de salida</div>
+        <h2 id="bgmTitle" class="sheet-title">New budget</h2>
+        <div class="sub">A monthly limit on an expense category</div>
       </div>
-      <button class="btn btn-quiet btn-icon" onclick="closeModal('bgtModal')" aria-label="Cerrar">
+      <button class="btn btn-quiet btn-icon" onclick="closeModal('bgtModal')" aria-label="Close">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
@@ -33,51 +33,51 @@ function renderBudgetModal() {
     <div class="dlg-bd">
 
       <div class="field">
-        <label class="lbl" for="bgmCat">Categoría <span class="req">*</span></label>
+        <label class="lbl" for="bgmCat">Category <span class="req">*</span></label>
         <select class="sel" id="bgmCat" onchange="bgmPreview()">
-          <option value="">Selecciona una categoría</option>
+          <option value="">Choose a category</option>
           ${bgmCatOptions()}
         </select>
         <span class="hint" id="bgmCatHint">
-          Solo las categorías de salida pueden llevar presupuesto.
+          Only expense categories can have a budget.
         </span>
       </div>
 
       <div class="field">
-        <label class="lbl" for="bgmLimit">Límite mensual <span class="req">*</span></label>
+        <label class="lbl" for="bgmLimit">Monthly limit <span class="req">*</span></label>
         <div class="joint">
           <input class="inp inp-amount" id="bgmLimit" type="text" inputmode="decimal"
-                 placeholder="0,00" autocomplete="off" oninput="bgmPreview()">
+                 placeholder="0.00" autocomplete="off" oninput="bgmPreview()">
           <span class="unit">USD</span>
         </div>
-        <span class="hint">En tu moneda de reporte. Los gastos en otras divisas se convierten.</span>
+        <span class="hint">In your reporting currency. Spending in other currencies is converted.</span>
       </div>
 
       <div class="field">
-        <label class="lbl" for="bgmPeriod">Periodo</label>
+        <label class="lbl" for="bgmPeriod">Period</label>
         <div class="seg seg-block" id="bgmPeriod">
-          <button type="button" class="on">Mensual</button>
-          <button type="button">Semanal</button>
-          <button type="button">Anual</button>
+          <button type="button" class="on">Monthly</button>
+          <button type="button">Weekly</button>
+          <button type="button">Yearly</button>
         </div>
       </div>
 
       <!-- Live read of how this limit compares to actual history -->
       <div id="bgmRead" style="border:1px solid var(--rule);border-radius:var(--r-2);
            background:var(--paper-2);padding:var(--s-3) var(--s-4);margin-bottom:var(--s-4)">
-        <div class="colhead" style="margin-bottom:var(--s-3)">Contra tu historial</div>
+        <div class="colhead" style="margin-bottom:var(--s-3)">Against your history</div>
         <table class="ledger" style="margin:0">
           <tbody>
             <tr>
-              <td class="t-fine ink-3" style="padding-left:0">Gastado este mes</td>
+              <td class="t-fine ink-3" style="padding-left:0">Spent this month</td>
               <td class="num fig" style="padding-right:0" id="bgmSpent">—</td>
             </tr>
             <tr>
-              <td class="t-fine ink-3" style="padding-left:0">Media de 6 meses</td>
+              <td class="t-fine ink-3" style="padding-left:0">6-month average</td>
               <td class="num fig" style="padding-right:0" id="bgmAvg">—</td>
             </tr>
             <tr>
-              <td class="t-fine ink-3" style="padding-left:0">Con este límite</td>
+              <td class="t-fine ink-3" style="padding-left:0">With this limit</td>
               <td class="num fig w-600" style="padding-right:0" id="bgmVerdict">—</td>
             </tr>
           </tbody>
@@ -86,20 +86,20 @@ function renderBudgetModal() {
 
       <label class="d-flex align-items-center gap-3 mb-3" style="cursor:pointer">
         <span class="switch"><input type="checkbox" id="bgmWarn" checked><span class="tr"></span></span>
-        <span class="t-body">Avisarme al 85 % y al superarlo</span>
+        <span class="t-body">Tell me at 85 % and when it is exceeded</span>
       </label>
 
       <label class="d-flex align-items-center gap-3" style="cursor:pointer">
         <span class="switch"><input type="checkbox" id="bgmRoll"><span class="tr"></span></span>
-        <span class="t-body">Arrastrar el sobrante al mes siguiente</span>
+        <span class="t-body">Carry what is left into next month</span>
       </label>
     </div>
 
     <div class="dlg-ft">
       <button class="btn btn-danger-quiet start" id="bgmDelete" hidden
-              onclick="bgmDelete()">Eliminar</button>
-      <button class="btn btn-quiet" onclick="closeModal('bgtModal')">Cancelar</button>
-      <button class="btn btn-primary" onclick="bgmSave()">Guardar</button>
+              onclick="bgmDelete()">Delete</button>
+      <button class="btn btn-quiet" onclick="closeModal('bgtModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="bgmSave()">Save</button>
     </div>
   </div>
 </div>`;
@@ -142,16 +142,16 @@ function bgmPreview() {
   const diff = limit - hist.avg;
   const tight = diff < 0;
   verdictEl.textContent = tight
-    ? `${fmt(Math.abs(diff), 2)} por debajo de tu media`
-    : `${fmt(diff, 2)} de margen`;
+    ? `${fmt(Math.abs(diff), 2)} below your average`
+    : `${fmt(diff, 2)} of headroom`;
   verdictEl.className = 'num fig w-600 ' + (tight ? 'flag' : 'credit');
 
   // Warn about an existing budget on the same category.
   const hint = document.getElementById('bgmCatHint');
   if (existing && BGM.editing !== id) {
-    hint.innerHTML = `Ya tiene un presupuesto de <span class="fig">${fmt(existing.limit, 0)}</span>. Guardar lo reemplaza.`;
+    hint.innerHTML = `It already has a budget of <span class="fig">${fmt(existing.limit, 0)}</span>. Save lo reemplaza.`;
   } else {
-    hint.textContent = 'Solo las categorías de salida pueden llevar presupuesto.';
+    hint.textContent = 'Only expense categories can have a budget.';
   }
 }
 
@@ -160,7 +160,7 @@ function openBudgetEditor(catId, suggested) {
   BGM.editing = existing ? catId : null;
 
   document.getElementById('bgmTitle').textContent =
-    existing ? 'Editar presupuesto' : 'Nuevo presupuesto';
+    existing ? 'Edit budget' : 'New budget';
   document.getElementById('bgmCat').value = catId || '';
   document.getElementById('bgmLimit').value =
     existing ? fmt(existing.limit, 2) : (suggested ? fmt(suggested, 2) : '');
@@ -174,8 +174,8 @@ function bgmSave() {
   const id = document.getElementById('bgmCat').value;
   const limit = parseNum(document.getElementById('bgmLimit').value);
 
-  if (!id) { toast('Elige una categoría', 'err'); return; }
-  if (!limit) { toast('Indica un límite mayor que cero', 'err'); return; }
+  if (!id) { toast('Choose a category', 'err'); return; }
+  if (!limit) { toast('Enter a limit above zero', 'err'); return; }
 
   const cat = catById(id);
   const existing = BUDGETS.find(b => b.cat === id);
@@ -186,7 +186,7 @@ function bgmSave() {
     BUDGETS.push({ cat: id, limit, spent: BGM_HISTORY[id]?.spent || 0 });
   }
 
-  toast(`Presupuesto de ${cat.name}: ${fmt(limit, 2)} al mes`);
+  toast(`Budget for ${cat.name}: ${fmt(limit, 2)} a month`);
   closeModal('bgtModal');
   if (typeof refreshBudgets === 'function') refreshBudgets();
 }
@@ -197,7 +197,7 @@ function bgmDelete() {
   if (i >= 0) {
     const name = catById(id).name;
     BUDGETS.splice(i, 1);
-    toast(`Presupuesto de ${name} eliminado`, 'err');
+    toast(`Budget for ${name} deleted`, 'err');
   }
   closeModal('bgtModal');
   if (typeof refreshBudgets === 'function') refreshBudgets();

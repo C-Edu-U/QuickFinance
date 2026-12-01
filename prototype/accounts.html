@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cuentas — QuickFinance</title>
+<title>Accounts — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -20,31 +20,31 @@
 
     <div class="folio">
       <div>
-        <h1>Cuentas</h1>
-        <div class="sub">8 activas en 6 divisas</div>
+        <h1>Accounts</h1>
+        <div class="sub">8 active in 6 currencies</div>
       </div>
       <div class="folio-acts">
-        <button class="btn btn-primary" onclick="openModal('acctModal')">Nueva cuenta</button>
+        <button class="btn btn-primary" onclick="openModal('acctModal')">New account</button>
       </div>
     </div>
 
     <div class="statement">
       <div class="lead">
-        <div class="read-lbl">Total en cuentas</div>
+        <div class="read-lbl">Total in accounts</div>
         <div class="t-total fig" id="acctTotal"></div>
-        <div class="read-note">Convertido a USD</div>
+        <div class="read-note">Converted to USD</div>
       </div>
       <div class="reads">
         <div class="read">
-          <div class="read-lbl">Bancos</div>
+          <div class="read-lbl">Banks</div>
           <div class="read-val" id="sumBank"></div>
         </div>
         <div class="read">
-          <div class="read-lbl">Cripto</div>
+          <div class="read-lbl">Crypto</div>
           <div class="read-val" id="sumCrypto"></div>
         </div>
         <div class="read">
-          <div class="read-lbl">Efectivo</div>
+          <div class="read-lbl">Cash</div>
           <div class="read-val" id="sumCash"></div>
         </div>
       </div>
@@ -55,7 +55,7 @@
     <div class="sheet mb-4">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Saldos</h2>
+          <h2 class="sheet-title">Balances</h2>
           <div class="note" id="acctCount"></div>
         </div>
       </div>
@@ -63,12 +63,12 @@
         <table class="ledger">
           <thead>
             <tr>
-              <th>Cuenta</th>
-              <th class="d-none d-sm-table-cell">Tipo</th>
-              <th>Divisa</th>
-              <th class="num">Saldo</th>
-              <th class="num d-none d-md-table-cell">En USD</th>
-              <th class="num d-none d-lg-table-cell">Asientos</th>
+              <th>Account</th>
+              <th class="d-none d-sm-table-cell">Type</th>
+              <th>Currency</th>
+              <th class="num">Balance</th>
+              <th class="num d-none d-md-table-cell">In USD</th>
+              <th class="num d-none d-lg-table-cell">Entries</th>
               <th style="width:60px"></th>
             </tr>
           </thead>
@@ -81,20 +81,20 @@
     <div class="sheet">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Tarjetas</h2>
-          <div class="note">Se pueden asociar a cualquier asiento</div>
+          <h2 class="sheet-title">Cards</h2>
+          <div class="note">Can be attached to any entry</div>
         </div>
-        <button class="btn btn-quiet btn-sm" onclick="toast('Añadir tarjeta')">Añadir</button>
+        <button class="btn btn-quiet btn-sm" onclick="toast('Add card')">Add</button>
       </div>
       <div class="ledger-wrap">
         <table class="ledger">
           <thead>
             <tr>
-              <th>Tarjeta</th>
-              <th class="d-none d-sm-table-cell">Cuenta</th>
-              <th class="d-none d-md-table-cell">Tipo</th>
-              <th>Divisa</th>
-              <th class="num">Usos</th>
+              <th>Card</th>
+              <th class="d-none d-sm-table-cell">Account</th>
+              <th class="d-none d-md-table-cell">Type</th>
+              <th>Currency</th>
+              <th class="num">Uses</th>
               <th style="width:60px"></th>
             </tr>
           </thead>
@@ -111,54 +111,54 @@
   <div class="dlg" onclick="event.stopPropagation()">
     <div class="dlg-hd">
       <div>
-        <h2 id="acctModalTitle" class="sheet-title">Nueva cuenta</h2>
-        <div class="sub">Banco, efectivo, exchange o wallet</div>
+        <h2 id="acctModalTitle" class="sheet-title">New account</h2>
+        <div class="sub">Bank, cash, exchange or wallet</div>
       </div>
-      <button class="btn btn-quiet btn-icon" onclick="closeModal('acctModal')" aria-label="Cerrar">
+      <button class="btn btn-quiet btn-icon" onclick="closeModal('acctModal')" aria-label="Close">
         <i class="bi bi-x-lg"></i>
       </button>
     </div>
     <div class="dlg-bd">
       <div class="field">
-        <label class="lbl">Tipo <span class="req">*</span></label>
+        <label class="lbl">Type <span class="req">*</span></label>
         <div class="seg seg-block" id="acKind">
-          <button type="button" class="on" data-kind="bank">Banco</button>
-          <button type="button" data-kind="cash">Efectivo</button>
+          <button type="button" class="on" data-kind="bank">Bank</button>
+          <button type="button" data-kind="cash">Cash</button>
           <button type="button" data-kind="exchange">Exchange</button>
           <button type="button" data-kind="crypto">Wallet</button>
         </div>
       </div>
 
       <div class="field">
-        <label class="lbl" for="acName">Nombre <span class="req">*</span></label>
-        <input class="inp" id="acName" placeholder="Bancolombia Ahorros" autocomplete="off">
+        <label class="lbl" for="acName">Name <span class="req">*</span></label>
+        <input class="inp" id="acName" placeholder="Bancolombia Savings" autocomplete="off">
       </div>
 
       <div class="g g-2 g-tight">
         <div class="field">
-          <label class="lbl" for="acCcy">Divisa <span class="req">*</span></label>
+          <label class="lbl" for="acCcy">Currency <span class="req">*</span></label>
           <select class="sel" id="acCcy"></select>
         </div>
         <div class="field">
-          <label class="lbl" for="acBal">Saldo inicial</label>
-          <input class="inp inp-num" id="acBal" placeholder="0,00" inputmode="decimal" autocomplete="off">
+          <label class="lbl" for="acBal">Opening balance</label>
+          <input class="inp inp-num" id="acBal" placeholder="0.00" inputmode="decimal" autocomplete="off">
         </div>
       </div>
 
       <div class="field">
-        <label class="lbl" for="acLast">Últimos 4 dígitos <span class="opt">opcional</span></label>
+        <label class="lbl" for="acLast">Last 4 digits <span class="opt">optional</span></label>
         <input class="inp" id="acLast" placeholder="4471" maxlength="4" autocomplete="off">
       </div>
 
       <label class="d-flex align-items-center gap-3" style="cursor:pointer">
         <span class="switch"><input type="checkbox" checked><span class="tr"></span></span>
-        <span class="t-body">Incluir en el patrimonio total</span>
+        <span class="t-body">Include in total net worth</span>
       </label>
     </div>
     <div class="dlg-ft">
-      <button class="btn btn-quiet" onclick="closeModal('acctModal')">Cancelar</button>
+      <button class="btn btn-quiet" onclick="closeModal('acctModal')">Cancel</button>
       <button class="btn btn-primary" onclick="saveAccount()">
-        Crear cuenta
+        Create account
       </button>
     </div>
   </div>
@@ -184,7 +184,7 @@ function renderAccts() {
   const kinds = [...new Set(ACCOUNTS.map(a => a.kind))];
   document.getElementById('kindChips').innerHTML =
     `<button class="chip ${!KINDF ? 'on' : ''}" onclick="KINDF=null;renderAccts()">
-       Todas <span class="fig ink-3">${ACCOUNTS.length}</span></button>` +
+       All <span class="fig ink-3">${ACCOUNTS.length}</span></button>` +
     kinds.map(k => `
       <button class="chip ${KINDF === k ? 'on' : ''}" onclick="KINDF='${k}';renderAccts()">
         ${ACCOUNT_KINDS[k].label}
@@ -197,7 +197,7 @@ function renderAccts() {
     const c = ccy(a.ccy);
     const n = TX.filter(t => t.acct === a.id || t.to === a.id).length;
     return `
-    <tr style="cursor:pointer" onclick="toast('Detalle de ${a.name}')">
+    <tr style="cursor:pointer" onclick="toast('Details of ${a.name}')">
       <td>
         <div class="w-500">${a.name}</div>
         ${a.last !== '—' ? `<div class="t-fine ink-3 fig">···${a.last}</div>` : ''}
@@ -205,7 +205,7 @@ function renderAccts() {
       <td class="d-none d-sm-table-cell ink-2">${ACCOUNT_KINDS[a.kind].label}</td>
       <td>
         <span class="w-500">${a.ccy}</span>
-        ${c.type !== 'fiat' ? `<span class="ccy-code ms-1">${c.type === 'stable' ? 'stable' : 'cripto'}</span>` : ''}
+        ${c.type !== 'fiat' ? `<span class="ccy-code ms-1">${c.type === 'stable' ? 'stable' : 'crypto'}</span>` : ''}
       </td>
       <td class="num fig w-600">${fmt(a.bal, c.dec)}</td>
       <td class="num fig ink-2 d-none d-md-table-cell">${fmt(baseOf(a), 2)}</td>
@@ -213,7 +213,7 @@ function renderAccts() {
       <td>
         <div class="row-act">
           <button class="btn btn-quiet btn-icon btn-sm"
-                  onclick="event.stopPropagation();toast('Editar cuenta')" aria-label="Editar">
+                  onclick="event.stopPropagation();toast('Edit account')" aria-label="Edit">
             <i class="bi bi-pencil"></i>
           </button>
         </div>
@@ -222,7 +222,7 @@ function renderAccts() {
   }).join('');
 
   document.getElementById('acctCount').textContent =
-    `${items.length} de ${ACCOUNTS.length} cuentas`;
+    `${items.length} of ${ACCOUNTS.length} accounts`;
 
   const shown = items.reduce((s, a) => s + baseOf(a), 0);
   document.getElementById('acctFoot').innerHTML = `
@@ -240,10 +240,10 @@ renderAccts();
 refreshTotals();
 
 const CARDS = [
-  { name: 'Revolut Metal',      acct: 'a4', kind: 'Débito',  ccy: 'USD', n: 11 },
-  { name: 'Bancolombia Débito', acct: 'a1', kind: 'Débito',  ccy: 'COP', n: 7 },
-  { name: 'Nu Crédito',         acct: 'a3', kind: 'Crédito', ccy: 'BRL', n: 2 },
-  { name: 'Wise Debit',         acct: 'a2', kind: 'Débito',  ccy: 'EUR', n: 3 },
+  { name: 'Revolut Metal',      acct: 'a4', kind: 'Debit',  ccy: 'USD', n: 11 },
+  { name: 'Bancolombia Debit', acct: 'a1', kind: 'Debit',  ccy: 'COP', n: 7 },
+  { name: 'Nu Credit',         acct: 'a3', kind: 'Credit', ccy: 'BRL', n: 2 },
+  { name: 'Wise Debit',         acct: 'a2', kind: 'Debit',  ccy: 'EUR', n: 3 },
 ];
 
 function saveAccount() {
@@ -253,9 +253,9 @@ function saveAccount() {
   const last = document.getElementById('acLast').value.trim();
   const kind = document.querySelector('#acKind button.on')?.dataset.kind || 'bank';
 
-  if (!name) { toast('Ponle un nombre a la cuenta', 'err'); return; }
+  if (!name) { toast('Give the account a name', 'err'); return; }
   if (ACCOUNTS.some(a => a.name.toLowerCase() === name.toLowerCase())) {
-    toast('Ya existe una cuenta con ese nombre', 'err'); return;
+    toast('An account with that name already exists', 'err'); return;
   }
 
   ACCOUNTS.push({
@@ -266,7 +266,7 @@ function saveAccount() {
     last: last || '—',
   });
 
-  toast(`Cuenta “${name}” creada`);
+  toast(`Account “${name}” created`);
   closeModal('acctModal');
   ['acName','acBal','acLast'].forEach(id => document.getElementById(id).value = '');
   renderAccts();
@@ -291,13 +291,13 @@ document.getElementById('cardRows').innerHTML = CARDS.map(c => {
     </td>
     <td class="d-none d-sm-table-cell ink-2">${a.name}</td>
     <td class="d-none d-md-table-cell">
-      <span class="tag${c.kind === 'Crédito' ? ' tag-flag' : ''}">${c.kind}</span>
+      <span class="tag${c.kind === 'Credit' ? ' tag-flag' : ''}">${c.kind}</span>
     </td>
     <td class="w-500">${c.ccy}</td>
     <td class="num fig ink-2">${c.n}</td>
     <td>
       <div class="row-act">
-        <button class="btn btn-quiet btn-icon btn-sm" aria-label="Editar tarjeta">
+        <button class="btn btn-quiet btn-icon btn-sm" aria-label="Edit card">
           <i class="bi bi-pencil"></i>
         </button>
       </div>
