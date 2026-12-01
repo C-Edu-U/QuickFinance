@@ -1,0 +1,40 @@
+# Runs the whole test suite against the real stack (PHP + Apache + MariaDB in
+# Docker, as in local development) on every push and pull request.
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Let the web server write its logs
+        run: chmod -R a+rwX htdocs/storage
+
+      - name: Start PHP, Apache and MariaDB
+        run: docker compose up -d --build app db
+
+      - name: Wait for the app (migrations and demo data run on start)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:8080/login; then echo "ready"; exit 0; fi
+            sleep 3
+          done
+          echo "the app did not start"; exit 1
+
+      - name: Run the tests
+        run: docker compose exec -T app php /var/www/tests/run.php
+
+      - name: App log
+        if: failure()
+        run: docker compose logs app | tail -200

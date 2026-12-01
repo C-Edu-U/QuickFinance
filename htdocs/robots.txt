@@ -1,0 +1,3 @@
+# A private ledger: nothing here is meant for search engines.
+User-agent: *
+Disallow: /

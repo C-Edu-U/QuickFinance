@@ -1,0 +1,21 @@
+# Unix line endings everywhere: the code runs in Linux containers and on a
+# Linux host, and CRLF breaks shell scripts and some PHP heredocs there.
+* text=auto eol=lf
+
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.exe  binary
+
+# Language statistics on GitHub: count the app, not vendored libraries or the design prototype.
+htdocs/assets/vendor/** linguist-vendored
+prototype/** linguist-documentation

@@ -1,0 +1,68 @@
+# QuickFinance — local development stack.
+# Mirrors InfinityFree: Apache + PHP with .htaccess enabled, MySQL/MariaDB.
+# Versions are set in .env (copy .env.example) so they can match the host.
+
+name: quickfinance
+
+services:
+  app:
+    build:
+      context: ./docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - ./:/var/www
+    environment:
+      APP_ENV: local
+      APP_URL: http://localhost:${APP_PORT:-8080}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-quickfinance}
+      DB_USERNAME: ${DB_USERNAME:-quickfinance}
+      DB_PASSWORD: ${DB_PASSWORD:-secret}
+      # Preset local admin, created on start if missing (bin/users.php ensure-admin).
+      QF_ADMIN_EMAIL: ${QF_ADMIN_EMAIL:-}
+      QF_ADMIN_NAME: ${QF_ADMIN_NAME:-Admin}
+      QF_ADMIN_PASSWORD: ${QF_ADMIN_PASSWORD:-}
+      # Demo account with sample data, created on start if missing (bin/demo.php).
+      QF_DEMO_EMAIL: ${QF_DEMO_EMAIL:-demo@quickfinance.local}
+      QF_DEMO_PASSWORD: ${QF_DEMO_PASSWORD:-quickfinance-demo}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: ${DB_IMAGE:-mariadb:10.6}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_DATABASE:-quickfinance}
+      MYSQL_USER: ${DB_USERNAME:-quickfinance}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "${DB_PORT:-3307}:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      # mariadb-admin on MariaDB images, mysqladmin on MySQL images.
+      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD || mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+      UPLOAD_LIMIT: 10M
+    depends_on:
+      - db
+
+volumes:
+  dbdata:

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview — QuickFinance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="assets/css/app.css" rel="stylesheet">
+<link href="assets/css/shell.css" rel="stylesheet">
+</head>
+<body>
+
+<div id="shell-sidebar"></div>
+
+<div class="main">
+  <div id="shell-topbar"></div>
+
+  <div class="page">
+
+    <!-- Folio head -->
+    <div class="folio">
+      <div>
+        <h1>September 2026</h1>
+        <div class="sub">1 to 30 · 30 entries · closes in 16 days</div>
+      </div>
+      <div class="folio-acts">
+        <div class="seg">
+          <button>Week</button>
+          <button class="on">Month</button>
+          <button>Quarter</button>
+          <button>Year</button>
+        </div>
+        <div class="drop">
+          <button class="btn btn-outline" data-drop>
+            Sep 2026 <i class="bi bi-chevron-down t-micro"></i>
+          </button>
+          <div class="drop-menu">
+            <div class="drop-lbl">Period</div>
+            <button class="drop-i">September 2026 <i class="bi bi-check2 tick"></i></button>
+            <button class="drop-i">August 2026</button>
+            <button class="drop-i">July 2026</button>
+            <div class="drop-sep"></div>
+            <button class="drop-i">Custom range</button>
+          </div>
+        </div>
+        <button class="btn btn-outline" onclick="toast('Exporting the period')">Export</button>
+      </div>
+    </div>
+
+    <!-- Statement band: one figure leads, three readings follow -->
+    <div class="statement settle">
+      <div class="lead">
+        <div class="read-lbl">Net worth</div>
+        <div class="t-total fig" id="netWorth"></div>
+        <div class="read-note" id="netWorthNote"></div>
+      </div>
+      <div class="reads">
+        <div class="read">
+          <div class="read-lbl">Money in</div>
+          <div class="read-val credit" id="sumIn"></div>
+          <div class="read-note">4 currencies</div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Money out</div>
+          <div class="read-val debit" id="sumOut"></div>
+          <div class="read-note">30 entries</div>
+        </div>
+        <div class="read">
+          <div class="read-lbl">Kept</div>
+          <div class="read-val" id="sumNet"></div>
+          <div class="read-note" id="sumRate"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Currency ledger — the sweep, in fixed column order -->
+    <div class="sheet mb-4">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title">Balance by currency</h2>
+          <div class="note">What the ledger says you should have in each currency</div>
+        </div>
+        <a class="btn btn-quiet btn-sm" href="currencies.html">Reconcile</a>
+      </div>
+      <div class="ledger-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:1%"></th>
+              <th>Currency</th>
+              <th class="num">Money in</th>
+              <th class="num">Money out</th>
+              <th class="num">Balance</th>
+              <th class="num">In USD</th>
+              <th class="num" style="width:1%">Share</th>
+            </tr>
+          </thead>
+          <tbody id="ccyRows"></tbody>
+          <tfoot id="ccyFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Movement log -->
+      <div class="col-xl-7">
+        <div class="sheet">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Latest entries</h2>
+              <div class="note">The 8 most recent</div>
+            </div>
+            <a class="btn btn-quiet btn-sm" href="transactions.html">See the ledger</a>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger"><tbody id="logRows"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-5">
+        <!-- Cash flow -->
+        <div class="sheet mb-4">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Money in and out</h2>
+              <div class="note">Six months, converted to USD</div>
+            </div>
+          </div>
+          <div class="sheet-bd"><canvas id="cashflowChart" height="150"></canvas></div>
+        </div>
+
+        <!-- Budgets -->
+        <div class="sheet">
+          <div class="sheet-hd">
+            <div>
+              <h2 class="sheet-title">Budgets</h2>
+              <div class="note">6 active</div>
+            </div>
+            <a class="btn btn-quiet btn-sm" href="budgets.html">Manage</a>
+          </div>
+          <div class="sheet-bd" id="budgetList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category standings -->
+    <div class="sheet mt-4">
+      <div class="sheet-hd">
+        <div>
+          <h2 class="sheet-title">Where it went</h2>
+          <div class="note">Categories with the most spending this month</div>
+        </div>
+        <a class="btn btn-quiet btn-sm" href="statistics.html">Analyse</a>
+      </div>
+      <div class="sheet-bd"><canvas id="catBar" height="190"></canvas></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/txmodal.js"></script>
+<script>
+mountShell('dashboard');
+mountTxModal();
+
+/* ---- Statement band ---- */
+document.getElementById('netWorth').innerHTML = figure(19241.10, 2, { sym: '$' });
+document.getElementById('netWorthNote').innerHTML =
+  `<span class="credit fig">+1,221.40</span> vs. August · <span class="fig">+6.8 %</span>`;
+document.getElementById('sumIn').innerHTML  = figure(3618.13, 2, { sym: '$' });
+document.getElementById('sumOut').innerHTML = figure(2087.46, 2, { sym: '$' });
+document.getElementById('sumNet').innerHTML = figure(1530.67, 2, { sym: '$' });
+document.getElementById('sumRate').innerHTML = `Savings rate <span class="fig">42.3 %</span>`;
+
+/* ---- Currency ledger ----
+   Fixed column order everywhere currencies appear, so the
+   cross-check sweep is learnable. */
+const ACTUAL = { COP: 5160000, USDT: 5420.00, USD: 1196.22, EUR: 1245.80, BRL: 2158.00, BTC: 0.14820 };
+const TOTAL_BASE = CCY_BAL.reduce((s, b) => s + b.base, 0);
+
+document.getElementById('ccyRows').innerHTML = CCY_BAL.map(b => {
+  const c = ccy(b.code);
+  const gap = ACTUAL[b.code] - b.bal;
+  const clean = Math.abs(gap) < (c.dec === 0 ? 1 : 0.01);
+  const share = (b.base / TOTAL_BASE) * 100;
+  return `
+  <tr>
+    <td style="padding-right:0">
+      <span class="mark ${clean ? '' : 'mark-flag'}" style="height:18px"
+            ${clean ? '' : 'title="Unreconciled balance"'}></span>
+    </td>
+    <td>
+      <span class="w-500">${c.code}</span>
+      <span class="t-fine ink-3 ms-2">${c.name}</span>
+      ${c.type !== 'fiat' ? `<span class="ccy-code ms-2">${c.type === 'stable' ? 'stable' : 'crypto'}</span>` : ''}
+    </td>
+    <td class="num fig ink-2">${fmt(b.inflow, c.dec)}</td>
+    <td class="num fig ink-2">${fmt(b.outflow, c.dec)}</td>
+    <td class="num fig w-600">${fmt(b.bal, c.dec)}</td>
+    <td class="num fig">${figure(b.base, 2)}</td>
+    <td class="num fig t-fine ink-3">${fmt(share, 1)} %</td>
+  </tr>`;
+}).join('');
+
+document.getElementById('ccyFoot').innerHTML = `
+  <tr>
+    <td></td>
+    <td class="colhead">Total</td>
+    <td class="num"></td>
+    <td class="num"></td>
+    <td class="num"></td>
+    <td class="num fig">${figure(TOTAL_BASE, 2, { sym: '$' })}</td>
+    <td class="num fig t-fine ink-3">100.0 %</td>
+  </tr>`;
+
+/* ---- Movement log ---- */
+function logRow(t) {
+  const paired = ['transfer', 'conversion', 'trade'].includes(t.type);
+  const cat = paired ? null : catById(t.cat);
+  const cur = ccy(t.ccy);
+  const adj = t.adj ? ADJ_TYPES.find(a => a.id === t.adj) : null;
+  const cls = t.type === 'income' ? 'credit' : t.type === 'expense' ? 'debit' : 'ink-2';
+  const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '';
+
+  const amount = paired
+    ? `<span class="fig t-fine ink-2">${fmt(t.amt, cur.dec)} ${t.ccy} → ${fmt(t.toAmt, ccy(t.toCcy).dec)} ${t.toCcy}</span>`
+    : `<span class="fig w-600 ${cls}">${sign}${fmt(t.amt, cur.dec)}</span>
+       <span class="ccy-code ms-1">${t.ccy}</span>`;
+
+  return `
+  <tr style="cursor:pointer" onclick="toast('The detail opens in a side panel in the full ledger')">
+    <td style="width:1%;padding-right:0">
+      ${paired
+        ? '<span class="mark mark-accent" style="height:18px"></span>'
+        : `<span class="swatch" style="background:${cat.color}"></span>`}
+    </td>
+    <td>
+      <div class="w-500">${t.desc}</div>
+      <div class="t-fine ink-3">
+        ${paired ? `${TX_TYPES[t.type].label} · ${acctById(t.acct).name} → ${acctById(t.to).name}`
+                 : `${cat.name} · ${acctById(t.acct).name}`}
+        ${adj ? ` · ${adj.label}` : ''}
+        ${t.recur ? '  · monthly' : ''}
+      </div>
+    </td>
+    <td class="num">
+      ${amount}
+      ${!paired ? `<div class="t-fine ink-3 fig">${fmt(t.base, 2)} USD</div>` : ''}
+    </td>
+  </tr>`;
+}
+function refreshLedger() {
+  document.getElementById('logRows').innerHTML = TX.slice(0, 8).map(logRow).join('');
+}
+refreshLedger();
+
+/* ---- Budgets ---- */
+document.getElementById('budgetList').innerHTML = BUDGETS.map((b, i) => {
+  const c = catById(b.cat);
+  const pct = (b.spent / b.limit) * 100;
+  const over = pct > 100;
+  const near = pct > 85 && !over;
+  const color = over ? 'var(--debit)' : near ? 'var(--flag)' : 'var(--accent)';
+  return `
+  <div style="padding:var(--s-3) 0${i ? ';border-top:1px solid var(--rule-hair)' : ''}">
+    <div class="d-flex align-items-baseline justify-content-between gap-3 mb-2">
+      <span class="d-flex align-items-center gap-2" style="min-width:0">
+        <span class="swatch swatch-sm" style="background:${c.color}"></span>
+        <span class="t-body" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</span>
+      </span>
+      <span class="fig t-fine" style="white-space:nowrap">
+        <span class="w-600" ${over ? 'style="color:var(--debit)"' : ''}>${fmt(b.spent, 2)}</span>
+        <span class="ink-3"> / ${fmt(b.limit, 0)}</span>
+      </span>
+    </div>
+    <div class="meter"><span style="width:${Math.min(pct, 100)}%;background:${color}"></span></div>
+  </div>`;
+}).join('');
+
+buildDashCharts();
+window.addEventListener('qf:theme', () => { destroyCharts(); buildDashCharts(); });
+</script>
+</body>
+</html>

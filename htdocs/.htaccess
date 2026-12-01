@@ -1,0 +1,37 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Private folders and dotfiles are never served (except ACME checks for SSL).
+    RewriteRule ^(app|storage)(/|$) - [F,L]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    # A missing static file is a plain 404: browsers ask for icons on every
+    # visit, and starting the app for each of them wastes the host's CPU.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^(assets/|favicon\.ico$|apple-touch-icon) - [R=404,L]
+
+    # Anything else that is not a real file goes to the front controller.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # The app sends its own security headers (Core/Response); "set" replaces
+    # rather than repeats them, and covers the static files too.
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Assets carry a version in their URL (?v=…), so browsers may keep them
+    # for a year: a deploy changes the URL.
+    <FilesMatch "\.(css|js|woff2?|svg|png|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript application/json image/svg+xml
+</IfModule>

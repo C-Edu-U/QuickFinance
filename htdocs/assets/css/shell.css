@@ -1,0 +1,664 @@
+/* ============================================================
+   QuickFinance — app shell
+   Sidebar, topbar, page frame, floating layers.
+   ============================================================ */
+
+/* ---------- Sidebar ----------
+   The bound spine of the book: dark in both themes, so the page
+   beside it always reads as the paper. Collapses to a rail of
+   initials; the full width returns on hover or by pinning. */
+.sidebar{
+  position:fixed; inset:0 auto 0 0;
+  width:var(--sidebar-w);
+  background:var(--spine);
+  color:var(--spine-ink-2);
+  border-right:1px solid var(--spine-rule);
+  display:flex; flex-direction:column;
+  z-index:40;
+  /* Only `transform` is animated: the width and the page's margin are
+     layout properties, and a nav toggled many times a day should snap
+     rather than thrash layout for 240ms. */
+  transition:transform var(--t-slow) var(--ease-out);
+}
+
+.sb-mast{
+  height:var(--topbar-h);
+  display:flex; align-items:center; gap:var(--s-3);
+  padding:0 var(--s-4);
+  border-bottom:1px solid var(--spine-rule);
+  flex:none; overflow:hidden;
+}
+.sb-mark{
+  width:20px; height:20px; flex:none;
+  border:1.5px solid var(--spine-ink);
+  border-radius:var(--r-1);
+  position:relative;
+}
+.sb-mark::after{
+  content:''; position:absolute;
+  left:3px; right:3px; top:7px;
+  border-top:1.5px solid var(--spine-ink);
+  box-shadow:0 4px 0 -0.5px var(--spine-ink);
+}
+.sb-name{
+  font-size:var(--t-lead);
+  font-weight:600;
+  letter-spacing:-.02em;
+  color:var(--spine-ink);
+  white-space:nowrap;
+}
+
+/* The rail toggle sits at the spine's head, on the fold. */
+.sb-fold{
+  margin-left:auto; flex:none;
+  width:26px; height:26px;
+  display:grid; place-items:center;
+  background:transparent; border:1px solid transparent;
+  border-radius:var(--r-2);
+  color:var(--spine-ink-3);
+  cursor:pointer; font-size:13px;
+  transition:background var(--t-fast) ease, color var(--t-fast) ease,
+             border-color var(--t-fast) ease;
+}
+.sb-fold:hover{
+  background:var(--spine-2); color:var(--spine-ink);
+  border-color:var(--spine-rule);
+}
+.sb-fold i{ transition:transform var(--t-slow) var(--ease-out) }
+
+.sb-nav{ flex:1; overflow-y:auto; overflow-x:hidden; padding:var(--s-3) var(--s-2) var(--s-5) }
+
+.sb-sec{
+  padding:var(--s-4) var(--s-2) var(--s-1);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--spine-ink-3);
+  white-space:nowrap;
+}
+.sb-sec:first-child{ padding-top:var(--s-2) }
+
+.nav-i{
+  display:flex; align-items:center; gap:var(--s-3);
+  padding:var(--s-2);
+  border-radius:var(--r-2);
+  font-size:var(--t-body);
+  color:var(--spine-ink-2);
+  text-decoration:none;
+  position:relative;
+  white-space:nowrap;
+  transition:background var(--t-fast) ease, color var(--t-fast) ease;
+}
+.nav-i:hover{ background:var(--spine-2); color:var(--spine-ink); text-decoration:none }
+.nav-i.on{ background:var(--spine-3); color:var(--spine-ink); font-weight:600 }
+/* The active page is marked on the fold, the way a ribbon marks a page. */
+.nav-i.on::before{
+  content:''; position:absolute;
+  left:calc(var(--s-2) * -1); top:50%; transform:translateY(-50%);
+  width:2px; height:18px;
+  background:var(--spine-accent);
+  border-radius:0 2px 2px 0;
+}
+.nav-i .ic{ flex:none; width:18px; text-align:center; font-size:15px; opacity:.9 }
+.nav-i .lb{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis }
+.nav-i .n{
+  font-family:var(--ff-num);
+  font-size:var(--t-micro);
+  font-variant-numeric:tabular-nums;
+  color:var(--spine-ink-3);
+}
+.nav-i.on .n{ color:var(--spine-ink-2) }
+
+.sb-foot{ padding:var(--s-2); border-top:1px solid var(--spine-rule); flex:none }
+
+.sb-who{
+  display:flex; align-items:center; gap:var(--s-3);
+  width:100%; padding:var(--s-2);
+  background:transparent; border:1px solid transparent;
+  border-radius:var(--r-2);
+  text-align:left; cursor:pointer;
+  font-family:var(--ff);
+  color:var(--spine-ink-2);
+  overflow:hidden;
+  transition:background var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+.sb-who:hover{ background:var(--spine-2); border-color:var(--spine-rule) }
+.sb-who .who-tx{ flex:1; min-width:0; white-space:nowrap }
+.sb-who .who-nm{ display:block; font-size:var(--t-body); color:var(--spine-ink) }
+.sb-who .who-sub{ display:block; font-size:var(--t-micro); color:var(--spine-ink-3) }
+
+.cipher{
+  width:26px; height:26px; flex:none;
+  display:grid; place-items:center;
+  border:1px solid var(--spine-rule);
+  border-radius:var(--r-2);
+  font-family:var(--ff-num);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.04em;
+  color:var(--spine-ink-2);
+  background:var(--spine-2);
+}
+
+/* ---------- Rail state ----------
+   Collapsed, the spine keeps only the glyphs. Labels fade rather
+   than disappear so the width change reads as one movement. */
+body.rail .sidebar{ width:var(--sidebar-rail) }
+body.rail .sb-name,
+body.rail .sb-sec,
+body.rail .nav-i .lb,
+body.rail .nav-i .n,
+body.rail .sb-who .who-tx,
+body.rail .sb-who > i{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--t-fast) ease;
+}
+.sb-name, .sb-sec, .nav-i .lb, .nav-i .n, .sb-who .who-tx, .sb-who > i{
+  transition:opacity var(--t-mid) ease;
+}
+body.rail .sb-mast{ padding-inline:0; justify-content:center }
+body.rail .sb-mark{ margin:0 }
+body.rail .sb-fold{ position:absolute; left:calc(var(--sidebar-rail) - 34px); opacity:0 }
+body.rail .sidebar:hover .sb-fold{ opacity:1 }
+body.rail .sb-fold i{ transform:rotate(180deg) }
+body.rail .sb-sec{ height:var(--s-5) }
+body.rail .nav-i{ justify-content:center; padding-inline:0 }
+body.rail .nav-i.on::before{ left:0 }
+body.rail .sb-who{ justify-content:center; padding-inline:0 }
+body.rail .main{ margin-left:var(--sidebar-rail) }
+
+/* Hovering a rail nav item names it, so the glyphs stay learnable. */
+body.rail .nav-i::after{
+  content:attr(data-label);
+  position:absolute; left:calc(100% + var(--s-2));
+  padding:var(--s-1) var(--s-2);
+  background:var(--spine-3);
+  color:var(--spine-ink);
+  border:1px solid var(--spine-rule);
+  border-radius:var(--r-2);
+  font-size:var(--t-fine);
+  white-space:nowrap;
+  opacity:0; pointer-events:none;
+  transform:translateX(-4px);
+  transition:opacity var(--t-fast) ease, transform var(--t-fast) var(--ease-out);
+  z-index:45;
+}
+body.rail .nav-i:hover::after{ opacity:1; transform:translateX(0) }
+
+/* The account menu opens against the dark spine, so it takes the
+   spine's own ink rather than the page's. */
+.sidebar .drop-menu{
+  background:var(--spine-3);
+  border-color:var(--spine-rule);
+}
+.sidebar .drop-i{ color:var(--spine-ink-2) }
+.sidebar .drop-i:hover{ background:var(--spine-2); color:var(--spine-ink) }
+.sidebar .drop-lbl{ color:var(--spine-ink-3) }
+.sidebar .drop-sep{ background:var(--spine-rule) }
+.sidebar .drop-i .tick{ color:var(--spine-accent) }
+
+.sb-veil{
+  position:fixed; inset:0;
+  background:rgba(20,22,26,.4);
+  z-index:35;
+  opacity:0; visibility:hidden;
+  transition:opacity var(--t-slow) ease, visibility var(--t-slow);
+}
+body.nav-open .sb-veil{ opacity:1; visibility:visible }
+
+/* ---------- Main ---------- */
+.main{
+  margin-left:var(--sidebar-w);
+  min-height:100vh;
+  display:flex; flex-direction:column;
+}
+
+.topbar{
+  height:var(--topbar-h);
+  display:flex; align-items:center; gap:var(--s-3);
+  padding:0 var(--s-5);
+  background:var(--paper);
+  border-bottom:1px solid var(--rule);
+  position:sticky; top:0; z-index:30;
+  flex:none;
+}
+
+/* Search — a ruled line, not a filled pill. */
+.seek{ position:relative; flex:1; max-width:340px }
+.seek input{
+  width:100%; height:32px;
+  padding:0 var(--s-6) 0 var(--s-6);
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  color:var(--ink);
+  background:var(--paper);
+  border:1px solid var(--rule);
+  border-radius:var(--r-2);
+  transition:border-color var(--t-fast) ease, box-shadow var(--t-fast) ease;
+}
+.seek input::placeholder{ color:var(--ink-3) }
+.seek input:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-wash);
+}
+.seek > i{
+  position:absolute; left:var(--s-3); top:50%;
+  transform:translateY(-50%);
+  font-size:13px; color:var(--ink-3); pointer-events:none;
+}
+.seek kbd{
+  position:absolute; right:var(--s-2); top:50%;
+  transform:translateY(-50%);
+  font-family:var(--ff-num);
+  font-size:var(--t-micro);
+  color:var(--ink-3);
+  border:1px solid var(--rule);
+  border-radius:var(--r-1);
+  padding:1px var(--s-1);
+  pointer-events:none;
+}
+
+/* ---------- Page ---------- */
+.page{
+  flex:1;
+  width:100%;
+  max-width:1400px;
+  margin:0 auto;
+  padding:var(--s-5) var(--s-5) var(--s-8);
+}
+
+/* Folio head — the ledger's page heading band.
+   Baseline-aligned, no card, no shadow, no icon tile. */
+.folio{
+  display:flex; align-items:flex-end; justify-content:space-between;
+  gap:var(--s-5); flex-wrap:wrap;
+  padding-bottom:var(--s-4);
+  border-bottom:1px solid var(--rule-heavy);
+  margin-bottom:var(--s-5);
+}
+.folio h1{
+  font-size:var(--t-sum);
+  font-weight:600;
+  letter-spacing:-.018em;
+  line-height:1.15;
+}
+.folio .sub{
+  font-size:var(--t-fine);
+  color:var(--ink-3);
+  margin-top:var(--s-1);
+}
+.folio-acts{ display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap }
+
+/* ---------- Grids ---------- */
+.g{ display:grid; gap:var(--s-4) }
+.g-2{ grid-template-columns:repeat(2,1fr) }
+.g-3{ grid-template-columns:repeat(3,1fr) }
+.g-4{ grid-template-columns:repeat(4,1fr) }
+.g-tight{ gap:var(--s-3) }
+
+@media (max-width:1100px){ .g-4{ grid-template-columns:repeat(2,1fr) } }
+@media (max-width:900px){ .g-3{ grid-template-columns:repeat(2,1fr) } }
+@media (max-width:640px){ .g-2,.g-3,.g-4{ grid-template-columns:1fr } }
+
+/* ---------- Statement band ----------
+   Replaces the four-equal-KPI card row. One figure leads; the
+   rest are subordinate readings on a shared baseline, divided
+   by rules rather than gaps between floating tiles. */
+.statement{
+  display:flex; align-items:stretch; flex-wrap:wrap;
+  border:1px solid var(--rule-hair);
+  border-radius:var(--r-3);
+  overflow:hidden;
+  margin-bottom:var(--s-5);
+  background:var(--paper);
+}
+.statement .lead{
+  flex:1 1 300px;
+  padding:var(--s-5);
+  border-right:1px solid var(--rule);
+}
+.statement .reads{
+  flex:2 1 460px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+}
+.statement .read{
+  padding:var(--s-5) var(--s-4);
+  border-right:1px solid var(--rule-hair);
+}
+.statement .read:last-child{ border-right:0 }
+
+.read-lbl{
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  margin-bottom:var(--s-2);
+}
+.read-val{
+  font-family:var(--ff-num);
+  font-size:var(--t-sum);
+  font-weight:600;
+  letter-spacing:-.018em;
+  font-variant-numeric:tabular-nums;
+  line-height:1.1;
+}
+.read-note{
+  font-size:var(--t-fine);
+  color:var(--ink-3);
+  margin-top:var(--s-1);
+}
+
+@media (max-width:900px){
+  .statement .lead{ border-right:0; border-bottom:1px solid var(--rule) }
+  .statement .reads{ grid-template-columns:repeat(3,1fr) }
+}
+@media (max-width:560px){
+  .statement .reads{ grid-template-columns:1fr }
+  .statement .read{
+    border-right:0;
+    border-bottom:1px solid var(--rule-hair);
+    padding:var(--s-3) var(--s-4);
+    display:flex; align-items:baseline; justify-content:space-between; gap:var(--s-3);
+  }
+  .statement .read:last-child{ border-bottom:0 }
+  .read-lbl{ margin-bottom:0 }
+  .read-val{ font-size:var(--t-lead) }
+}
+
+/* ---------- Floating layers ----------
+   These genuinely float, so these — and only these — carry
+   shadow. */
+
+/* Dropdown */
+.drop{ position:relative }
+.drop-menu{
+  position:absolute; top:calc(100% + 4px); right:0;
+  min-width:190px; z-index:50;
+  padding:var(--s-1);
+  background:var(--paper-lift);
+  border:1px solid var(--rule);
+  border-radius:var(--r-3);
+  box-shadow:var(--lift-2);
+  opacity:0; visibility:hidden;
+  transform:scale(.97);
+  transform-origin:top right;
+  transition:opacity var(--t-mid) var(--ease-out),
+             transform var(--t-mid) var(--ease-out),
+             visibility var(--t-mid);
+}
+.drop-menu.left{ right:auto; left:0; transform-origin:top left }
+.drop-menu.up{ top:auto; bottom:calc(100% + 4px); transform-origin:bottom right }
+.drop-menu.up.left{ transform-origin:bottom left }
+.drop.on .drop-menu{ opacity:1; visibility:visible; transform:scale(1) }
+
+.drop-i{
+  display:flex; align-items:center; gap:var(--s-2);
+  width:100%; padding:var(--s-2);
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  color:var(--ink-2);
+  background:transparent; border:0;
+  border-radius:var(--r-1);
+  text-align:left; cursor:pointer; text-decoration:none;
+  transition:background var(--t-fast) ease, color var(--t-fast) ease;
+}
+.drop-i:hover{ background:var(--paper-3); color:var(--ink); text-decoration:none }
+.drop-i .tick{ margin-left:auto; color:var(--accent) }
+.drop-i.danger{ color:var(--debit) }
+.drop-sep{ height:1px; background:var(--rule-hair); margin:var(--s-1) 0 }
+.drop-lbl{
+  padding:var(--s-2) var(--s-2) var(--s-1);
+  font-size:var(--t-micro);
+  font-weight:600;
+  letter-spacing:.075em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+}
+
+/* Modal */
+/* `justify-items:center` would shrink the track to the item's own
+   width and collapse `width:100%` on the modal, so the item is
+   stretched and centred by its own auto margins instead. */
+.veil{
+  position:fixed; inset:0; z-index:60;
+  background:rgba(20,22,26,.45);
+  display:grid; align-items:start; justify-items:stretch;
+  padding:var(--s-7) var(--s-4);
+  overflow-y:auto;
+  opacity:0; visibility:hidden;
+  transition:opacity var(--t-mid) ease, visibility var(--t-mid);
+}
+.veil.on{ opacity:1; visibility:visible }
+
+.dlg{
+  width:100%; max-width:540px; margin-inline:auto;
+  background:var(--paper-lift);
+  border:1px solid var(--rule);
+  border-radius:var(--r-3);
+  box-shadow:var(--lift-3);
+  /* Modals are not anchored to a trigger, so they scale from
+     centre — the one case where centre origin is correct. */
+  transform:scale(.97);
+  transition:transform var(--t-slow) var(--ease-out);
+}
+.veil.on .dlg{ transform:scale(1) }
+.dlg-md{ max-width:660px }
+.dlg-sm{ max-width:420px }
+
+.dlg-hd{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:var(--s-4);
+  padding:var(--s-5) var(--s-5) var(--s-4);
+  border-bottom:1px solid var(--rule);
+}
+.dlg-hd h3{ font-size:var(--t-lead); font-weight:600 }
+.dlg-hd .sub{ font-size:var(--t-fine); color:var(--ink-3); margin-top:2px }
+.dlg-bd{ padding:var(--s-5) }
+.dlg-ft{
+  display:flex; align-items:center; justify-content:flex-end;
+  gap:var(--s-2);
+  padding:var(--s-4) var(--s-5);
+  border-top:1px solid var(--rule);
+  background:var(--paper-2);
+  border-radius:0 0 var(--r-3) var(--r-3);
+}
+.dlg-ft .start{ margin-right:auto }
+
+/* Drawer */
+.drawer{
+  position:fixed; inset:0 0 0 auto;
+  width:420px; max-width:92vw;
+  z-index:65;
+  background:var(--paper-lift);
+  border-left:1px solid var(--rule);
+  box-shadow:var(--lift-3);
+  display:flex; flex-direction:column;
+  transform:translateX(100%);
+  transition:transform var(--t-slow) var(--ease-out);
+}
+.drawer.on{ transform:translateX(0) }
+.drawer-hd{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s-4);
+  padding:var(--s-4) var(--s-5);
+  border-bottom:1px solid var(--rule);
+  flex:none;
+}
+.drawer-bd{ flex:1; overflow-y:auto; padding:var(--s-5) }
+.drawer-ft{
+  display:flex; gap:var(--s-2);
+  padding:var(--s-4) var(--s-5);
+  border-top:1px solid var(--rule);
+  background:var(--paper-2);
+  flex:none;
+}
+
+/* Toast */
+.toasts{
+  position:fixed; right:var(--s-5); bottom:var(--s-5);
+  z-index:80;
+  display:flex; flex-direction:column; gap:var(--s-2);
+  align-items:flex-end;
+}
+.toast{
+  display:flex; align-items:center; gap:var(--s-3);
+  min-width:260px;
+  padding:var(--s-3) var(--s-4);
+  font-size:var(--t-body);
+  background:var(--paper-lift);
+  border:1px solid var(--rule);
+  border-radius:var(--r-2);
+  box-shadow:var(--lift-2);
+  opacity:1;
+  transition:opacity var(--t-mid) ease, transform var(--t-mid) var(--ease-out);
+}
+@starting-style{
+  .toast{ opacity:0; transform:translateY(8px) }
+}
+.toast .rule{ width:2px; align-self:stretch; border-radius:var(--r-pill); background:var(--ink-3) }
+.toast.ok  .rule{ background:var(--credit) }
+.toast.err .rule{ background:var(--debit) }
+
+/* ---------- Filter bar ---------- */
+.filters{
+  display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap;
+  padding:var(--s-3) 0;
+  border-bottom:1px solid var(--rule);
+  margin-bottom:var(--s-4);
+}
+.filters .div{ width:1px; height:20px; background:var(--rule-hair) }
+
+/* ---------- Tabs ---------- */
+.tabs{ display:flex; gap:var(--s-5); border-bottom:1px solid var(--rule); overflow-x:auto }
+.tab{
+  position:relative;
+  padding:var(--s-3) 0;
+  font-family:var(--ff);
+  font-size:var(--t-body);
+  font-weight:500;
+  color:var(--ink-3);
+  background:transparent; border:0;
+  cursor:pointer; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:var(--s-2);
+  transition:color var(--t-fast) ease;
+}
+.tab:hover{ color:var(--ink-2) }
+.tab.on{ color:var(--ink); font-weight:600 }
+.tab.on::after{
+  content:''; position:absolute;
+  left:0; right:0; bottom:-1px; height:2px;
+  background:var(--accent);
+}
+.tab .n{
+  font-family:var(--ff-num);
+  font-size:var(--t-micro);
+  font-variant-numeric:tabular-nums;
+  color:var(--ink-3);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1024px){
+  .sidebar{ transform:translateX(-100%) }
+  body.nav-open .sidebar{ transform:translateX(0) }
+  .main{ margin-left:0 }
+  .page{ padding:var(--s-4) var(--s-4) var(--s-8) }
+  .topbar{ padding:0 var(--s-4) }
+}
+
+@media (max-width:640px){
+  .page{ padding:var(--s-4) var(--s-3) var(--s-7) }
+  .topbar{ padding:0 var(--s-3); gap:var(--s-2) }
+  .folio h1{ font-size:var(--t-lead) }
+  .dlg-hd,.dlg-bd{ padding:var(--s-4) }
+  .dlg-ft{ padding:var(--s-3) var(--s-4); flex-wrap:wrap }
+  .dlg-ft .btn{ flex:1 }
+  .dlg-ft .start{ margin-right:0; order:3; width:100% }
+  .toasts{ right:var(--s-3); left:var(--s-3); bottom:var(--s-3) }
+  .toast{ min-width:0; width:100% }
+}
+
+/* ---------- Bare pages ----------
+   Frame without the shell: error pages and hosting diagnostics. */
+.page-narrow{ max-width:960px }
+.error-sheet{ max-width:520px; margin:12vh auto 0 }
+.diag-value{ word-break:break-word }
+.diag-pre{
+  margin:0;
+  font-family:var(--ff-num);
+  font-size:var(--t-fine);
+  line-height:1.6;
+  white-space:pre-wrap;
+  word-break:break-word;
+  color:var(--ink-2);
+}
+
+/* ---------- Topbar search results ---------- */
+.seek-pop{
+  position:absolute; top:calc(100% + 6px); left:0; z-index:60;
+  width:min(440px, calc(100vw - 2 * var(--s-4)));
+  max-height:min(70vh, 520px); overflow-y:auto;
+  padding:var(--s-1);
+  background:var(--paper-lift);
+  border:1px solid var(--rule);
+  border-radius:var(--r-3);
+  box-shadow:var(--lift-2);
+}
+.seek-i{
+  display:flex; align-items:center; gap:var(--s-3);
+  width:100%; padding:var(--s-2);
+  font-family:var(--ff); font-size:var(--t-body); color:var(--ink);
+  background:transparent; border:0; border-radius:var(--r-1);
+  text-align:left; text-decoration:none; cursor:pointer;
+}
+.seek-i:hover{ text-decoration:none; color:var(--ink) }
+.seek-i[aria-selected="true"], .seek-i:hover{ background:var(--paper-3) }
+.seek-ic{ width:16px; text-align:center; color:var(--ink-3); font-size:14px }
+.seek-tx{ display:flex; flex-direction:column; min-width:0; flex:1 }
+.seek-lb, .seek-nt{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.seek-nt{ font-size:var(--t-fine); color:var(--ink-3) }
+.seek-am{ white-space:nowrap; font-size:var(--t-fine) }
+.seek-all{ color:var(--accent); margin-top:var(--s-1); border-top:1px solid var(--rule-hair); border-radius:0 0 var(--r-1) var(--r-1) }
+.seek-none{ padding:var(--s-3) var(--s-2); font-size:var(--t-fine); color:var(--ink-3) }
+@media (max-width: 575.98px){
+  /* On a phone the results span the screen under the topbar. */
+  .seek-pop{ position:fixed; left:var(--s-3); right:var(--s-3); top:52px; width:auto }
+}
+
+/* ---------- Notices ---------- */
+.notice-bell{ position:relative }
+.notice-count{
+  position:absolute; top:1px; right:0;
+  min-width:15px; height:15px; padding:0 3px;
+  display:grid; place-items:center;
+  font-size:9.5px; font-weight:700; line-height:1;
+  color:var(--paper); background:var(--flag);
+  border-radius:var(--r-pill);
+}
+.notice{ align-items:flex-start; gap:var(--s-3); white-space:normal }
+.notice-mark{ flex:none; width:3px; align-self:stretch; border-radius:var(--r-pill); background:var(--flag) }
+.notice-mark.over{ background:var(--debit) }
+.notice-tx{ display:flex; flex-direction:column; min-width:0 }
+.notice-tt{ color:var(--ink); font-weight:500 }
+.notice-dt{ font-size:var(--t-fine); color:var(--ink-3) }
+
+/* ---------- Skip link ----------
+   First stop for the keyboard: jumps over the sidebar and topbar. */
+.skip{
+  position:absolute; left:var(--s-3); top:-60px; z-index:200;
+  padding:var(--s-2) var(--s-3);
+  background:var(--paper-lift); color:var(--ink);
+  border:1px solid var(--rule-heavy); border-radius:var(--r-2);
+  box-shadow:var(--lift-2); text-decoration:none;
+}
+.skip:focus{ top:var(--s-3) }
+main:focus{ outline:none }
+
+/* ---------- Confirmation ---------- */
+.confirm{ max-width:420px }
+.confirm .dlg-bd{ padding-top:var(--s-5) }
+.confirm-tx{ margin:0; color:var(--ink); line-height:1.5 }
