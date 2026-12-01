@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presupuestos — QuickFinance</title>
+<title>Budgets — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -20,37 +20,37 @@
 
     <div class="folio">
       <div>
-        <h1>Presupuestos</h1>
-        <div class="sub">Septiembre 2026 · quedan 16 días</div>
+        <h1>Budgets</h1>
+        <div class="sub">September 2026 · 16 days left</div>
       </div>
       <div class="folio-acts">
         <div class="seg">
-          <button class="on">Mensual</button>
-          <button>Semanal</button>
-          <button>Anual</button>
+          <button class="on">Monthly</button>
+          <button>Weekly</button>
+          <button>Yearly</button>
         </div>
-        <button class="btn btn-primary" onclick="openBudgetEditor()">Nuevo</button>
+        <button class="btn btn-primary" onclick="openBudgetEditor()">New</button>
       </div>
     </div>
 
     <div class="statement">
       <div class="lead">
-        <div class="read-lbl">Disponible</div>
+        <div class="read-lbl">Available</div>
         <div class="t-total fig" id="availFig"></div>
         <div class="read-note" id="paceNote"></div>
       </div>
       <div class="reads">
         <div class="read">
-          <div class="read-lbl">Presupuestado</div>
+          <div class="read-lbl">Budgeted</div>
           <div class="read-val" id="plannedFig"></div>
         </div>
         <div class="read">
-          <div class="read-lbl">Gastado</div>
+          <div class="read-lbl">Spent</div>
           <div class="read-val" id="spentFig"></div>
-          <div class="read-note"><span class="fig" id="pctFig"></span> del total</div>
+          <div class="read-note"><span class="fig" id="pctFig"></span> of the total</div>
         </div>
         <div class="read">
-          <div class="read-lbl">Proyección al cierre</div>
+          <div class="read-lbl">Month-end projection</div>
           <div class="read-val" id="projFig"></div>
           <div class="read-note" id="projNote"></div>
         </div>
@@ -60,8 +60,8 @@
     <div class="sheet mb-4">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Por categoría</h2>
-          <div class="note">Al día 14 de 30 · debería ir por el 47 %</div>
+          <h2 class="sheet-title">By category</h2>
+          <div class="note">Day 14 of 30 · should be at 47 %</div>
         </div>
       </div>
       <div class="ledger-wrap">
@@ -69,12 +69,12 @@
           <thead>
             <tr>
               <th style="width:1%"></th>
-              <th>Categoría</th>
-              <th class="num">Gastado</th>
-              <th class="num">Límite</th>
-              <th class="num">Resta</th>
-              <th style="width:130px">Avance</th>
-              <th class="num d-none d-md-table-cell">Proyección</th>
+              <th>Category</th>
+              <th class="num">Spent</th>
+              <th class="num">Limit</th>
+              <th class="num">Left</th>
+              <th style="width:130px">Progress</th>
+              <th class="num d-none d-md-table-cell">Projection</th>
             </tr>
           </thead>
           <tbody id="bgtRows"></tbody>
@@ -86,8 +86,8 @@
     <div class="sheet">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Sin presupuesto</h2>
-          <div class="note">Tuvieron salida este mes pero no tienen límite</div>
+          <h2 class="sheet-title">No budget</h2>
+          <div class="note">Spent on this month but without a limit</div>
         </div>
       </div>
       <div class="ledger-wrap">
@@ -95,9 +95,9 @@
           <thead>
             <tr>
               <th style="width:1%"></th>
-              <th>Categoría</th>
-              <th class="num">Este mes</th>
-              <th class="num d-none d-sm-table-cell">Media 6 m</th>
+              <th>Category</th>
+              <th class="num">This month</th>
+              <th class="num d-none d-sm-table-cell">6-month avg.</th>
               <th class="num" style="width:150px"></th>
             </tr>
           </thead>
@@ -138,11 +138,11 @@ document.getElementById('projFig').innerHTML = figure(projected, 2);
 const over = projected > planned;
 document.getElementById('projFig').className = 'read-val ' + (over ? 'debit' : 'credit');
 document.getElementById('projNote').innerHTML = over
-  ? `<span class="fig debit">+${fmt(projected - planned, 2)}</span> sobre el plan`
-  : `<span class="fig credit">−${fmt(planned - projected, 2)}</span> bajo el plan`;
+  ? `<span class="fig debit">+${fmt(projected - planned, 2)}</span> over plan`
+  : `<span class="fig credit">−${fmt(planned - projected, 2)}</span> under plan`;
 document.getElementById('paceNote').innerHTML =
-  `Llevas <span class="fig">${fmt(pct, 0)} %</span> gastado con el
-   <span class="fig">${fmt((DAY_NOW / DAYS_IN) * 100, 0)} %</span> del mes transcurrido`;
+  `You have spent <span class="fig">${fmt(pct, 0)} %</span> with
+   <span class="fig">${fmt((DAY_NOW / DAYS_IN) * 100, 0)} %</span> of the month gone`;
 
 document.getElementById('bgtRows').innerHTML = BUDGETS.map(b => {
   const c = catById(b.cat);
@@ -210,12 +210,12 @@ document.getElementById('unbRows').innerHTML = UNB.length ? UNB.map(u => {
     <td class="num fig ink-3 d-none d-sm-table-cell">${fmt(u.avg, 2)}</td>
     <td class="num">
       <button class="btn btn-outline btn-sm"
-              onclick="openBudgetEditor('${u.cat}', ${u.avg})">Poner límite</button>
+              onclick="openBudgetEditor('${u.cat}', ${u.avg})">Set a limit</button>
     </td>
   </tr>`;
 }).join('') : `<tr><td colspan="5">
-  <div class="empty"><h4>Todo presupuestado</h4>
-  <p>Cada categoría con salida este mes tiene un límite fijado.</p></div></td></tr>`;
+  <div class="empty"><h4>Everything budgeted</h4>
+  <p>Every category with spending this month has a limit.</p></div></td></tr>`;
 }
 
 refreshBudgets();

@@ -15,3 +15,7 @@
 *.woff binary
 *.woff2 binary
 *.exe  binary
+
+# Language statistics on GitHub: count the app, not vendored libraries or the design prototype.
+htdocs/assets/vendor/** linguist-vendored
+prototype/** linguist-documentation

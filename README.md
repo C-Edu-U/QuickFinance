@@ -1,151 +1,175 @@
 # QuickFinance
 
-Multi-currency personal finance ledger. Each amount is kept in its own currency
-together with the exchange rate of its date; conversions and crypto trades are
-paired movements between accounts, not income or expense. Accounts are created by the admin; one
-private ledger per user.
+**A multi-currency personal finance ledger for people whose money lives in several currencies at once.**
+Self-hosted, private, and cheap to run: it works on free PHP hosting.
 
-- **Stack:** plain PHP 8.3 + MySQL/MariaDB, server-rendered views, vanilla JS, Chart.js.
-- **Hosting:** InfinityFree (free plan). **Local development:** Docker.
-- **Plan:** [docs/PLAN.md](docs/PLAN.md) · **Product brief:** [PRODUCT.md](PRODUCT.md) ·
-  **Design decisions from the prototype:** [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)
+[![Tests](https://github.com/C-Edu-U/QuickFinance/actions/workflows/tests.yml/badge.svg)](https://github.com/C-Edu-U/QuickFinance/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![PHP 8.3](https://img.shields.io/badge/PHP-8.3-777bb4.svg)
+![MariaDB / MySQL](https://img.shields.io/badge/MariaDB%20%2F%20MySQL-supported-003545.svg)
 
----
+![Overview: net worth, money in and out, balance by currency](docs/screenshots/overview.png)
 
-## Local development
+## Why it exists
 
-Requires Docker Desktop.
+As a digital nomad you get paid in one currency, keep savings in a stablecoin, pay rent in a
+second currency and groceries in a third. Most finance apps convert everything into one
+currency the moment you type it, and the original amounts are gone. A spreadsheet keeps the
+originals, but it can't tell you what you should have in each currency, what the exchange
+cost you, or whether last month's numbers still add up.
 
-```bash
-cp .env.example .env        # first time: set QF_ADMIN_EMAIL / QF_ADMIN_PASSWORD
-docker compose up -d --build                                  # first time, or after Dockerfile changes
-```
+I built QuickFinance after living exactly that, with the history in a Google Sheet that had
+stopped coping. It keeps **every amount in its own currency together with that day's
+exchange rate**, so you can read your money in any currency at any time without losing what
+really happened.
 
-Every start of the `app` container applies pending migrations and makes sure
-the **preset admin** from `.env` exists, so you can always sign in with
-`QF_ADMIN_EMAIL` / `QF_ADMIN_PASSWORD`. `.env` wins: if that account's password
-was changed, it is set back to the `.env` one, and any failed-login lockout is
-cleared. To change it, edit `.env` and run `docker compose restart app`.
-See what happened with `docker compose logs app`.
+It is meant to be **self-hosted for next to nothing**. It needs plain PHP and MySQL: no
+framework, no Composer, no Node build, no cron jobs, no shell access. It was built and tested
+against a **free** shared-hosting plan (InfinityFree). If you have the same problem, you can
+run your own copy without a subscription, and your data stays on a server you control.
 
-It also creates a **demo account**: a Bolivian digital nomad over last month and
-this month (BCP, Banco Ganadero, two credit cards, Wise, Takenos, Meru, Nubank,
-Binance; BOB, USD, USDC, USDT, BRL; a trip, tags, saved views). Sign in with `QF_DEMO_EMAIL` / `QF_DEMO_PASSWORD` from `.env`
-(`demo@quickfinance.local` / `quickfinance-demo` by default). Dates are
-relative to today; rebuild it any time with
-`docker compose exec app php /var/www/bin/demo.php --reset`.
+## What it does
 
-Exchange rates (all currencies, about 200 days of history) are fetched in the
-background on start. With no cron on the host, pages keep them current on
-their own: the first page of the day fetches the latest rates; currencies
-marked "Refresh during the day" (Preferences → Currencies) are refreshed every
-3 hours; and each page fills a few missing past days that the user's
-movements need, so a long history completes itself in production.
-`docker compose exec app php /var/www/bin/rates.php status` shows what is stored.
+**A ledger that keeps the original currency**
+- Expenses, income, transfers, currency conversions and crypto trades. Conversions and trades
+  are **paired movements between your accounts**, not fake income and spending.
+- Bank accounts, cash, exchanges, wallets and credit cards, each in its own currency, with
+  cards linked to accounts.
+- Fees, cashback, interest, refunds and balance adjustments are marked as such: they count in
+  your balance but stay out of your spending averages.
+- Tags, notes, merchants, search, filters, saved views and bulk edits.
 
-| URL | What |
+**Read it in any currency**
+- 174 currencies: ISO fiat (including BOB, COP, BRL, ARS…), stablecoins and major cryptos.
+- Daily exchange rates fetched on demand (no cron needed), with history, plus your own rates
+  when the bank used another one.
+- Totals in your base currency, each movement at **its own day's rate**.
+- The exchange-rate effect (what you gained or lost just because rates moved) and the real
+  cost of each conversion against the market rate.
+
+**Know where you stand**
+- **Overview:** net worth, money in and out, savings rate, balance by currency.
+- **Budgets:** per category, with rollover and a month-end projection that knows a rent paid on
+  the 1st is not a daily habit.
+- **Reconciliation:** enter the real balance from your bank app and see whether the ledger agrees.
+  If not, record what was missing or close the gap with one adjustment.
+- **Statistics:** eight charts (net worth, cash flow, categories, spending by currency, daily
+  pace, weekdays, budgets, exchange effect) and a month-by-month comparison table.
+- **Notices** for budgets over or near their limit, accounts that don't match, and old rates.
+
+**Your data, in and out**
+- **Import** from any CSV (a Google Sheet, a bank statement, Excel in any regional format). Columns
+  are matched from the header in English, Spanish or Portuguese. You match names to your
+  accounts and categories, review every row, and **undo** a whole import if needed. Duplicates
+  are spotted. An **Excel template** lists the expected columns and offers your own accounts and
+  categories in dropdowns.
+- **Export** movements as CSV, or everything as JSON. **Delete** all movements or your whole account.
+- **Backups** of the whole database for the administrator, downloaded from the browser.
+
+**Built carefully**
+- Money is stored as exact decimals, never floating point.
+- Multi-user, one private ledger each. Every query is scoped to its user, and a test tries every
+  route as another user.
+- CSRF protection on every form, a content security policy, sign-in throttling, a log of security
+  events, and no third-party requests from the browser.
+- Light and dark themes, keyboard-friendly dialogs, works on a phone.
+- Over 190 automated tests run against the real app on every push.
+
+## Screenshots
+
+| | |
 |---|---|
-| http://localhost:8080 | The app |
-| http://localhost:8080/health?token=local | Hosting diagnostics |
-| http://localhost:8081 | phpMyAdmin (user `quickfinance` / `secret`) |
+| ![Transactions](docs/screenshots/transactions.png) | ![Statistics](docs/screenshots/statistics.png) |
+| **Transactions**: search, filters, period totals, each amount in its own currency | **Statistics**: server-drawn charts, no chart library |
+| ![Currencies](docs/screenshots/currencies.png) | ![Budgets](docs/screenshots/budgets.png) |
+| **Currencies**: holdings, rates, exchange effect, the real cost of conversions | **Budgets**: progress against an even pace, month-end projection |
+| ![Reconcile, dark theme](docs/screenshots/reconcile.png) | ![Import review](docs/screenshots/import-review.png) |
+| **Reconcile** (dark theme): the ledger against your real balances | **Import**: every row checked before anything is saved |
+| ![Overview, dark theme](docs/screenshots/overview-dark.png) | ![Accounts](docs/screenshots/accounts.png) |
+| **Overview** in the dark theme | **Accounts**: banks, cash, exchanges, wallets and cards |
 
-Code changes show up on reload; no rebuild needed. `docker compose down` stops
-everything; the database survives in the `dbdata` volume (`down -v` wipes it).
+<p align="center"><img src="docs/screenshots/mobile.png" alt="Overview on a phone" width="300"></p>
 
-To change versions or ports, copy `.env.example` to `.env` and edit it.
+> **About the data in these screenshots:** it belongs to the built-in demo account, an invented
+> digital nomad living in Bolivia. The names, amounts and merchants are made up to show the app
+> with realistic data; none of it is a real person's finances.
 
-> **Git Bash on Windows:** prefix container paths with `MSYS_NO_PATHCONV=1`, or
-> Git Bash rewrites `/var/www/…` into a Windows path.
+## Self-hosting
 
-## Users
+**What it needs:** PHP 8.1 or newer (8.3 recommended) with `pdo_mysql`, MySQL or MariaDB,
+and Apache with `.htaccess` (`mod_rewrite`). That's it. Any shared host that runs WordPress can
+run QuickFinance.
 
-There is no signup and no email. Your own admin account is the preset one
-(see above). Other accounts are managed with `bin/users.php`:
+**What it costs:** nothing on a free plan such as InfinityFree, which it was designed around
+(no SSH, no cron, CPU limits). A cheap paid host or a small VPS works the same way.
 
-```bash
-docker compose exec app php /var/www/bin/users.php create --email=ana@example.com --name="Ana"
-docker compose exec app php /var/www/bin/users.php reset-password --email=ana@example.com
-docker compose exec app php /var/www/bin/users.php list          # also: deactivate, activate
-```
+**How:** build the release on your computer, import one SQL file in phpMyAdmin, upload one
+folder, and open the health page to check the host. The step-by-step guide, with upgrades,
+backups and troubleshooting, is in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
-A temporary password is printed once; the user must change it at first login,
-when their 53 default categories and currencies are also created.
+There is no public sign-up. The administrator creates each account and gives people a temporary
+password, which suits a household or a few friends sharing one install.
 
-**Production:** add `--sql` to `create`, `reset-password`, `deactivate` or
-`activate`. Nothing is changed locally; paste the printed SQL into
-phpMyAdmin → SQL on InfinityFree.
+## Try it locally
 
-## Layout
-
-```
-docker-compose.yml, docker/   local stack (never uploaded)
-bin/users.php                 user management (CLI; --sql for production)
-database/
-  migrations/                 numbered .sql files, run in order
-  migrate.php                 CLI runner (Docker)
-htdocs/                       ← the only folder uploaded to InfinityFree
-  index.php                   front controller: every request starts here
-  .htaccess                   routing + blocks app/ and storage/
-  assets/                     CSS and JS from the prototype
-  app/
-    Core/                     Router, Request, Response, View, Database, Session, Csrf, Lang, Config, ErrorHandler
-    Controllers/
-    Views/                    layouts/, partials/, pages/, errors/
-    lang/en.php               every user-facing string
-    navigation.php            sidebar + module registry
-    routes.php
-    config.example.php        copy to config.php for production
-  storage/logs/               error logs (not web-accessible)
-tests/                        automated tests (tests/run.php)
-prototype/                    the original static design, kept as reference
-docs/
-```
-
-## Tests
+With Docker installed:
 
 ```bash
-docker compose exec app php /var/www/tests/run.php            # everything
-docker compose exec app php /var/www/tests/run.php remember   # names containing "remember"
+git clone https://github.com/C-Edu-U/QuickFinance.git
+cd QuickFinance
+cp .env.example .env              # optional: set your own admin email and password here
+docker compose up -d --build
 ```
 
-No dependencies: the runner drives the real app over HTTP from inside the
-container and uses the local database. Test users live under `@tests.example`
-and are removed before and after each test. Run the suite before merging a
-sprint into `develop`.
+Open <http://localhost:8080> and sign in with the demo account,
+**demo@quickfinance.local** / **quickfinance-demo**. The first start applies the database
+migrations, creates the demo data and fetches exchange rates in the background.
 
-### Browser checks (local only)
+Run the tests with `docker compose exec app php /var/www/tests/run.php`.
+More in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
-`tests/browser/` runs the pages' own JavaScript against real pages from the
-local app, in jsdom. It is git-ignored: keep it on your machine. Needs Node.
+## How it is built
 
-```bash
-sh tests/browser/run.sh             # all checks
-sh tests/browser/run.sh movements   # one page
-```
+- **Plain PHP 8.3**, no framework: a small router, middleware, views and repositories written for
+  this project, readable from top to bottom. Views are Blade-shaped, so a move to Laravel stays open.
+- **MariaDB / MySQL** through PDO. A movement is an *operation* with one or more *entries*
+  (one per account side), so every balance is a single exact sum and conversions balance by
+  construction.
+- **Server-rendered pages** with vanilla JavaScript on top for dialogs, search and imports.
+  Charts are drawn as SVG on the server, each with an accessible data table.
+- **No build step and no runtime dependencies.** Bootstrap's CSS and icons are vendored.
+- **Docker** for local development; the production upload is just the `htdocs/` folder.
 
-## Branches
+## The prototype
 
-`main` = approved releases (deployed) · `develop` = approved sprints ·
-`sprint/N` = one sprint under test · `feature/N-module` = one module.
-Full rules in [docs/PLAN.md](docs/PLAN.md#branching-workflow).
+The app started as a static, clickable prototype that set the visual language and the product
+decisions. It is kept in [`prototype/`](prototype): open `prototype/index.html` in a browser.
+It runs on mock data and saves nothing. The decisions it led to, and where the real app went
+another way, are in [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md).
 
-## Conventions
+## Project documents
 
-- **Strings:** never hard-code user-facing text. PHP: `t('section.key')`. JS:
-  `t('key')` for strings under `js` in `lang/en.php`. New language = new
-  `lang/{locale}.php`; missing keys fall back to English.
-- **Output:** every variable printed in a view goes through `e()`.
-- **Forms:** add `<?= csrf_field() ?>`. `fetch` calls go through `api()` in
-  `app.js`, which sends the CSRF header. The router rejects any non-GET request
-  without a valid token (HTTP 403, "Session expired" page).
-- **Money:** `DECIMAL` columns, handled as strings in PHP. Never `float`.
-- **Users:** every user-data query is scoped by `user_id` (from Sprint 1).
-- **Migrations:** `NNNN_description.sql`, statements end with `;` at end of
-  line, last line records the file in `schema_migrations`. Never edit a
-  migration after it has run anywhere; add a new one.
+| Document | What is in it |
+|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | The build plan, sprint by sprint, with what each one delivered |
+| [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md) | Product decisions from the prototype |
+| [docs/AUDIT.md](docs/AUDIT.md) | A security and performance audit and what it fixed |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Installing, upgrading and backing up on shared hosting |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, tests, conventions |
+| [PRODUCT.md](PRODUCT.md) | Who it is for and the principles behind it |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
 
-## Deploying to InfinityFree
+## Roadmap
 
-Build with `docker compose exec app php /var/www/bin/release.php`, then follow
-[docs/DEPLOY.md](docs/DEPLOY.md): database, first administrator, `config.php`,
-upload, `/health` check, HTTPS, upgrades, backups and logs.
+Possible next steps: recurring movements, two-step sign-in, live pricing for volatile crypto
+with gains and losses, more interface languages (every string is already in a language file),
+and an offline entry queue for patchy connections while travelling.
+
+## Contributing
+
+This is a personal project, built to solve my own problem first. Bug reports and ideas are
+welcome as issues. For security problems, see [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE): use it, change it and host it for yourself or others.

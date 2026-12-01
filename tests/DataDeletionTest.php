@@ -66,7 +66,8 @@ test('data: an administrator can leave while another one remains; the danger zon
     assertContains('data-danger="movements"', $body);
     assertContains('data-danger="account"', $body);
     assertContains('id="dangerModal" role="dialog"', $body);
-    // The preset administrator (or another test admin) is still there.
+    // Another administrator stays (on a new install there is no preset one, so make it).
+    Fixtures::user('Remaining Admin', 'admin');
     $others = (int) Database::connection()->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1")->fetchColumn();
     assertSame(true, $others >= 2, 'another administrator exists');
     assertSame(200, $c->postJson('/settings/data/account/delete', ['password' => Fixtures::PASSWORD], '/settings')->status);

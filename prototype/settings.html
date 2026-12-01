@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preferencias — QuickFinance</title>
+<title>Preferences — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -45,60 +45,60 @@
 
     <div class="folio">
       <div>
-        <h1>Preferencias</h1>
-        <div class="sub">Cuenta, divisas, presentación y datos</div>
+        <h1>Preferences</h1>
+        <div class="sub">Account, currencies, display and data</div>
       </div>
       <div class="folio-acts">
-        <button class="btn btn-primary" onclick="toast('Cambios guardados')">Guardar</button>
+        <button class="btn btn-primary" onclick="toast('Changes saved')">Save</button>
       </div>
     </div>
 
     <div class="tabs mb-4" id="setTabs">
-      <button class="tab on" onclick="setTab('perfil',this)">Perfil</button>
-      <button class="tab" onclick="setTab('divisas',this)">Divisas</button>
-      <button class="tab" onclick="setTab('presentacion',this)">Presentación</button>
-      <button class="tab" onclick="setTab('avisos',this)">Avisos</button>
-      <button class="tab" onclick="setTab('datos',this)">Datos</button>
+      <button class="tab on" onclick="setTab('profile',this)">Profile</button>
+      <button class="tab" onclick="setTab('currencies',this)">Currencies</button>
+      <button class="tab" onclick="setTab('display',this)">Display</button>
+      <button class="tab" onclick="setTab('notices',this)">Notices</button>
+      <button class="tab" onclick="setTab('data',this)">Data</button>
     </div>
 
-    <!-- Perfil -->
-    <section data-tab="perfil">
+    <!-- Profile -->
+    <section data-tab="profile">
       <div class="sheet mb-4">
-        <div class="sheet-hd"><div><h2 class="sheet-title">Perfil</h2></div></div>
+        <div class="sheet-hd"><div><h2 class="sheet-title">Profile</h2></div></div>
         <div class="sheet-bd">
           <div class="d-flex align-items-center gap-4"
                style="padding-bottom:var(--s-5);margin-bottom:var(--s-5);
                       border-bottom:1px solid var(--rule)">
-            <span class="cipher" style="width:44px;height:44px;font-size:var(--t-body)">ED</span>
+            <span class="cipher" style="width:44px;height:44px;font-size:var(--t-body)">AR</span>
             <div style="flex:1">
-              <div class="t-lead w-500">Eduardo</div>
-              <div class="t-fine ink-3">eduardo@fluxo.finance · libro personal</div>
+              <div class="t-lead w-500">Alex Rivera</div>
+              <div class="t-fine ink-3">alex@example.com · personal ledger</div>
             </div>
           </div>
 
           <div class="g g-2 g-tight">
             <div class="field">
-              <label class="lbl" for="sName">Nombre</label>
-              <input class="inp" id="sName" value="Eduardo">
+              <label class="lbl" for="sName">Name</label>
+              <input class="inp" id="sName" value="Alex Rivera">
             </div>
             <div class="field">
-              <label class="lbl" for="sEmail">Correo</label>
-              <input class="inp" id="sEmail" type="email" value="eduardo@fluxo.finance">
+              <label class="lbl" for="sEmail">Email</label>
+              <input class="inp" id="sEmail" type="email" value="alex@example.com">
             </div>
           </div>
           <div class="g g-2 g-tight">
             <div class="field">
-              <label class="lbl" for="sLang">Idioma</label>
+              <label class="lbl" for="sLang">Language</label>
               <select class="sel" id="sLang">
-                <option selected>Español</option><option>English</option><option>Português</option>
+                <option selected>Spanish</option><option>English</option><option>Portuguese</option>
               </select>
             </div>
             <div class="field" style="margin-bottom:0">
-              <label class="lbl" for="sTz">Zona horaria</label>
+              <label class="lbl" for="sTz">Time zone</label>
               <select class="sel" id="sTz">
-                <option selected>América/Bogotá (GMT−5)</option>
-                <option>Europa/Madrid (GMT+2)</option>
-                <option>América/São_Paulo (GMT−3)</option>
+                <option selected>America/Bogotá (GMT−5)</option>
+                <option>Europe/Madrid (GMT+2)</option>
+                <option>America/São_Paulo (GMT−3)</option>
                 <option>Asia/Bangkok (GMT+7)</option>
               </select>
             </div>
@@ -107,19 +107,19 @@
       </div>
 
       <div class="sheet">
-        <div class="sheet-hd"><div><h2 class="sheet-title">Seguridad</h2></div></div>
+        <div class="sheet-hd"><div><h2 class="sheet-title">Security</h2></div></div>
         <div class="sheet-bd">
           <div class="set">
             <div class="txt">
-              <div class="t">Contraseña</div>
-              <div class="d">Actualizada hace 3 meses</div>
+              <div class="t">Password</div>
+              <div class="d">Updated 3 months ago</div>
             </div>
-            <div class="ctl"><button class="btn btn-outline btn-sm">Cambiar</button></div>
+            <div class="ctl"><button class="btn btn-outline btn-sm">Change</button></div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Verificación en dos pasos</div>
-              <div class="d">Código temporal al entrar</div>
+              <div class="t">Two-step verification</div>
+              <div class="d">A one-time code at sign-in</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox"><span class="tr"></span></label>
@@ -127,43 +127,42 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Sesiones activas</div>
-              <div class="d">2 dispositivos</div>
+              <div class="t">Active sessions</div>
+              <div class="d">2 devices</div>
             </div>
-            <div class="ctl"><button class="btn btn-outline btn-sm">Ver</button></div>
+            <div class="ctl"><button class="btn btn-outline btn-sm">See</button></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Divisas -->
-    <section data-tab="divisas" hidden>
+    <!-- Currencies -->
+    <section data-tab="currencies" hidden>
       <div class="sheet mb-4">
         <div class="sheet-hd">
           <div>
-            <h2 class="sheet-title">Moneda de reporte</h2>
-            <div class="note">En la que se consolidan los totales</div>
+            <h2 class="sheet-title">Reporting currency</h2>
+            <div class="note">The one totals are consolidated in</div>
           </div>
         </div>
         <div class="sheet-bd">
           <div class="field">
-            <label class="lbl" for="sBase">Moneda base</label>
+            <label class="lbl" for="sBase">Base currency</label>
             <select class="sel" id="sBase" style="max-width:330px">
-              <option selected>USD — Dólar estadounidense</option>
+              <option selected>USD — US dollar</option>
               <option>EUR — Euro</option>
-              <option>COP — Peso colombiano</option>
-              <option>BRL — Real brasileño</option>
+              <option>COP — Colombian peso</option>
+              <option>BRL — Brazilian real</option>
             </select>
             <span class="hint" style="max-width:62ch">
-              Cambiarla recalcula los totales históricos con la tasa de cada fecha.
-              Los importes originales no se tocan.
+              Changing it recalculates historical totals with each date’s rate. Original amounts are never touched.
             </span>
           </div>
 
           <div class="set">
             <div class="txt">
-              <div class="t">Actualizar tasas automáticamente</div>
-              <div class="d">Cada hora, desde una fuente de mercado abierto</div>
+              <div class="t">Update rates automatically</div>
+              <div class="d">Every hour, from an open market source</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
@@ -171,8 +170,8 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Usar la tasa del día de la operación</div>
-              <div class="d">Recomendado. Si se desactiva se usa siempre la tasa actual</div>
+              <div class="t">Use the rate of the operation’s day</div>
+              <div class="d">Recommended. When off, today’s rate is always used</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
@@ -180,8 +179,8 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Mostrar siempre la divisa original</div>
-              <div class="d">Junto al equivalente convertido</div>
+              <div class="t">Always show the original currency</div>
+              <div class="d">Next to the converted equivalent</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
@@ -193,19 +192,19 @@
       <div class="sheet">
         <div class="sheet-hd">
           <div>
-            <h2 class="sheet-title">Divisas activas</h2>
-            <div class="note">Las que aparecen en los selectores</div>
+            <h2 class="sheet-title">Active currencies</h2>
+            <div class="note">The ones offered in pickers</div>
           </div>
-          <button class="btn btn-quiet btn-sm">Añadir</button>
+          <button class="btn btn-quiet btn-sm">Add</button>
         </div>
         <div class="ledger-wrap">
           <table class="ledger">
             <thead>
               <tr>
-                <th>Divisa</th>
-                <th class="d-none d-sm-table-cell">Tipo</th>
-                <th class="num">1 unidad en USD</th>
-                <th class="num" style="width:70px">Activa</th>
+                <th>Currency</th>
+                <th class="d-none d-sm-table-cell">Type</th>
+                <th class="num">1 unit in USD</th>
+                <th class="num" style="width:70px">Active</th>
               </tr>
             </thead>
             <tbody id="ccyList"></tbody>
@@ -214,62 +213,62 @@
       </div>
     </section>
 
-    <!-- Presentación -->
-    <section data-tab="presentacion" hidden>
+    <!-- Display -->
+    <section data-tab="display" hidden>
       <div class="sheet">
-        <div class="sheet-hd"><div><h2 class="sheet-title">Presentación</h2></div></div>
+        <div class="sheet-hd"><div><h2 class="sheet-title">Display</h2></div></div>
         <div class="sheet-bd">
           <div class="field">
-            <label class="lbl">Tema</label>
+            <label class="lbl">Theme</label>
             <div class="d-flex gap-2 flex-wrap">
               <button class="swatch-theme" onclick="pickTheme('light',this)">
                 <span class="pv" style="background:#faf9f6"></span>
-                <span>Papel</span>
+                <span>Paper</span>
               </button>
               <button class="swatch-theme" onclick="pickTheme('dark',this)">
                 <span class="pv" style="background:#14161a"></span>
-                <span>Noche</span>
+                <span>Night</span>
               </button>
               <button class="swatch-theme" onclick="pickTheme('system',this)">
                 <span class="pv" style="background:linear-gradient(105deg,#faf9f6 50%,#14161a 50%)"></span>
-                <span>Sistema</span>
+                <span>System</span>
               </button>
             </div>
           </div>
 
           <div class="set">
             <div class="txt">
-              <div class="t">Formato de números</div>
-              <div class="d">Separadores de miles y decimales</div>
+              <div class="t">Number format</div>
+              <div class="d">Thousands and decimal separators</div>
             </div>
             <div class="ctl">
               <select class="sel" style="width:auto">
-                <option selected>1.234,56</option>
-                <option>1,234.56</option>
-                <option>1 234,56</option>
+                <option selected>1,234.56</option>
+                <option>1.234,56</option>
+                <option>1 234.56</option>
               </select>
             </div>
           </div>
           <div class="set">
-            <div class="txt"><div class="t">Formato de fecha</div></div>
+            <div class="txt"><div class="t">Date format</div></div>
             <div class="ctl">
               <select class="sel" style="width:auto">
-                <option selected>DD/MM/AAAA</option>
-                <option>MM/DD/AAAA</option>
-                <option>AAAA-MM-DD</option>
+                <option selected>DD/MM/YYYY</option>
+                <option>MM/DD/YYYY</option>
+                <option>YYYY-MM-DD</option>
               </select>
             </div>
           </div>
           <div class="set">
-            <div class="txt"><div class="t">Primer día de la semana</div></div>
+            <div class="txt"><div class="t">First day of the week</div></div>
             <div class="ctl">
-              <div class="seg"><button class="on">Lunes</button><button>Domingo</button></div>
+              <div class="seg"><button class="on">Monday</button><button>Sunday</button></div>
             </div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Ocultar importes</div>
-              <div class="d">Enmascara las cifras para usar el libro en público</div>
+              <div class="t">Hide amounts</div>
+              <div class="d">Masks the figures so you can use the ledger in public</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox"><span class="tr"></span></label>
@@ -277,8 +276,8 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Filas compactas</div>
-              <div class="d">Más asientos visibles a la vez</div>
+              <div class="t">Compact rows</div>
+              <div class="d">More entries visible at once</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox"><span class="tr"></span></label>
@@ -288,39 +287,30 @@
       </div>
     </section>
 
-    <!-- Avisos -->
-    <section data-tab="avisos" hidden>
+    <!-- Notices -->
+    <section data-tab="notices" hidden>
       <div class="sheet">
-        <div class="sheet-hd"><div><h2 class="sheet-title">Avisos</h2></div></div>
+        <div class="sheet-hd"><div><h2 class="sheet-title">Notices</h2></div></div>
         <div class="sheet-bd">
           <div class="set">
             <div class="txt">
-              <div class="t">Presupuesto al 85 %</div>
-              <div class="d">Cuando te acercas al límite de una categoría</div>
+              <div class="t">Budget at 85 %</div>
+              <div class="d">When you get close to a category’s limit</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
             </div>
           </div>
           <div class="set">
-            <div class="txt"><div class="t">Presupuesto superado</div></div>
-            <div class="ctl">
-              <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
-            </div>
-          </div>
-          <div class="set">
-            <div class="txt">
-              <div class="t">Asiento inusual</div>
-              <div class="d">Muy por encima de tu media habitual</div>
-            </div>
+            <div class="txt"><div class="t">Budget exceeded</div></div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
             </div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Saldo sin conciliar</div>
-              <div class="d">Cuando el libro y la realidad se separan</div>
+              <div class="t">Unusual entry</div>
+              <div class="d">Well above your usual average</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
@@ -328,8 +318,8 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Variación de tipo de cambio</div>
-              <div class="d">Cuando una divisa que tienes se mueve más del 3 %</div>
+              <div class="t">Unreconciled balance</div>
+              <div class="d">When the ledger and reality drift apart</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
@@ -337,8 +327,17 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Recordatorio de registro</div>
-              <div class="d">Si llevas 3 días sin asentar nada</div>
+              <div class="t">Exchange-rate change</div>
+              <div class="d">When a currency you hold moves more than 3 %</div>
+            </div>
+            <div class="ctl">
+              <label class="switch"><input type="checkbox" checked><span class="tr"></span></label>
+            </div>
+          </div>
+          <div class="set">
+            <div class="txt">
+              <div class="t">Reminder to record</div>
+              <div class="d">If you have recorded nothing for 3 days</div>
             </div>
             <div class="ctl">
               <label class="switch"><input type="checkbox"><span class="tr"></span></label>
@@ -348,35 +347,35 @@
       </div>
     </section>
 
-    <!-- Datos -->
-    <section data-tab="datos" hidden>
+    <!-- Data -->
+    <section data-tab="data" hidden>
       <div class="sheet mb-4">
-        <div class="sheet-hd"><div><h2 class="sheet-title">Importar y exportar</h2></div></div>
+        <div class="sheet-hd"><div><h2 class="sheet-title">Import and export</h2></div></div>
         <div class="sheet-bd">
           <div class="set">
             <div class="txt">
-              <div class="t">Importar desde CSV</div>
-              <div class="d">El histórico de tu Google Sheet</div>
+              <div class="t">Import from CSV</div>
+              <div class="d">The history in your Google Sheet</div>
             </div>
             <div class="ctl">
-              <button class="btn btn-outline btn-sm" onclick="toast('Selecciona el archivo')">
-                Elegir archivo
+              <button class="btn btn-outline btn-sm" onclick="toast('Choose the file')">
+                Choose file
               </button>
             </div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Conectar Google Sheets</div>
-              <div class="d">Sincronización directa</div>
+              <div class="t">Connect Google Sheets</div>
+              <div class="d">Direct sync</div>
             </div>
             <div class="ctl">
-              <button class="btn btn-outline btn-sm" onclick="toast('Conectando')">Conectar</button>
+              <button class="btn btn-outline btn-sm" onclick="toast('Connecting')">Connect</button>
             </div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Exportar asientos</div>
-              <div class="d">Todo el histórico</div>
+              <div class="t">Export entries</div>
+              <div class="d">The whole history</div>
             </div>
             <div class="ctl d-flex gap-2">
               <button class="btn btn-outline btn-sm">CSV</button>
@@ -385,32 +384,32 @@
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Copia de seguridad</div>
-              <div class="d">Última copia hoy a las 03:00</div>
+              <div class="t">Backup</div>
+              <div class="d">Last copy today at 03:00</div>
             </div>
-            <div class="ctl"><button class="btn btn-outline btn-sm">Descargar</button></div>
+            <div class="ctl"><button class="btn btn-outline btn-sm">Download</button></div>
           </div>
         </div>
       </div>
 
       <div class="sheet" style="border-color:var(--debit)">
         <div class="sheet-hd" style="border-bottom-color:var(--debit)">
-          <div><h2 class="sheet-title debit">Zona peligrosa</h2></div>
+          <div><h2 class="sheet-title debit">Danger zone</h2></div>
         </div>
         <div class="sheet-bd">
           <div class="set">
             <div class="txt">
-              <div class="t">Borrar todos los asientos</div>
-              <div class="d">Mantiene categorías y cuentas. No se puede deshacer</div>
+              <div class="t">Delete every entry</div>
+              <div class="d">Keeps categories and accounts. Cannot be undone</div>
             </div>
-            <div class="ctl"><button class="btn btn-danger-quiet btn-sm">Borrar</button></div>
+            <div class="ctl"><button class="btn btn-danger-quiet btn-sm">Delete</button></div>
           </div>
           <div class="set">
             <div class="txt">
-              <div class="t">Eliminar la cuenta</div>
-              <div class="d">Se borran todos tus datos de forma permanente</div>
+              <div class="t">Delete the account</div>
+              <div class="d">All your data is deleted for good</div>
             </div>
-            <div class="ctl"><button class="btn btn-danger btn-sm">Eliminar</button></div>
+            <div class="ctl"><button class="btn btn-danger btn-sm">Delete</button></div>
           </div>
         </div>
       </div>
@@ -462,13 +461,13 @@ document.getElementById('ccyList').innerHTML = CURRENCIES.map((c, i) => `
       ${c.code === 'USD' ? '<span class="tag tag-accent ms-2">base</span>' : ''}
     </td>
     <td class="d-none d-sm-table-cell ink-2">
-      ${c.type === 'fiat' ? 'Fiat' : c.type === 'stable' ? 'Stablecoin' : 'Cripto'}
+      ${c.type === 'fiat' ? 'Fiat' : c.type === 'stable' ? 'Stablecoin' : 'Crypto'}
     </td>
     <td class="num fig ink-2">${fmt(c.rate, c.rate < 0.01 ? 6 : 4)}</td>
     <td class="num">
       <label class="switch">
         <input type="checkbox" ${i < 8 ? 'checked' : ''} ${c.code === 'USD' ? 'disabled' : ''}
-               aria-label="Activar ${c.code}">
+               aria-label="Enable ${c.code}">
         <span class="tr"></span>
       </label>
     </td>

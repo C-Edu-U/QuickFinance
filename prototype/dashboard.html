@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resumen — QuickFinance</title>
+<title>Overview — QuickFinance</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="assets/css/app.css" rel="stylesheet">
@@ -21,53 +21,53 @@
     <!-- Folio head -->
     <div class="folio">
       <div>
-        <h1>Septiembre 2026</h1>
-        <div class="sub">Del 1 al 30 · 30 asientos · cierre en 16 días</div>
+        <h1>September 2026</h1>
+        <div class="sub">1 to 30 · 30 entries · closes in 16 days</div>
       </div>
       <div class="folio-acts">
         <div class="seg">
-          <button>Semana</button>
-          <button class="on">Mes</button>
-          <button>Trimestre</button>
-          <button>Año</button>
+          <button>Week</button>
+          <button class="on">Month</button>
+          <button>Quarter</button>
+          <button>Year</button>
         </div>
         <div class="drop">
           <button class="btn btn-outline" data-drop>
             Sep 2026 <i class="bi bi-chevron-down t-micro"></i>
           </button>
           <div class="drop-menu">
-            <div class="drop-lbl">Periodo</div>
-            <button class="drop-i">Septiembre 2026 <i class="bi bi-check2 tick"></i></button>
-            <button class="drop-i">Agosto 2026</button>
-            <button class="drop-i">Julio 2026</button>
+            <div class="drop-lbl">Period</div>
+            <button class="drop-i">September 2026 <i class="bi bi-check2 tick"></i></button>
+            <button class="drop-i">August 2026</button>
+            <button class="drop-i">July 2026</button>
             <div class="drop-sep"></div>
-            <button class="drop-i">Rango personalizado</button>
+            <button class="drop-i">Custom range</button>
           </div>
         </div>
-        <button class="btn btn-outline" onclick="toast('Exportando el periodo')">Exportar</button>
+        <button class="btn btn-outline" onclick="toast('Exporting the period')">Export</button>
       </div>
     </div>
 
     <!-- Statement band: one figure leads, three readings follow -->
     <div class="statement settle">
       <div class="lead">
-        <div class="read-lbl">Patrimonio neto</div>
+        <div class="read-lbl">Net worth</div>
         <div class="t-total fig" id="netWorth"></div>
         <div class="read-note" id="netWorthNote"></div>
       </div>
       <div class="reads">
         <div class="read">
-          <div class="read-lbl">Entradas</div>
+          <div class="read-lbl">Money in</div>
           <div class="read-val credit" id="sumIn"></div>
-          <div class="read-note">4 divisas</div>
+          <div class="read-note">4 currencies</div>
         </div>
         <div class="read">
-          <div class="read-lbl">Salidas</div>
+          <div class="read-lbl">Money out</div>
           <div class="read-val debit" id="sumOut"></div>
-          <div class="read-note">30 asientos</div>
+          <div class="read-note">30 entries</div>
         </div>
         <div class="read">
-          <div class="read-lbl">Retenido</div>
+          <div class="read-lbl">Kept</div>
           <div class="read-val" id="sumNet"></div>
           <div class="read-note" id="sumRate"></div>
         </div>
@@ -78,22 +78,22 @@
     <div class="sheet mb-4">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Saldo por divisa</h2>
-          <div class="note">Lo que el libro dice que deberías tener en cada moneda</div>
+          <h2 class="sheet-title">Balance by currency</h2>
+          <div class="note">What the ledger says you should have in each currency</div>
         </div>
-        <a class="btn btn-quiet btn-sm" href="currencies.html">Conciliar</a>
+        <a class="btn btn-quiet btn-sm" href="currencies.html">Reconcile</a>
       </div>
       <div class="ledger-wrap">
         <table class="ledger">
           <thead>
             <tr>
               <th style="width:1%"></th>
-              <th>Divisa</th>
-              <th class="num">Entradas</th>
-              <th class="num">Salidas</th>
-              <th class="num">Saldo</th>
-              <th class="num">En USD</th>
-              <th class="num" style="width:1%">Part.</th>
+              <th>Currency</th>
+              <th class="num">Money in</th>
+              <th class="num">Money out</th>
+              <th class="num">Balance</th>
+              <th class="num">In USD</th>
+              <th class="num" style="width:1%">Share</th>
             </tr>
           </thead>
           <tbody id="ccyRows"></tbody>
@@ -108,10 +108,10 @@
         <div class="sheet">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Últimos asientos</h2>
-              <div class="note">Los 8 más recientes</div>
+              <h2 class="sheet-title">Latest entries</h2>
+              <div class="note">The 8 most recent</div>
             </div>
-            <a class="btn btn-quiet btn-sm" href="transactions.html">Ver el libro</a>
+            <a class="btn btn-quiet btn-sm" href="transactions.html">See the ledger</a>
           </div>
           <div class="ledger-wrap">
             <table class="ledger"><tbody id="logRows"></tbody></table>
@@ -124,8 +124,8 @@
         <div class="sheet mb-4">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Entradas y salidas</h2>
-              <div class="note">Seis meses, convertido a USD</div>
+              <h2 class="sheet-title">Money in and out</h2>
+              <div class="note">Six months, converted to USD</div>
             </div>
           </div>
           <div class="sheet-bd"><canvas id="cashflowChart" height="150"></canvas></div>
@@ -135,10 +135,10 @@
         <div class="sheet">
           <div class="sheet-hd">
             <div>
-              <h2 class="sheet-title">Presupuestos</h2>
-              <div class="note">6 activos</div>
+              <h2 class="sheet-title">Budgets</h2>
+              <div class="note">6 active</div>
             </div>
-            <a class="btn btn-quiet btn-sm" href="budgets.html">Gestionar</a>
+            <a class="btn btn-quiet btn-sm" href="budgets.html">Manage</a>
           </div>
           <div class="sheet-bd" id="budgetList"></div>
         </div>
@@ -149,10 +149,10 @@
     <div class="sheet mt-4">
       <div class="sheet-hd">
         <div>
-          <h2 class="sheet-title">Dónde se fue</h2>
-          <div class="note">Categorías con mayor salida este mes</div>
+          <h2 class="sheet-title">Where it went</h2>
+          <div class="note">Categories with the most spending this month</div>
         </div>
-        <a class="btn btn-quiet btn-sm" href="statistics.html">Analizar</a>
+        <a class="btn btn-quiet btn-sm" href="statistics.html">Analyse</a>
       </div>
       <div class="sheet-bd"><canvas id="catBar" height="190"></canvas></div>
     </div>
@@ -173,11 +173,11 @@ mountTxModal();
 /* ---- Statement band ---- */
 document.getElementById('netWorth').innerHTML = figure(19241.10, 2, { sym: '$' });
 document.getElementById('netWorthNote').innerHTML =
-  `<span class="credit fig">+1.221,40</span> frente a agosto · <span class="fig">+6,8 %</span>`;
+  `<span class="credit fig">+1,221.40</span> vs. August · <span class="fig">+6.8 %</span>`;
 document.getElementById('sumIn').innerHTML  = figure(3618.13, 2, { sym: '$' });
 document.getElementById('sumOut').innerHTML = figure(2087.46, 2, { sym: '$' });
 document.getElementById('sumNet').innerHTML = figure(1530.67, 2, { sym: '$' });
-document.getElementById('sumRate').innerHTML = `Tasa de ahorro <span class="fig">42,3 %</span>`;
+document.getElementById('sumRate').innerHTML = `Savings rate <span class="fig">42.3 %</span>`;
 
 /* ---- Currency ledger ----
    Fixed column order everywhere currencies appear, so the
@@ -194,12 +194,12 @@ document.getElementById('ccyRows').innerHTML = CCY_BAL.map(b => {
   <tr>
     <td style="padding-right:0">
       <span class="mark ${clean ? '' : 'mark-flag'}" style="height:18px"
-            ${clean ? '' : 'title="Saldo sin conciliar"'}></span>
+            ${clean ? '' : 'title="Unreconciled balance"'}></span>
     </td>
     <td>
       <span class="w-500">${c.code}</span>
       <span class="t-fine ink-3 ms-2">${c.name}</span>
-      ${c.type !== 'fiat' ? `<span class="ccy-code ms-2">${c.type === 'stable' ? 'stable' : 'cripto'}</span>` : ''}
+      ${c.type !== 'fiat' ? `<span class="ccy-code ms-2">${c.type === 'stable' ? 'stable' : 'crypto'}</span>` : ''}
     </td>
     <td class="num fig ink-2">${fmt(b.inflow, c.dec)}</td>
     <td class="num fig ink-2">${fmt(b.outflow, c.dec)}</td>
@@ -217,7 +217,7 @@ document.getElementById('ccyFoot').innerHTML = `
     <td class="num"></td>
     <td class="num"></td>
     <td class="num fig">${figure(TOTAL_BASE, 2, { sym: '$' })}</td>
-    <td class="num fig t-fine ink-3">100,0 %</td>
+    <td class="num fig t-fine ink-3">100.0 %</td>
   </tr>`;
 
 /* ---- Movement log ---- */
@@ -235,7 +235,7 @@ function logRow(t) {
        <span class="ccy-code ms-1">${t.ccy}</span>`;
 
   return `
-  <tr style="cursor:pointer" onclick="toast('El detalle abre el panel lateral en el libro completo')">
+  <tr style="cursor:pointer" onclick="toast('The detail opens in a side panel in the full ledger')">
     <td style="width:1%;padding-right:0">
       ${paired
         ? '<span class="mark mark-accent" style="height:18px"></span>'
@@ -247,7 +247,7 @@ function logRow(t) {
         ${paired ? `${TX_TYPES[t.type].label} · ${acctById(t.acct).name} → ${acctById(t.to).name}`
                  : `${cat.name} · ${acctById(t.acct).name}`}
         ${adj ? ` · ${adj.label}` : ''}
-        ${t.recur ? ' · mensual' : ''}
+        ${t.recur ? '  · monthly' : ''}
       </div>
     </td>
     <td class="num">

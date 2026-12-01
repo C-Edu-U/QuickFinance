@@ -53,7 +53,12 @@ test('performance: pages keep to a query budget', function () {
     $c->postJson('/budgets', ['category_id' => categoryId($uid, 'expense', 'Groceries'), 'amount' => '100']);
     $c->postJson('/reconcile', ['account_id' => $a['usd'], 'checked_on' => Format::today(), 'actual' => '488']);
     // Measured after removing repeated reads: 25, 16, 19, 13, 20, 15, 19. A little room, not a licence to add.
-    foreach (['/dashboard' => 27, '/accounts' => 18, '/currencies' => 21, '/reconcile' => 15, '/statistics' => 22, '/budgets' => 17, '/transactions' => 21] as $path => $budget) {
+    $budgets = ['/dashboard' => 27, '/accounts' => 18, '/currencies' => 21, '/reconcile' => 15, '/statistics' => 22, '/budgets' => 17, '/transactions' => 21];
+    // Counted on pages in normal use: on a new install the first views also fetch missing days of rate history, once.
+    foreach (array_keys($budgets) as $path) {
+        $c->get($path);
+    }
+    foreach ($budgets as $path => $budget) {
         $n = queriesFor($c, $path);
         assertSame(true, $n <= $budget, "{$path}: {$n} queries, budget {$budget}");
     }

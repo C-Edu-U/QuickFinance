@@ -1,163 +1,173 @@
-# QuickFinance — Prototipo de finanzas personales multi-divisa
+# QuickFinance — design decisions from the prototype
 
-Demo estática (HTML + CSS + Bootstrap 5 + Chart.js). Sin build, sin dependencias locales:
-abre `index.html` en el navegador, o sirve la carpeta con cualquier servidor estático.
+Before any PHP was written, the product was designed as a static prototype, which lives in
+[`prototype/`](../prototype). It uses HTML, CSS, Bootstrap 5 and Chart.js, with no build step
+and no local dependencies. Open `prototype/index.html` in a browser, or serve the folder:
 
 ```bash
-python -m http.server 8000
+cd prototype && python -m http.server 8000
 # http://localhost:8000
 ```
 
+The prototype runs on mock data and nothing it does is saved. The real app kept its visual
+language and most of the decisions below. Where the app went another way, a note says so.
+
 ---
 
-## Páginas
+## Pages
 
-| Archivo | Qué es |
+| File | What it is |
 |---|---|
-| `index.html` | Landing pública con hero, funciones y CTA |
-| `login.html` / `register.html` | Autenticación (split visual + formulario) |
-| `dashboard.html` | Pantalla de aterrizaje tras el login: KPIs, flujo de caja, saldos por divisa, presupuestos, movimientos recientes |
-| `transactions.html` | Lista completa con búsqueda, filtros combinables, agrupación por día, selección múltiple y panel de detalle |
-| `categories.html` | Las 53 categorías + editor con icono, color, grupo y presupuesto |
-| `currencies.html` | Saldos por divisa, conciliación, exposición, tasas y conversiones recientes |
-| `statistics.html` | Ocho visualizaciones con filtro de fechas + tabla comparativa |
-| `accounts.html` | Cuentas (banco, efectivo, exchange, wallet) y tarjetas |
-| `budgets.html` | Presupuestos con anillos de progreso y proyección de cierre de mes |
-| `settings.html` | Perfil, divisas, apariencia, avisos e importación de datos |
+| `index.html` | Public landing page: hero, features and a call to action |
+| `login.html` / `register.html` | Authentication: a visual split and a form |
+| `dashboard.html` | The page after signing in: figures, cash flow, balances by currency, budgets, recent movements |
+| `transactions.html` | Full list with search, combinable filters, grouping by day, multi-select and a detail panel |
+| `categories.html` | The 53 categories and an editor with icon, colour, group and budget |
+| `currencies.html` | Balances by currency, reconciliation, exposure, rates and recent conversions |
+| `statistics.html` | Eight charts with a date filter, and a comparison table |
+| `accounts.html` | Accounts (bank, cash, exchange, wallet) and cards |
+| `budgets.html` | Budgets with progress and a month-end projection |
+| `settings.html` | Profile, currencies, appearance, notices and data import |
 
-**Atajos:** `Ctrl/Cmd + K` enfoca la búsqueda global · `N` abre el modal de nuevo movimiento · `Esc` cierra.
+**Shortcuts:** `Ctrl/Cmd + K` focuses the global search · `N` opens the new-movement dialog · `Esc` closes.
 
-Tema claro/oscuro con persistencia en `localStorage`. Todo responsive hasta ~360px.
-
----
-
-## Estructura
-
-```
-assets/css/app.css       Design system: tokens, botones, formularios, tablas, badges
-assets/css/shell.css     Sidebar, topbar, modales, drawers, grid de la app
-assets/css/landing.css   Landing pública + pantallas de auth
-assets/js/data.js        Datos de demostración (categorías, divisas, cuentas, movimientos)
-assets/js/app.js         Runtime compartido: tema, formato, modales, toasts, shell
-assets/js/txmodal.js     Modal de nuevo movimiento (los 5 tipos)
-assets/js/charts.js      Configuración de Chart.js, sensible al tema
-```
-
-En la versión PHP/Laravel, `data.js` es lo único que se sustituye por respuestas de la API.
-El resto de la capa de presentación se traduce casi 1:1 a Blade.
+Light and dark themes, remembered in `localStorage`. Everything is responsive down to about 360 px.
 
 ---
 
-## Decisiones de diseño
+## Structure
 
-### 1. Cómo registrar comisiones, cashback, intereses y "gastos pequeños"
+```
+assets/css/app.css       Design system: tokens, buttons, forms, tables, badges
+assets/css/shell.css     Sidebar, topbar, dialogs, drawers, the app grid
+assets/css/landing.css   Public landing page and sign-in screens
+assets/js/data.js        Demo data (categories, currencies, accounts, movements)
+assets/js/app.js         Shared runtime: theme, formatting, dialogs, toasts, shell
+assets/js/txmodal.js     New-movement dialog (all five types)
+assets/js/charts.js      Chart.js configuration that follows the theme
+```
 
-**No son un tipo de movimiento aparte: son un gasto o ingreso normal con una etiqueta de rol.**
-Crear un tipo propio los sacaría del flujo de caja, y sí afectan a tu dinero real.
+The plan was to replace only `data.js` with real data and carry the rest of the presentation
+layer across almost unchanged. The app did reuse the CSS. Pages became server-rendered PHP
+views, and charts are drawn on the server as SVG, so Chart.js was dropped.
 
-En el modal, dentro de *Más detalles*, hay un selector **Tipo de ajuste** con seis roles:
+---
 
-| Ajuste | Dirección | Uso |
+## Design decisions
+
+### 1. Recording fees, cashback, interest and other small amounts
+
+**They are not a movement type of their own. They are an ordinary expense or income with an
+adjustment role.** A separate type would take them out of cash flow, yet they do change your
+real money.
+
+In the dialog, under *More details*, an **adjustment** picker offers six roles:
+
+| Adjustment | Direction | Use |
 |---|---|---|
-| Comisión | Gasto | Cargo de banco, exchange o plataforma |
-| Cashback | Ingreso | Devolución sobre una compra previa |
-| Interés ganado | Ingreso | Rendimiento de ahorro o staking |
-| Interés pagado | Gasto | Intereses de tarjeta o préstamo |
-| Reembolso | Ingreso | Devolución total o parcial |
-| Ajuste de saldo | Ambas | Cuadra el saldo real con el registrado |
+| Fee | Expense | Charged by a bank, exchange or platform |
+| Cashback | Income | Money back on an earlier purchase |
+| Interest earned | Income | Yield on savings or staking |
+| Interest paid | Expense | Card or loan interest |
+| Refund | Income | A full or partial refund |
+| Balance adjustment | Either | Matches the real balance to the recorded one |
 
-Por qué importa: marcados como ajuste, **entran en el saldo pero se excluyen de los promedios
-y tendencias de gasto**. Sin esto, un cashback de $4,80 aparece como "ingreso" y ensucia tu tasa
-de ahorro; una comisión de $1,85 se mezcla con tu gasto real en comida. En `statistics.html`
-el interruptor *Excluir ajustes* controla esa distinción.
+Why it matters: marked as adjustments, they **count in the balance but stay out of spending
+averages and trends**. Without that, $4.80 of cashback shows up as "income" and skews your
+savings rate, and a $1.85 fee gets mixed into what you really spend on food. On
+`statistics.html`, the *Exclude adjustments* switch controls this.
 
-Alternativa descartada: campos de comisión incrustados en cada transacción. Funciona para
-conversiones (donde sí lo puse, porque el fee es inseparable de la operación) pero no para
-comisiones sueltas como el cargo de un cajero, que no pertenecen a ninguna compra.
+Rejected alternative: a fee field on every transaction. It works for conversions, where the
+fee is part of the operation (and the dialog has one there). It does not work for stray fees
+such as an ATM charge, which belong to no purchase.
 
-### 2. Conversiones de divisa y compra/venta de cripto
+### 2. Currency conversions and crypto buys and sells
 
-Se modelan como **movimientos pareados entre dos cuentas**, no como gasto + ingreso.
-Cambiar 500 USDT a 1.955.000 COP no te hizo más pobre ni más rico: movió valor entre
-dos carteras tuyas.
+They are modelled as **paired movements between two accounts**, not as an expense plus an
+income. Changing 500 USDT into 1,955,000 COP did not make you poorer or richer: it moved value
+between two of your own wallets.
 
-Cada operación pareada guarda:
+Each paired operation stores:
 
-- cuenta origen y destino, con su divisa
-- importe que sale e importe que entra
-- **la tasa aplicada** y la tasa de mercado de ese día
-- el spread resultante (lo que realmente te cobró el exchange — visible en `currencies.html`)
-- la comisión, en su propia divisa, que sí se registra como gasto en *Comisiones*
+- the source and destination accounts, each with its currency
+- the amount that leaves and the amount that arrives
+- **the rate applied**, and the market rate that day
+- the resulting spread: what the exchange really charged you, shown on `currencies.html`
+- the fee, in its own currency, recorded as an expense under *Fees*
 
-Los tres tipos pareados (*Traspaso*, *Conversión*, *Cripto*) comparten formulario porque la
-mecánica es idéntica; cambia solo la nota explicativa y cómo se contabiliza el resultado:
+The three paired types (*Transfer*, *Conversion*, *Crypto*) share one form because the
+mechanics are the same. Only the explanation changes, and how the result is accounted for:
 
-- **Traspaso** — misma divisa, sin resultado.
-- **Conversión** — divisas distintas; la diferencia contra el mercado va a *ganancia/pérdida de cambio*.
-- **Cripto** — ajusta el coste medio de la posición; al vender, la diferencia va a *Ganancia BTC* o *Pérdida cripto*.
+- **Transfer**: same currency, no result.
+- **Conversion**: different currencies. The difference from the market goes to *exchange gain or loss*.
+- **Crypto**: adjusts the position's average cost. When selling, the difference goes to *crypto gain or loss*.
 
-Para stablecoins el coste medio es trivial (≈1 USD). Cuando añadas monedas volátiles, la
-estructura ya soporta valoración dinámica: solo hay que alimentar `rate` desde una API de precios.
+For stablecoins the average cost is trivial (about 1 USD). For volatile coins the structure
+already allows live pricing: `rate` only needs to come from a price feed.
 
-### 3. Saldos por divisa y conciliación
+*In the app:* paired movements, rates per day and the spread are built as described. Average
+cost and gain or loss on crypto were left for later.
 
-`currencies.html` muestra, para cada moneda, el **saldo esperado** (lo que dice tu registro)
-frente al **saldo real** (lo que de verdad tienes). La diferencia se marca en ámbar.
+### 3. Balances by currency and reconciliation
 
-Esta función responde a la pregunta "¿cuánto debería tener en cada divisa?":
-si registras todo, ambos cuadran; si no, la diferencia te dice cuánto te falta por registrar.
-Es el equivalente a cuadrar la caja, y es lo que las apps de móvil no hacen.
+`currencies.html` shows, for each currency, the **expected balance** (what your records say)
+next to the **real balance** (what you actually have). A difference is marked in amber.
 
-También verás el **efecto del tipo de cambio**: cuánto ganaste o perdiste este mes sin mover
-un peso, solo porque las monedas que tienes se movieron. Para alguien que cobra en USDT y
-gasta en COP, ese número no es ruido.
+This answers the question "how much should I have in each currency?". If you record
+everything, the two match. If not, the difference tells you how much is still unrecorded.
+It is the equivalent of balancing the till, and it is what phone apps do not do.
 
-### 4. Visualizaciones recomendadas
+You also see the **exchange-rate effect**: how much you gained or lost this month without moving
+a cent, just because the currencies you hold moved. For someone paid in USDT who spends in COP,
+that number is not noise.
 
-Cada gráfico responde una pregunta concreta. Descarté los que solo decoran.
+*In the app:* reconciliation became per account (each account has one currency), on its own
+page, with a balance adjustment to close a gap.
 
-| Visualización | Pregunta que responde |
+### 4. Charts
+
+Each chart answers one concrete question. Charts that only decorate were left out.
+
+| Chart | Question it answers |
 |---|---|
-| Línea de patrimonio neto | ¿Voy hacia arriba? |
-| Barras ingresos/gastos + línea de ahorro neto | ¿Cuánto retengo cada mes? |
-| Dona por categoría | ¿En qué se va el dinero? |
-| **Barras apiladas por divisa en el tiempo** | ¿Qué moneda estoy quemando más? *(específica de tu caso)* |
-| Barras diarias + media móvil de 7 días | ¿Voy a ritmo o me disparé esta semana? |
-| Radar por día de la semana | ¿Los findes me cuestan el doble? |
-| Barras de presupuesto vs. gastado | ¿Cumplo el plan? |
-| **Barras de efecto FX** | ¿Cuánto me movió la divisa sin yo hacer nada? *(específica de tu caso)* |
+| Net worth line | Am I going up? |
+| Income and spending bars with a net savings line | How much do I keep each month? |
+| Donut by category | Where does the money go? |
+| **Stacked bars by currency over time** | Which currency am I burning fastest? *(specific to this use)* |
+| Daily bars with a 7-day moving average | Am I on pace, or did this week run away? |
+| Radar by weekday | Do weekends cost double? |
+| Budget against spent bars | Am I keeping to the plan? |
+| **Exchange-effect bars** | How much did currencies move my money without me doing anything? *(specific to this use)* |
 
-La tabla comparativa de abajo cierra el círculo: mes actual vs. anterior vs. media de 6 meses,
-con sparkline y porcentaje del total. Es la vista que más se parece a lo que ya haces en Sheets,
-pero calculada sola.
+The comparison table underneath closes the loop: this month against last month and the six-month
+average, with a sparkline and a share of the total. It is the view closest to what a spreadsheet
+does, but worked out for you.
 
-### 5. Otras decisiones
+### 5. Other decisions
 
-- **Importe + divisa como campo protagonista.** Es el dato que siempre cambia; todo lo demás
-  tiene valor por defecto razonable. Los campos opcionales (comercio, tarjeta, etiquetas, nota)
-  están plegados tras *Más detalles* para que el registro rápido siga siendo de tres toques.
-- **Etiquetas en lugar de más categorías.** Para cortes puntuales (un viaje, un proyecto) las
-  etiquetas evitan que tu lista de categorías crezca sin control. Entre 15 y 25 categorías
-  activas es el rango donde los informes siguen siendo legibles.
-- **Guardar y otro.** Al importar un mes de golpe, ahorra cerrar y reabrir el modal.
-- **Vistas guardadas.** Combinaciones de filtros frecuentes ("Gastos nómada", "Todo en cripto")
-  accesibles en un clic desde `transactions.html`.
-- **Conciliación por cuenta además de por divisa**, porque tener 5.160.000 COP repartidos entre
-  banco y efectivo no es lo mismo que tenerlos en un solo sitio.
-
----
-
-## Notas para la implementación en PHP / Laravel
-
-- Guarda **siempre** el importe en su divisa original *y* la tasa de esa fecha. No guardes solo
-  el convertido: si cambias de moneda de reporte o corriges una tasa, necesitas el original.
-  Los totales convertidos son un campo derivado, no la fuente de verdad.
-- Usa enteros (céntimos / satoshis) o `DECIMAL`, nunca `FLOAT`, para importes.
-- Un movimiento pareado son dos asientos con un identificador de operación común. Así el saldo
-  de cada cuenta sale de una sola suma y las conversiones cuadran por construcción.
-- Tabla de tasas históricas indexada por `(divisa, fecha)`; las conversiones antiguas se
-  resuelven contra ella, no contra la tasa de hoy.
+- **Amount and currency are the main field.** It is what always changes; everything else has a
+  sensible default. Optional fields (merchant, card, tags, note) are folded under
+  *More details*, so quick entry stays at three taps.
+- **Tags instead of more categories.** For one-off cuts (a trip, a project), tags keep the category
+  list from growing out of control. Between 15 and 25 active categories is where reports stay
+  readable.
+- **Save and add another.** When entering a whole month at once, it saves closing and reopening the dialog.
+- **Saved views.** Frequent filter combinations ("Nomad spending", "All in crypto") are one click
+  away on `transactions.html`.
+- **Reconciliation by account as well as by currency**, because 5,160,000 COP split between a bank and
+  cash is not the same as holding it in one place.
 
 ---
 
-Prototipo de demostración: los datos son ficticios y las acciones no persisten.
+## Notes for the implementation
+
+These were written for the build and all of them were followed:
+
+- **Always** store the amount in its original currency *and* the rate for that date. Never store
+  only the converted value: if the reporting currency changes or a rate is corrected, the original
+  is needed. Converted totals are derived, never the source of truth.
+- Use integers (cents, satoshis) or `DECIMAL` for amounts, never `FLOAT`.
+- A paired movement is two entries sharing one operation id. Each account's balance is then a
+  single sum, and conversions balance by construction.
+- A table of historical rates keyed by `(currency, date)`. Old conversions are valued against it,
+  not against today's rate.

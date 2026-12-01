@@ -8,8 +8,8 @@ web
 
 Plain PHP 8.3 (no framework, no Composer) with MySQL/MariaDB, server-rendered
 views, and the prototype's CSS and vanilla JS on top. Bootstrap 5 is used only
-for its grid and a handful of utilities; Chart.js for visualization. No build
-step. Hosted on InfinityFree's free plan (no SSH, no cron); developed locally in
+for its grid and a handful of utilities; charts are drawn on the server as SVG,
+so there is no chart library. No build step. Hosted on InfinityFree's free plan (no SSH, no cron); developed locally in
 Docker. The static prototype is kept in `prototype/` as the visual reference.
 A move to Laravel later remains possible, so views stay Blade-shaped (layouts,
 partials, a content slot) and markup and CSS stay framework-agnostic.
